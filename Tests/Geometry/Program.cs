@@ -42,6 +42,51 @@ static class Program
         return true;
     }
 
+    static bool VisualBoundsContainRenderedLanes(BeamPose pose, int laneSteps)
+    {
+        pose.GetVisualBounds(out float minX, out float minZ, out float maxX, out float maxZ);
+        int minCellX = (int)Math.Floor(minX) - 1;
+        int minCellZ = (int)Math.Floor(minZ) - 1;
+        int maxCellX = (int)Math.Ceiling(maxX) + 1;
+        int maxCellZ = (int)Math.Ceiling(maxZ) + 1;
+        float[] pathFractions = { 0f, 0.25f, 0.5f, 0.75f, 1f };
+        for (int i = 0; i <= laneSteps; i++)
+        {
+            float lane = -1f + 2f * i / laneSteps;
+            pose.GetLaneRay(lane, out float offsetX, out float offsetZ, out float rayX, out float rayZ);
+            float limit = BeamGrid.VisualRayLimit(pose.BodyLength, pose.CapDepth, (lane + 1f) * 0.5f);
+            for (int j = 0; j < pathFractions.Length; j++)
+            {
+                float depth = limit * pathFractions[j];
+                float x = pose.OriginX + 0.5f + offsetX + rayX * depth;
+                float z = pose.OriginZ + 0.5f + offsetZ + rayZ * depth;
+                if (x < minX - 0.0001f || x > maxX + 0.0001f ||
+                    z < minZ - 0.0001f || z > maxZ + 0.0001f ||
+                    (int)Math.Floor(x) < minCellX || (int)Math.Floor(x) > maxCellX ||
+                    (int)Math.Floor(z) < minCellZ || (int)Math.Floor(z) > maxCellZ)
+                    return false;
+            }
+        }
+        return true;
+    }
+
+    static bool MapEdgeClipsInsideVisualBounds(BeamPose pose, int mapWidth, int mapHeight)
+    {
+        pose.GetVisualBounds(out float minX, out float minZ, out float maxX, out float maxZ);
+        pose.GetLaneRay(0f, out float offsetX, out float offsetZ, out float rayX, out float rayZ);
+        float magnitude = (float)Math.Sqrt(rayX * rayX + rayZ * rayZ);
+        float limit = BeamGrid.VisualRayLimit(pose.BodyLength, pose.CapDepth, 0.5f);
+        float traveled = BeamGrid.Trace(pose.OriginX, pose.OriginZ, rayX / magnitude, rayZ / magnitude,
+            limit * magnitude, (x, z) => x >= 0 && x < mapWidth && z >= 0 && z < mapHeight,
+            out _, out _, offsetX, offsetZ);
+        if (traveled >= limit * magnitude - 0.0001f) return false;
+
+        float hitX = pose.OriginX + 0.5f + offsetX + rayX / magnitude * traveled;
+        float hitZ = pose.OriginZ + 0.5f + offsetZ + rayZ / magnitude * traveled;
+        return hitX >= minX - 0.0001f && hitX <= maxX + 0.0001f &&
+               hitZ >= minZ - 0.0001f && hitZ <= maxZ + 0.0001f;
+    }
+
     static void RunShadowGeometryTests()
     {
         var geometry = new BeamShadowGeometry();
@@ -299,6 +344,38 @@ static class Program
             Check(BlockerBoundsContainEverySampleRay(blockerPose, candidates),
                 "renderer clipping bound contains every sampled ray at heading " + blockerHeadings[h] +
                 ", range " + blockerRanges[r] + ", diameter " + scanDiameters[d]);
+        }
+
+        var convergentPose = new BeamPose(30, 30, 0f, 0.28f, 2f);
+        convergentPose.GetLaneRay(0.5f, out float convergentOffsetX, out _,
+            out float convergentRayX, out _);
+        float convergentLimit = BeamGrid.VisualRayLimit(convergentPose.BodyLength, convergentPose.CapDepth, 0.75f);
+        float convergentTipX = convergentPose.OriginX + 0.5f + convergentOffsetX + convergentRayX * convergentLimit;
+        float oldSectorRadius = (convergentPose.Range + convergentPose.CapDepth) /
+            (float)Math.Cos(convergentPose.HalfAngle * Math.PI / 180.0);
+        float oldSectorHalfSpan = oldSectorRadius * (float)Math.Sin(convergentPose.HalfAngle * Math.PI / 180.0);
+        Check(convergentPose.Spread < 0f && convergentTipX < convergentPose.OriginX + 0.5f - oldSectorHalfSpan &&
+              VisualBoundsContainRenderedLanes(convergentPose, 200),
+            "negative-spread rounded cap crosses beyond the old angular sector but stays in visual bounds");
+
+        var westEdgePose = new BeamPose(0, 20, 270f, 60f, 4f);
+        westEdgePose.GetVisualBounds(out float westMinX, out _, out _, out _);
+        Check(westMinX < 0f && MapEdgeClipsInsideVisualBounds(westEdgePose, 80, 80),
+            "visual bounds flag an outward beam and contain its map-edge clipping point");
+
+        var visualRandom = new Random(0x5EA2C);
+        for (int i = 0; i < 120; i++)
+        {
+            int originX = visualRandom.Next(0, 81);
+            int originZ = visualRandom.Next(0, 81);
+            float heading = (float)(visualRandom.NextDouble() * 360.0);
+            float range = i % 4 == 0
+                ? 0.275f + (float)visualRandom.NextDouble() * 0.65f
+                : 1f + (float)visualRandom.NextDouble() * 59f;
+            float diameter = 2f + (float)visualRandom.NextDouble() * 4f;
+            var visualPose = new BeamPose(originX, originZ, heading, range, diameter);
+            Check(VisualBoundsContainRenderedLanes(visualPose, 100),
+                "seeded visual bounds contain sampled lane mesh for pose " + i);
         }
 
         RunShadowGeometryTests();

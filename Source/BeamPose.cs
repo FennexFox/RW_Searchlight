@@ -73,6 +73,43 @@ namespace DirectedSearchlights
         }
 
         /// <summary>
+        /// Return a conservative world-space rectangle for the rendered lane
+        /// strips, including the rounded cap. A strip is the convex hull of
+        /// its lens start and cap tip, so bounding those two curves also bounds
+        /// every mesh vertex and triangle between them. The lateral envelope
+        /// includes negative Spread, where capped lanes can converge across
+        /// the beam axis past the focus.
+        /// </summary>
+        internal void GetVisualBounds(out float minX, out float minZ, out float maxX, out float maxZ)
+        {
+            float centerX = OriginX + 0.5f;
+            float centerZ = OriginZ + 0.5f;
+            if (!IsValid)
+            {
+                minX = maxX = centerX;
+                minZ = maxZ = centerZ;
+                return;
+            }
+
+            float farthestAlong = Range + CapDepth;
+            float minimumAlongX = Math.Min(ForwardX * LensForward, ForwardX * farthestAlong);
+            float maximumAlongX = Math.Max(ForwardX * LensForward, ForwardX * farthestAlong);
+            float minimumAlongZ = Math.Min(ForwardZ * LensForward, ForwardZ * farthestAlong);
+            float maximumAlongZ = Math.Max(ForwardZ * LensForward, ForwardZ * farthestAlong);
+
+            // At a cap tip, the lateral coordinate is
+            // lane * (CapDepth + CapDepth * sqrt(1-lane^2) * Spread).
+            // This simple envelope remains valid for either sign of Spread.
+            float lateralHalfSpan = Math.Max(LensHalfWidth, CapDepth * (1f + Math.Abs(Spread))) + 0.0001f;
+            float lateralX = Math.Abs(RightX) * lateralHalfSpan;
+            float lateralZ = Math.Abs(RightZ) * lateralHalfSpan;
+            minX = centerX + minimumAlongX - lateralX;
+            maxX = centerX + maximumAlongX + lateralX;
+            minZ = centerZ + minimumAlongZ - lateralZ;
+            maxZ = centerZ + maximumAlongZ + lateralZ;
+        }
+
+        /// <summary>
         /// Return a conservative, tight minor-axis interval for one forward
         /// step on the dominant grid axis. Every covered cell center lies in
         /// one of these intervals; TryGetLane remains the exact final test.

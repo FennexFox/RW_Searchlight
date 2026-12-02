@@ -38,12 +38,12 @@
 
 ## Progress
 
-- Not started.
+- Moved CPU strip/mesh generation behind the existing visibility check. Added seeded conservative bounds checks for convergent and edge poses.
 
 ## Decision log
 
-- No decisions recorded yet.
+- Capture opaque edifices for the latest simulation pose; deferred visual supercover rays use that snapshot. The existing Revision counter measures optics and MeshPoseCount measures actual CPU mesh construction.
 
 ## Outcomes / Retrospective
 
-- Not completed yet.
+- Both packages built with zero warnings on 1.6.4871 and 1.7.5026. Geometry passed. See the verification record for live fixture and timing results.

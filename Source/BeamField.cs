@@ -20,6 +20,8 @@ namespace DirectedSearchlights
 
         private Mesh mesh;
         private bool meshDirty;
+        private bool visualGeometryDirty;
+        private bool needsVisualClipping;
         private Material material;
         private int gradientDiameterStep;
         private Map map;
@@ -49,6 +51,8 @@ namespace DirectedSearchlights
         private readonly List<float> lanes = new List<float>();
         private readonly List<int> triangles = new List<int>();
         private readonly Func<int, int, bool> currentMapTransparency;
+        private readonly Func<int, int, bool> visualSnapshotTransparency;
+        private readonly HashSet<int> visualOpaqueCells = new HashSet<int>();
         private readonly Dictionary<int, bool> sampledPawnCells = new Dictionary<int, bool>();
         private bool combatExtendedActive;
         private BeamPose pose;
@@ -73,6 +77,7 @@ namespace DirectedSearchlights
         {
             // Reused by every simulated cell ray; avoid a closure allocation per sample.
             currentMapTransparency = IsCurrentMapCellTransparent;
+            visualSnapshotTransparency = IsVisualSnapshotCellTransparent;
         }
 
         public void Update(Map newMap, IntVec3 newOrigin, float newHeading, float newRange, float newDiameter)
@@ -152,7 +157,9 @@ namespace DirectedSearchlights
 
         public void Draw()
         {
-            if (!hasReachedBounds || triangles.Count == 0) return;
+            if (!hasReachedBounds) return;
+            if (visualGeometryDirty) BuildVisualGeometry();
+            if (triangles.Count == 0) return;
             if (material == null)
                 material = new Material(ShaderDatabase.TransparentPostLight)
                 {
@@ -264,6 +271,9 @@ namespace DirectedSearchlights
             hasObstacleCache = false;
             lastRebuildTick = int.MinValue;
             hasReachedBounds = false;
+            visualGeometryDirty = false;
+            needsVisualClipping = false;
+            meshDirty = false;
             pose = default;
             trackedPawn = null;
             trackedPawnCell = IntVec3.Invalid;
@@ -272,6 +282,11 @@ namespace DirectedSearchlights
             shadowsDirty = false;
             shadows.Clear();
             sampledPawnCells.Clear();
+            visualOpaqueCells.Clear();
+            vertices.Clear();
+            uvs.Clear();
+            lanes.Clear();
+            triangles.Clear();
             combatExtendedActive = false;
             CenterCell = IntVec3.Invalid;
         }
@@ -348,9 +363,11 @@ namespace DirectedSearchlights
             CenterCell = IntVec3.Invalid;
             pose = default;
             relevantBlockers.Clear();
+            visualOpaqueCells.Clear();
             hasPotentialBlockingLane = false;
-            meshDirty = true;
-            triangles.Clear();
+            visualGeometryDirty = true;
+            needsVisualClipping = false;
+            meshDirty = false;
             if (map == null || !origin.InBounds(map) || range <= 0f)
             {
                 UpdateSampleRevision(forceSampleRefresh);
@@ -358,11 +375,6 @@ namespace DirectedSearchlights
             }
 
             pose = new BeamPose(origin.x, origin.z, heading, range, diameter);
-            float halfAngle = pose.HalfAngle;
-            float overlayHeight = AltitudeLayer.MoteLow.AltitudeFor();
-            float forwardX = pose.ForwardX;
-            float forwardZ = pose.ForwardZ;
-            float halfAngleRadians = halfAngle * Mathf.Deg2Rad;
             float capDepth = pose.CapDepth;
             float bodyLength = pose.BodyLength;
             if (bodyLength <= 0f)
@@ -374,18 +386,15 @@ namespace DirectedSearchlights
             // Short aims can hit the angle limit and be narrower than the configured diameter.
             gradientDiameterStep = Mathf.Clamp(Mathf.RoundToInt(2f * capDepth * GradientStepsPerCell),
                 0, Gradients.Length - 1);
-            // Enclose the full visual sector, including radial extrema between the sides.
-            float boundsRayLength = (range + capDepth) / Mathf.Cos(halfAngleRadians);
-            float leftRadians = (heading - halfAngle) * Mathf.Deg2Rad;
-            float rightRadians = (heading + halfAngle) * Mathf.Deg2Rad;
-            float leftX = origin.x + boundsRayLength * Mathf.Sin(leftRadians);
-            float leftZ = origin.z + boundsRayLength * Mathf.Cos(leftRadians);
-            float rightX = origin.x + boundsRayLength * Mathf.Sin(rightRadians);
-            float rightZ = origin.z + boundsRayLength * Mathf.Cos(rightRadians);
-            int minX = Mathf.FloorToInt(Mathf.Min(origin.x, Mathf.Min(leftX, rightX))) - 1;
-            int maxX = Mathf.CeilToInt(Mathf.Max(origin.x, Mathf.Max(leftX, rightX))) + 1;
-            int minZ = Mathf.FloorToInt(Mathf.Min(origin.z, Mathf.Min(leftZ, rightZ))) - 1;
-            int maxZ = Mathf.CeilToInt(Mathf.Max(origin.z, Mathf.Max(leftZ, rightZ))) + 1;
+            // This envelope includes short-aim negative-Spread convergence. If
+            // that bound changes, keep those poses on eager exact clipping until
+            // the deferred blocker snapshot covers their wider lanes.
+            pose.GetVisualBounds(out float visualMinX, out float visualMinZ,
+                out float visualMaxX, out float visualMaxZ);
+            int minX = Mathf.FloorToInt(visualMinX) - 1;
+            int maxX = Mathf.CeilToInt(visualMaxX) + 1;
+            int minZ = Mathf.FloorToInt(visualMinZ) - 1;
+            int maxZ = Mathf.CeilToInt(visualMaxZ) + 1;
             IntVec3 centerLast;
             pose.GetLaneRay(0f, out float centerOffsetX, out float centerOffsetZ, out float centerRayX, out float centerRayZ);
             Trace(origin, centerRayX, centerRayZ, bodyLength, out centerLast, centerOffsetX, centerOffsetZ);
@@ -393,13 +402,8 @@ namespace DirectedSearchlights
             reachedBounds = CellRect.FromLimits(minX, minZ, maxX, maxZ);
             hasReachedBounds = true;
 
-            // Corner event rays preserve sharp occlusion transitions; the regular
-            // rays bound visible curvature when no obstacle corner is nearby.
-            lanes.Clear();
-            int stepsPerSide = Mathf.Max(12, Mathf.CeilToInt(halfAngle / AngularStep));
-            for (int i = -stepsPerSide; i <= stepsPerSide; i++)
-                lanes.Add((float)i / stepsPerSide);
-            // Edifice membership includes natural rock. Door transparency is tested live below.
+            // Edifice membership includes natural rock. Snapshot transparency
+            // for deferred visual traces while the simulation keeps its live map callback.
             int edificeRevision = map.GetComponent<SearchlightMap>().EdificeRevision;
             if (!hasObstacleCache || cachedEdificeRevision != edificeRevision
                 || minX < obstacleBounds.minX || maxX > obstacleBounds.maxX
@@ -427,10 +431,43 @@ namespace DirectedSearchlights
             {
                 int x = cell.x, z = cell.z;
                 if (x < minX || x > maxX || z < minZ || z > maxZ) continue;
+                bool transparent = cell.CanBeSeenOverFast(map);
+                if (!transparent) visualOpaqueCells.Add(map.cellIndices.CellToIndex(cell));
                 if (!pose.IsPotentialBlockerCell(x - origin.x, z - origin.z)) continue;
-                if (cell.CanBeSeenOverFast(map)) continue;
+                if (transparent) continue;
                 needsClipping = true;
                 relevantBlockers.Add(cell);
+            }
+            hasPotentialBlockingLane = relevantBlockers.Count > 0 && needsClipping;
+            needsVisualClipping = needsClipping;
+            UpdateSampleRevision(forceSampleRefresh);
+        }
+
+        private void BuildVisualGeometry()
+        {
+            visualGeometryDirty = false;
+            if (!hasReachedBounds || map == null || !pose.IsValid)
+            {
+                triangles.Clear();
+                meshDirty = false;
+                return;
+            }
+
+            float halfAngle = pose.HalfAngle;
+            float forwardX = pose.ForwardX;
+            float forwardZ = pose.ForwardZ;
+            float spread = pose.Spread;
+            float bodyLength = pose.BodyLength;
+            lanes.Clear();
+            int stepsPerSide = Mathf.Max(12, Mathf.CeilToInt(halfAngle / AngularStep));
+            for (int i = -stepsPerSide; i <= stepsPerSide; i++)
+                lanes.Add((float)i / stepsPerSide);
+
+            // Corner event rays preserve sharp occlusion transitions; create them
+            // only when the conservative view bounds require the visual mesh.
+            foreach (IntVec3 cell in relevantBlockers)
+            {
+                int x = cell.x, z = cell.z;
                 for (int ix = -1; ix <= 1; ix += 2)
                 for (int iz = -1; iz <= 1; iz += 2)
                 {
@@ -448,17 +485,18 @@ namespace DirectedSearchlights
                     lanes.Add(Mathf.Min(1f, lane + nudge));
                 }
             }
-            hasPotentialBlockingLane = relevantBlockers.Count > 0 && needsClipping;
-            UpdateSampleRevision(forceSampleRefresh);
             if (shadows.HasCover) BeamShadowGeometry.AddCornerLanes(pose, shadows.Cells, lanes);
-            if (needsClipping || shadows.HasCover) lanes.Sort();
+            if (needsVisualClipping || shadows.HasCover) lanes.Sort();
             MeshPoseCount++;
             vertices.Clear();
             uvs.Clear();
+            triangles.Clear();
+            float overlayHeight = AltitudeLayer.MoteLow.AltitudeFor();
             Vector3 lens = new Vector3(origin.x + 0.5f, overlayHeight, origin.z + 0.5f);
             if (shadows.HasCover)
             {
-                BuildShadowedMesh(lens, needsClipping);
+                BuildShadowedMesh(lens, needsVisualClipping);
+                meshDirty = true;
                 return;
             }
 
@@ -467,7 +505,7 @@ namespace DirectedSearchlights
             {
                 if (lane - previous < 0.00001f) continue;
                 previous = lane;
-                RenderLane strip = GetRenderLane(lens, lane, needsClipping);
+                RenderLane strip = GetRenderLane(lens, lane, needsVisualClipping);
                 float bodyDepth = Mathf.Min(bodyLength, strip.Depth);
                 vertices.Add(strip.Start);
                 vertices.Add(strip.Start + strip.Ray * bodyDepth);
@@ -498,6 +536,7 @@ namespace DirectedSearchlights
                     triangles.Add(a + 4);
                 }
             }
+            meshDirty = true;
         }
 
         private RenderLane GetRenderLane(Vector3 lens, float lane, bool needsClipping)
@@ -512,8 +551,8 @@ namespace DirectedSearchlights
             {
                 float rayScale = ray.magnitude;
                 Vector3 direction = ray / rayScale;
-                float traveled = Trace(origin, direction.x, direction.z, limit * rayScale,
-                    out _, offsetX, offsetZ);
+                float traveled = BeamGrid.Trace(origin.x, origin.z, direction.x, direction.z,
+                    limit * rayScale, visualSnapshotTransparency, out _, out _, offsetX, offsetZ);
                 depth = Mathf.Min(limit, traveled / rayScale);
                 VisualRayTraceCount++;
             }
@@ -655,6 +694,12 @@ namespace DirectedSearchlights
         }
 
         private bool IsCurrentMapCellTransparent(int x, int z) => Transparent(map, x, z);
+
+        private bool IsVisualSnapshotCellTransparent(int x, int z)
+        {
+            IntVec3 cell = new IntVec3(x, 0, z);
+            return cell.InBounds(map) && !visualOpaqueCells.Contains(map.cellIndices.CellToIndex(cell));
+        }
 
         private static bool Transparent(Map map, int x, int z)
         {
