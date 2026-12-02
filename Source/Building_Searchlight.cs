@@ -73,7 +73,10 @@ namespace DirectedSearchlights
         internal bool UsesFixedDetection => mode == SearchlightMode.Fixed && powerMode == PowerMode.EnemyOnly;
         internal bool HasFixedEnemy => fixedEnemy != null;
         internal DetectionAlertMode EffectiveAlertMode => mode == SearchlightMode.Fixed ? DetectionAlertMode.Off : alertMode;
+        internal int ShadowInvalidationRebuildCount => beam?.ShadowInvalidationRebuildCount ?? 0;
         private bool ScansForEnemies => mode != SearchlightMode.Fixed || powerMode == PowerMode.EnemyOnly;
+
+        internal bool InvalidateShadows(IntVec3 cell) => beam?.InvalidateShadows(cell) ?? false;
 
         protected virtual bool DetectThroughWalls => false;
         protected virtual bool RequiresOpenSky => false;
@@ -184,14 +187,13 @@ namespace DirectedSearchlights
 
             float desiredHeading;
             float desiredRange;
-            if (lockedTarget != null)
+            Pawn trackedPawn = GetTrackedPawn();
+            Vector2 trackingOffset = default;
+            if (trackedPawn != null)
             {
-                var path = lockedTarget.pather;
-                Vector3 target = Vector3.Lerp(lockedTarget.Position.ToVector3Shifted(),
-                    path.nextCell.ToVector3Shifted(), path.MovePercentage);
-                Vector3 offset = target - Position.ToVector3Shifted();
-                desiredHeading = Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg;
-                desiredRange = Mathf.Min(BeamRange, offset.magnitude);
+                trackingOffset = GetTrackingOffset(trackedPawn);
+                desiredHeading = Mathf.Atan2(trackingOffset.x, trackingOffset.y) * Mathf.Rad2Deg;
+                desiredRange = Mathf.Min(BeamRange, trackingOffset.magnitude);
             }
             else if (mode == SearchlightMode.Sweep)
             {
@@ -211,7 +213,24 @@ namespace DirectedSearchlights
 
             aimHeading = Mathf.Repeat(Mathf.MoveTowardsAngle(aimHeading, desiredHeading, TurnDegreesPerTick), 360f);
             aimRange = TiltTowardsRange(aimRange, desiredRange);
-            RefreshBeamAndSpot();
+            RefreshBeamAndSpot(trackedPawn, trackingOffset);
+        }
+
+        private Pawn GetTrackedPawn()
+            => mode != SearchlightMode.Fixed && lockedTarget != null && lockedTarget.Spawned && lockedTarget.Map == Map
+                ? lockedTarget : null;
+
+        private Vector2 GetTrackingOffset(Pawn pawn)
+        {
+            IntVec3 cell = pawn.Position - Position;
+            var offset = new Vector2(cell.x, cell.z);
+            var path = pawn.pather;
+            if (path != null && path.Moving && path.nextCell.IsValid)
+            {
+                IntVec3 next = path.nextCell - Position;
+                offset = Vector2.Lerp(offset, new Vector2(next.x, next.z), path.MovePercentage);
+            }
+            return offset;
         }
 
         private static float TiltTowardsRange(float current, float target)
@@ -316,10 +335,23 @@ namespace DirectedSearchlights
             return Mathf.Atan2(cell.x - Position.x, cell.z - Position.z) * Mathf.Rad2Deg;
         }
 
-        private void RefreshBeamAndSpot()
+        internal void RefreshBeamAndSpot()
+        {
+            Pawn trackedPawn = GetTrackedPawn();
+            RefreshBeamAndSpot(trackedPawn, trackedPawn == null ? default : GetTrackingOffset(trackedPawn));
+        }
+
+        private void RefreshBeamAndSpot(Pawn trackedPawn, Vector2 trackingOffset)
         {
             if (!IsOperating || beam == null) { ClearVisuals(); return; }
-            beam.Update(Map, Position, aimHeading, aimRange, SearchlightSettings.Diameter);
+            bool preciseLighting = searchlights.PreciseLighting;
+            beam.Update(Map, Position, aimHeading, aimRange, SearchlightSettings.Diameter, preciseLighting,
+                trackedPawn, trackingOffset);
+            if (preciseLighting)
+            {
+                searchlights.Lighting.Publish(this, beam);
+                return;
+            }
             IntVec3 cell = beam.CenterCell;
             if (!cell.IsValid) { RemoveSpot(); return; }
             if (lightSpot == null || lightSpot.Destroyed)
@@ -343,7 +375,7 @@ namespace DirectedSearchlights
             }
         }
 
-        private void RemoveSpot()
+        internal void RemoveSpot()
         {
             if (lightSpot != null && !lightSpot.Destroyed)
                 lightSpot.Destroy(DestroyMode.Vanish);
@@ -352,8 +384,9 @@ namespace DirectedSearchlights
 
         private void ClearVisuals()
         {
+            searchlights?.WithdrawField(this);
             RemoveSpot();
-            beam?.Update(Map, Position, aimHeading, 0f, SearchlightSettings.Diameter);
+            beam?.Update(Map, Position, aimHeading, 0f, SearchlightSettings.Diameter, searchlights?.PreciseLighting ?? false);
         }
 
         internal void DrawBeam()
