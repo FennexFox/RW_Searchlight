@@ -239,6 +239,13 @@ namespace SearchlightLightingPerformanceHarness
         private static void Setup()
         {
             map = Find.CurrentMap;
+            // Full runs cross the day when RimWorld pauses for colony names.
+            Faction.OfPlayer.Name = "Performance fixture";
+            if (map.Parent is Settlement settlement)
+            {
+                settlement.Name = "Benchmark settlement";
+                settlement.namedByPlayer = true;
+            }
             origin = FindOpenFixture(map);
             Find.CameraDriver.SetRootPosAndSize(origin.ToVector3Shifted(), 30f);
             foreach (Pawn pawn in map.mapPawns.AllPawnsSpawned.ToArray())
@@ -351,7 +358,8 @@ namespace SearchlightLightingPerformanceHarness
                 if (workload == Workload.ToggledDoor)
                 {
                     ThingDef doorDef = DefDatabase<ThingDef>.GetNamed("Door", true);
-                    Doors.Add((Building_Door)GenSpawn.Spawn(doorDef, p + new IntVec3(24, 0, 0), map, Rot4.North));
+                    Thing door = ThingMaker.MakeThing(doorDef, GenStuff.DefaultStuffFor(doorDef));
+                    Doors.Add((Building_Door)GenSpawn.Spawn(door, p + new IntVec3(24, 0, 0), map, Rot4.North));
                     IntVec3 receiverCell = p + new IntVec3(30, 0, 0);
                     var request = new PawnGenerationRequest(PawnKindDefOf.Colonist, Faction.OfPlayer,
                         developmentalStages: DevelopmentalStage.Adult);
