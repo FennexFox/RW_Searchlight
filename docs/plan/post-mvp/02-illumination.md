@@ -181,7 +181,9 @@ Implemented the adapter, shared pose, sparse lamp fields, maximum aggregation
 and per-save provider switch. The one-cell and gameplay fixtures passed on
 1.6.4871 with vanilla and CE and on 1.7.5014 with vanilla. The visual fixtures
 read back the ground mesh. Separate game processes verified save restoration,
-old-save migration and mode selection. See [the verification record](../../verification/illumination/README.md).
+old-save migration and mode selection. The [illumination record](../../verification/illumination/README.md)
+preserves the adapter checks and historical full-field results. See the
+[pawn-shadow record](../../verification/partial-shadows/README.md) for current pawn lighting.
 
 ## Decision log
 

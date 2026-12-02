@@ -16,6 +16,9 @@ as `lighting-performance-baseline` in the isolated profile. Odd-numbered
 repeats reverse mode order to limit ordering bias. The fixture patches quicktest
 world generation with `-Seed` and seeds the random starting-tile choice from the
 same value, then checks and records the resulting world seed and map tile.
+The toggled-door scene keeps one player-faction receiver pawn at each beam
+endpoint for both lighting modes, checks their positions immediately before and
+after each measured window, and removes them with the rest of the fixture.
 
 Use `-WarmupTicks`, `-SampleTicks`, `-Repeats`, `-Counts` and `-Workloads` for
 smaller targeted runs. Workload names are comma-separated values from
@@ -44,8 +47,12 @@ Each sample records per-tick whole `DoSingleTick` median, p95 and mean, GC
 allocation deltas (or a managed-heap estimate on runtimes without per-thread
 allocation counters), collection counts, working-set change, beam sample-generation,
 aggregation, invalidation-queue and deferred GlowGrid flush timings, plus cell
-counts. The result also records three temporary map creation/removal cycles and
-the retained managed-memory delta after collection. The runner uses a unique
+counts. Allocation and collection snapshots bracket the first and last measured
+ticks. Working-set reads occur outside those snapshots so the process-query
+allocation is excluded from the GC delta. A nonpositive or failed working-set
+read is reported as `unavailable`, including its delta. The result also records
+three temporary map creation/removal cycles and the retained managed-memory
+delta after collection. The runner uses a unique
 save-data profile and temporary mod junctions, then removes only junctions it
 created. It leaves the profile and result file under `%TEMP%` for review.
 
@@ -53,8 +60,9 @@ For each workload the gate pairs each precise run with its legacy run and
 takes the median of the three percentage changes for median tick time and
 p95 tick time. All four ten-lamp workloads must stay below 10% and 20%,
 respectively. The comparison uses unrounded values. The zero-lamp baseline
-and fifty-lamp stress test are reported separately. Rerun the comparison on
-an existing result with:
+and fifty-lamp stress test are reported separately. The enforced gate also
+requires a terminal `PASS;` record as the last nonempty line and rejects any
+`FAIL;` record. Rerun the comparison on an existing result with:
 
 ```powershell
 ./Tests/LightingPerformance/Summarize-LightingPerformance.ps1 -ResultPath $result -EnforceGate

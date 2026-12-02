@@ -24,6 +24,7 @@ namespace SearchlightLightingHarness
         private Pawn target;
         private Thing torch;
         private string darkMesh;
+        private byte fullMeshRed;
         private string boundaryMesh;
         private string farMesh;
         private string torchMesh;
@@ -173,6 +174,7 @@ namespace SearchlightLightingHarness
                     Measure(map, "adjacent", Neighbor);
                     Measure(map, "remote", Far);
                     CheckLitProbe(map);
+                    Mesh(map, probe, out fullMeshRed);
                     CheckDarkCell(map, Neighbor);
                     CheckDarkCell(map, Far);
                     Check(Mesh(map, Neighbor) != boundaryMesh, "adjacent section refreshed its interpolated corner colors");
@@ -188,7 +190,9 @@ namespace SearchlightLightingHarness
                 case 3:
                     Measure(map, "reduced", probe);
                     Check(Near(Artificial(map, probe), LowIntensity * 3.6f / 255f), "weaker contribution reduces gameplay glow below its cap");
-                    Check(Mesh(map, probe) != darkMesh, "weaker contribution still changes overlay colors");
+                    string reducedMesh = Mesh(map, probe, out byte reducedRed);
+                    Check(reducedMesh != darkMesh && reducedRed < fullMeshRed,
+                        "weaker contribution dims the uploaded center vertex");
                     Publish(map, probe, 0);
                     break;
                 case 4:
@@ -354,7 +358,9 @@ namespace SearchlightLightingHarness
         private static float Artificial(Map map, IntVec3 cell) =>
             map.glowGrid.GroundGlowAt(cell, ignoreSky: true);
 
-        internal static string Mesh(Map map, IntVec3 cell)
+        internal static string Mesh(Map map, IntVec3 cell) => Mesh(map, cell, out _);
+
+        private static string Mesh(Map map, IntVec3 cell, out byte centerRed)
         {
             // Read back the current rendered overlay's vertices without forcing regeneration.
             var section = map.mapDrawer.SectionAt(cell);
@@ -372,6 +378,7 @@ namespace SearchlightLightingHarness
             int bottomLeft = z * cornerStride + x;
             int topLeft = bottomLeft + cornerStride;
             int center = cornerCount + z * rect.Width + x;
+            centerRed = colors[center].r;
             return $"BL={colors[bottomLeft]} TL={colors[topLeft]} TR={colors[topLeft + 1]} BR={colors[bottomLeft + 1]} Center={colors[center]}";
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -165,8 +166,13 @@ namespace SearchlightCoordinationHarness
                 return;
             }
 
+            int cellIndex = home.cellIndices.CellToIndex(cell);
+            int lampIntensity = LampContribution(Network, lamp, cellIndex);
             float groundGlow = home.glowGrid.GroundGlowAt(cell, ignoreSky: true);
-            Require(groundGlow > 0.001f, message + "; measured field ground glow=" + groundGlow.ToString("F4"));
+            Require(lampIntensity > 0,
+                message + "; lamp-published intensity=" + lampIntensity);
+            Require(groundGlow > 0.001f,
+                message + "; aggregate ground glow=" + groundGlow.ToString("F4"));
         }
 
         private void RequireNotIlluminated(Building_Searchlight lamp, IntVec3 cell, string message)
@@ -177,8 +183,33 @@ namespace SearchlightCoordinationHarness
                 return;
             }
 
+            int cellIndex = home.cellIndices.CellToIndex(cell);
+            int lampIntensity = LampContribution(Network, lamp, cellIndex);
             float groundGlow = home.glowGrid.GroundGlowAt(cell, ignoreSky: true);
-            Require(groundGlow < 0.001f, message + "; measured field ground glow=" + groundGlow.ToString("F4"));
+            Require(lampIntensity == 0,
+                message + "; lamp-published intensity=" + lampIntensity);
+            Require(groundGlow < 0.001f,
+                message + "; aggregate ground glow=" + groundGlow.ToString("F4"));
+        }
+
+        private static int LampContribution(SearchlightMap map, Building_Searchlight lamp, int cellIndex)
+        {
+            object lighting = typeof(SearchlightMap).GetField("lighting", Diagnostics)?.GetValue(map);
+            Require(lighting != null, "precise lighting map state is available for lamp contribution checks");
+            IDictionary samples = DictionaryField(lighting, "lamps", "per-lamp published samples");
+            if (!samples.Contains(lamp)) return 0;
+
+            IDictionary cells = DictionaryField(samples[lamp], "Cells", "lamp published cells");
+            return cells.Contains(cellIndex) ? Convert.ToInt32(cells[cellIndex]) : 0;
+        }
+
+        private static IDictionary DictionaryField(object owner, string name, string label)
+        {
+            FieldInfo field = owner?.GetType().GetField(name, Diagnostics);
+            Require(field != null, "reflection found " + label);
+            object value = field.GetValue(owner);
+            Require(value is IDictionary, label + " are available");
+            return (IDictionary)value;
         }
 
         private Pawn Hostile(int x, int z, Map map = null, IntVec3? at = null)

@@ -113,7 +113,7 @@ contribution. A save previously set to **Reached beam cells** uses this mode.
 
 In **Pawns in beam**, cover casts a directional shadow on both the
 visible beam and the ground light used by the game. A stone chunk blocks 50%
-of the light behind it. Pawns with a defined cover value use it. Other pawns
+of the light behind it. Pawns with a positive cover value use it. Other pawns
 block 35% per unit of current body size, up to 90%. The cell occupied by the
 first pawn still gets the incoming light. Two ordinary adults in successive
 cells leave about 42% of the original searchlight contribution behind them.

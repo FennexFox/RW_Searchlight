@@ -58,6 +58,7 @@ namespace SearchlightLightingHarness
 
         private void PrepareLifecycle()
         {
+            VerifyHookCleanupRetry();
             home = Find.CurrentMap;
             Record($"game={VersionControl.CurrentVersionString}; assemblyMvid={typeof(Building_Searchlight).Assembly.ManifestModule.ModuleVersionId:D}");
             var lighting = Current.Game.GetComponent<SearchlightLightingGame>();
@@ -155,10 +156,14 @@ namespace SearchlightLightingHarness
         private static void CheckPrecise(Map map, IntVec3 origin, Pawn pawn, string label)
         {
             IntVec3 emptyLane = origin + new IntVec3(5, 0, 0);
+            IntVec3 endpoint = origin + new IntVec3(20, 0, 0);
             Check(pawn != null && pawn.Spawned && pawn.Map == map && pawn.Position == origin + new IntVec3(10, 0, 0),
                 label + " retains its held pawn in the beam");
             Check(Artificial(map, pawn.Position) > 0.01f, label + " lights the pawn-local sample");
             Check(Artificial(map, emptyLane) < 0.01f, label + " leaves empty mid-beam ground dark");
+            float endpointGlow = Artificial(map, endpoint);
+            Check(endpointGlow < 0.01f,
+                $"{label} leaves the endpoint dark in precise mode (ground glow={endpointGlow:F4}, pawn={endpoint.GetFirstPawn(map)})");
         }
 
         private static void CheckLegacy(Map map, IntVec3 origin, string label)
@@ -175,6 +180,9 @@ namespace SearchlightLightingHarness
             Check(awayLamp != null && awayLamp.Spawned && LightCount(controller) == 1,
                 "away lamp remains registered when normal map removal begins");
             Check(HasAdapterMapState(removed), "active precise map has an adapter state before unloading");
+            int publishedCells = LightingCount(controller);
+            Check(publishedCells > 0,
+                "active precise map has published aggregate cells before unloading (count=" + publishedCells + ")");
             MapParent parent = removed.Parent;
             Current.Game.DeinitAndRemoveMap(removed, false);
             if (parent != null && !parent.Destroyed) parent.Destroy();
@@ -209,12 +217,48 @@ namespace SearchlightLightingHarness
             return (bool)method.Invoke(null, new object[] { map });
         }
 
+        private void VerifyHookCleanupRetry()
+        {
+            const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+            Type adapter = typeof(Building_Searchlight).Assembly.GetType("DirectedSearchlights.LightingIntegration");
+            MethodInfo retryCleanup = adapter?.GetMethod("RetryHookCleanup", flags);
+            Check(retryCleanup != null, "lighting adapter exposes its hook cleanup path");
+
+            int firstCleanupAttempts = 0;
+            bool secondCleanupRan = false;
+            var cleanupActions = new List<Action>
+            {
+                () =>
+                {
+                    firstCleanupAttempts++;
+                    if (firstCleanupAttempts == 1) throw new InvalidOperationException("injected cleanup failure");
+                },
+                () => secondCleanupRan = true
+            };
+
+            Exception failure = (Exception)retryCleanup.Invoke(null, new object[] { cleanupActions });
+            Check(failure != null, "hook cleanup reports the first unpatch failure");
+            Check(secondCleanupRan, "hook cleanup attempts the other hook after a failure");
+            Check(cleanupActions.Count == 1, "hook cleanup retains only the failed unpatch");
+
+            failure = (Exception)retryCleanup.Invoke(null, new object[] { cleanupActions });
+            Check(failure == null && firstCleanupAttempts == 2 && cleanupActions.Count == 0,
+                "failed unpatch is retried and removed after succeeding");
+            Record("hook cleanup attempted both hooks independently and retried the failed hook");
+        }
+
         private static int LightingCount(SearchlightMap controller)
         {
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-            object mapLighting = typeof(SearchlightMap).GetField("lighting", flags)?.GetValue(controller);
-            object aggregate = mapLighting?.GetType().GetField("aggregate", flags)?.GetValue(mapLighting);
-            return aggregate is IDictionary dictionary ? dictionary.Count : 0;
+            FieldInfo lightingField = typeof(SearchlightMap).GetField("lighting", flags);
+            Check(lightingField != null, "lighting field can be reflected");
+            object mapLighting = lightingField.GetValue(controller);
+            Check(mapLighting != null, "map lighting state exists");
+            FieldInfo aggregateField = mapLighting.GetType().GetField("aggregate", flags);
+            Check(aggregateField != null, "aggregate field can be reflected");
+            object aggregate = aggregateField.GetValue(mapLighting);
+            Check(aggregate is IDictionary, "aggregate samples are a reflected dictionary");
+            return ((IDictionary)aggregate).Count;
         }
 
         private static int LightCount(SearchlightMap controller)

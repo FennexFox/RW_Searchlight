@@ -62,7 +62,11 @@ argument order in the game's debug mesh reporter. The passing fixture reads
 the finalized overlay mesh's actual vertex colors and verifies both sides of
 a section boundary.
 
-## Gameplay field
+## Historical full-field gameplay checks
+
+The measurements below predate pawn-centered lighting. The current precise
+fixture checks that reached pawns receive light and empty midpoint cells stay
+at baseline. See the [pawn lighting verification record](../partial-shadows/README.md).
 
 On 1.6.4871 with CE 16.7.4.0, the precise-mode fresh-map and reload fixture
 passed with production assembly MVID `a2751951-01c2-4753-af2b-7e926d089d1b`.
@@ -101,7 +105,7 @@ The field uses the game's usual lighting caps. CE reads the resulting ground
 glow through its normal vision calculation. The precision setting adds no CE
 patch or separate weapon modifier.
 
-For the gameplay samples run
+For the current pawn-centered gameplay checks run
 `./Tests/Lighting/Run-Lighting.ps1 -RimWorldPath $game16 -Case ce -Mode precise`.
 Replace `-Case ce` with `-Case vanilla` for the vanilla game and `-Mode precise`
 with `-Mode legacy` for the endpoint comparison. `-Lifecycle` exercises a second
@@ -192,18 +196,27 @@ queuing invalidations and 411 ms flushing queued changes.
 With 50 lamps following a moving target, median tick time increased by 214%
 on 1.6 and 149% on 1.7. After three map unloads and a forced collection,
 retained managed memory increased by 3.34 MiB on 1.6 and 2.86 MiB on 1.7.
-The 1.6 runtime reported zero working set and zero allocated bytes even
-during active workloads. Those counters cannot establish allocation rates.
+The historical 1.6 log contains zero working-set deltas and a zero unload
+working set, but its harness did not validate positive reads or handle read
+errors; treat those fields as unavailable, not as measured zero-byte changes.
+It also reported zero allocated bytes during active workloads, so those
+allocation fields cannot establish allocation rates.
 
 The raw records contain all 72 measurement windows per version, including
 zero-lamp controls, 50-lamp stress runs, stage timings and the unload result.
-See [1.6 samples](performance-1.6.txt) and [1.7 samples](performance-1.7.txt).
+These historical captures predate the harness's terminal `PASS;` record, so
+they can be summarized but cannot pass the current `-EnforceGate` integrity
+check. Their rotating and moving-target results also exceed the stated timing
+budgets. See [1.6 samples](performance-1.6.txt) and [1.7 samples](performance-1.7.txt).
 
 ```powershell
 ./Tests/LightingPerformance/Run-LightingPerformance.ps1 -RimWorldPath $game -Full
-./Tests/LightingPerformance/Summarize-LightingPerformance.ps1 -ResultPath ./docs/verification/illumination/performance-1.6.txt -EnforceGate
-./Tests/LightingPerformance/Summarize-LightingPerformance.ps1 -ResultPath ./docs/verification/illumination/performance-1.7.txt -EnforceGate
+./Tests/LightingPerformance/Summarize-LightingPerformance.ps1 -ResultPath ./docs/verification/illumination/performance-1.6.txt
+./Tests/LightingPerformance/Summarize-LightingPerformance.ps1 -ResultPath ./docs/verification/illumination/performance-1.7.txt
 ```
+
+Use `-EnforceGate` when checking a current full-run result with terminal
+`PASS;` status, not these archived captures.
 
 The initial benchmark incorrectly treated a walker returning to its starting
 cell as stationary. The stationary and rotating windows finished before that

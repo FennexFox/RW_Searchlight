@@ -52,6 +52,9 @@ namespace DirectedSearchlights
         private readonly Dictionary<int, bool> sampledPawnCells = new Dictionary<int, bool>();
         private bool combatExtendedActive;
         private BeamPose pose;
+        private Pawn trackedPawn;
+        private IntVec3 trackedPawnCell = IntVec3.Invalid;
+        private Vector2 trackedPawnOffset;
         private BeamPose sampledPose;
         private Map sampledMap;
         private bool hasSampleSnapshot;
@@ -76,16 +79,35 @@ namespace DirectedSearchlights
             => Update(newMap, newOrigin, newHeading, newRange, newDiameter, false);
 
         public void Update(Map newMap, IntVec3 newOrigin, float newHeading, float newRange, float newDiameter, bool preciseShadows)
+            => Update(newMap, newOrigin, newHeading, newRange, newDiameter, preciseShadows, null, default);
+
+        internal void Update(Map newMap, IntVec3 newOrigin, float newHeading, float newRange, float newDiameter,
+            bool preciseShadows, Pawn pawnToTrack, Vector2 trackingOffset)
         {
             newHeading = Normalize(newHeading);
             newRange = Mathf.Max(0f, newRange);
             newDiameter = Mathf.Clamp(newDiameter, 2f, 6f);
             int tick = Find.TickManager == null ? 0 : Find.TickManager.TicksGame;
+
+            Pawn nextTrackedPawn = preciseShadows ? pawnToTrack : null;
+            IntVec3 nextTrackedCell = nextTrackedPawn?.Position ?? IntVec3.Invalid;
+            Vector2 nextTrackingOffset = nextTrackedPawn == null ? default : trackingOffset;
+            bool trackingChanged = !ReferenceEquals(trackedPawn, nextTrackedPawn) || trackedPawnCell != nextTrackedCell ||
+                !trackedPawnOffset.Equals(nextTrackingOffset);
+            trackedPawn = nextTrackedPawn;
+            trackedPawnCell = nextTrackedCell;
+            trackedPawnOffset = nextTrackingOffset;
+            // Debouncing a tracked pose can leave its fractional focus outside
+            // the retained beam, especially on a small outward step.
+            bool sameAim = trackedPawn != null
+                ? heading == newHeading && range == newRange
+                : Mathf.Abs(Mathf.DeltaAngle(heading, newHeading)) < 0.01f && Mathf.Abs(range - newRange) < 0.01f;
             if (!shadowsDirty && this.preciseShadows == preciseShadows && map == newMap && origin == newOrigin
-                && Mathf.Abs(Mathf.DeltaAngle(heading, newHeading)) < 0.01f
-                && Mathf.Abs(range - newRange) < 0.01f && Mathf.Abs(diameter - newDiameter) < 0.01f)
+                && sameAim && Mathf.Abs(diameter - newDiameter) < 0.01f
+                && (tick == lastRebuildTick || (tick + origin.x * 7 + origin.z) % 15 != 0))
             {
-                if (tick == lastRebuildTick || (tick + origin.x * 7 + origin.z) % 15 != 0) return;
+                if (trackingChanged) unchecked { SampleRevision++; }
+                return;
             }
 
             if (map != newMap)
@@ -100,10 +122,10 @@ namespace DirectedSearchlights
             diameter = newDiameter;
             lastRebuildTick = tick;
             this.preciseShadows = preciseShadows;
-            bool occupancyChanged = shadowsDirty;
-            if (occupancyChanged) ShadowInvalidationRebuildCount++;
+            bool forceSampleRefresh = shadowsDirty || trackingChanged;
+            if (shadowsDirty) ShadowInvalidationRebuildCount++;
             shadowsDirty = false;
-            Rebuild(occupancyChanged);
+            Rebuild(forceSampleRefresh);
         }
 
         internal bool InvalidateShadows(IntVec3 cell)
@@ -163,40 +185,56 @@ namespace DirectedSearchlights
             sampledPawnCells.Clear();
             if (!hasReachedBounds || map == null || !pose.IsValid) return;
 
+            if (trackedPawn != null && trackedPawnCell.InBounds(map) &&
+                TrySampleIntensity(trackedPawnOffset.x, trackedPawnOffset.y, out byte trackedIntensity,
+                    trackedPawn.thingIDNumber))
+            {
+                // Ground glow is indexed by the occupied cell even while the
+                // pawn's subcell position has crossed its center or boundary.
+                PublishSample(destination, map.cellIndices.CellToIndex(trackedPawnCell), trackedIntensity);
+                if (combatExtendedActive) SampleNeighbors(trackedPawnCell, destination);
+            }
+
             IReadOnlyList<Pawn> pawns = map.mapPawns.AllPawnsSpawned;
             for (int i = 0; i < pawns.Count; i++)
             {
                 Pawn pawn = pawns[i];
-                if (!pawn.Spawned) continue;
-                IntVec3 center = pawn.Position;
-                if (!SamplePawnCell(center, destination) || !combatExtendedActive) continue;
-
-                // CE reads the surrounding glow as well. Each neighbor has
-                // its own coverage ray, including hard clipping and shadows.
-                for (int dx = -1; dx <= 1; dx++)
-                for (int dz = -1; dz <= 1; dz++)
-                    if (dx != 0 || dz != 0)
-                        SamplePawnCell(new IntVec3(center.x + dx, 0, center.z + dz), destination);
+                if (!pawn.Spawned || ReferenceEquals(pawn, trackedPawn)) continue;
+                if (SampleCellCenter(pawn.Position, destination) && combatExtendedActive)
+                    SampleNeighbors(pawn.Position, destination);
             }
         }
 
-        private bool SamplePawnCell(IntVec3 cell, Dictionary<int, byte> destination)
+        private void SampleNeighbors(IntVec3 center, Dictionary<int, byte> destination)
+        {
+            // CE reads surrounding cell centers with independent coverage rays.
+            for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++)
+                if (dx != 0 || dz != 0)
+                    SampleCellCenter(new IntVec3(center.x + dx, 0, center.z + dz), destination);
+        }
+
+        private bool SampleCellCenter(IntVec3 cell, Dictionary<int, byte> destination)
         {
             if (!reachedBounds.Contains(cell) || !cell.InBounds(map)) return false;
             int index = map.cellIndices.CellToIndex(cell);
             if (sampledPawnCells.TryGetValue(index, out bool reached)) return reached;
 
-            reached = TrySampleIntensity(cell, out byte intensity);
+            reached = TrySampleIntensity(cell.x - origin.x, cell.z - origin.z, out byte intensity);
             sampledPawnCells.Add(index, reached);
-            if (intensity > 0) destination.Add(index, intensity);
+            PublishSample(destination, index, intensity);
             return reached;
         }
 
-        private bool TrySampleIntensity(IntVec3 cell, out byte intensity)
+        private static void PublishSample(Dictionary<int, byte> destination, int index, byte intensity)
+        {
+            if (intensity > 0 && (!destination.TryGetValue(index, out byte existing) || intensity > existing))
+                destination[index] = intensity;
+        }
+
+        private bool TrySampleIntensity(float relativeX, float relativeZ, out byte intensity, int? receiverThingId = null)
         {
             intensity = 0;
-            float relativeX = cell.x - origin.x;
-            float relativeZ = cell.z - origin.z;
             if (!pose.TryGetLane(relativeX, relativeZ, out float lane, out float depth)) return false;
             if (hasPotentialBlockingLane)
             {
@@ -210,7 +248,7 @@ namespace DirectedSearchlights
             intensity = BeamLightField.IntensityAt(pose, lane, depth);
             if (shadows.HasCover)
             {
-                float transmission = shadowGeometry.Transmission(pose, shadows.Cells, lane, depth);
+                float transmission = shadowGeometry.Transmission(pose, shadows.Cells, lane, depth, receiverThingId);
                 intensity = BeamShadowGeometry.ApplyTransmission(intensity, transmission);
             }
             return true;
@@ -227,6 +265,9 @@ namespace DirectedSearchlights
             lastRebuildTick = int.MinValue;
             hasReachedBounds = false;
             pose = default;
+            trackedPawn = null;
+            trackedPawnCell = IntVec3.Invalid;
+            trackedPawnOffset = default;
             preciseShadows = false;
             shadowsDirty = false;
             shadows.Clear();
@@ -300,7 +341,7 @@ namespace DirectedSearchlights
                 transparent, out _, out _) >= length - 0.0001f;
         }
 
-        private void Rebuild(bool occupancyChanged)
+        private void Rebuild(bool forceSampleRefresh)
         {
             unchecked { Revision++; }
             hasReachedBounds = false;
@@ -312,7 +353,7 @@ namespace DirectedSearchlights
             triangles.Clear();
             if (map == null || !origin.InBounds(map) || range <= 0f)
             {
-                UpdateSampleRevision(occupancyChanged);
+                UpdateSampleRevision(forceSampleRefresh);
                 return;
             }
 
@@ -326,7 +367,7 @@ namespace DirectedSearchlights
             float bodyLength = pose.BodyLength;
             if (bodyLength <= 0f)
             {
-                UpdateSampleRevision(occupancyChanged);
+                UpdateSampleRevision(forceSampleRefresh);
                 return;
             }
             float spread = pose.Spread;
@@ -408,7 +449,7 @@ namespace DirectedSearchlights
                 }
             }
             hasPotentialBlockingLane = relevantBlockers.Count > 0 && needsClipping;
-            UpdateSampleRevision(occupancyChanged);
+            UpdateSampleRevision(forceSampleRefresh);
             if (shadows.HasCover) BeamShadowGeometry.AddCornerLanes(pose, shadows.Cells, lanes);
             if (needsClipping || shadows.HasCover) lanes.Sort();
             MeshPoseCount++;
@@ -566,9 +607,9 @@ namespace DirectedSearchlights
             }
         }
 
-        private void UpdateSampleRevision(bool occupancyChanged)
+        private void UpdateSampleRevision(bool forceSampleRefresh)
         {
-            bool changed = shadows.Refresh(map, pose, preciseShadows) || occupancyChanged ||
+            bool changed = shadows.Refresh(map, pose, preciseShadows) || forceSampleRefresh ||
                 !hasSampleSnapshot || !ReferenceEquals(sampledMap, map) ||
                 !SameSamplePose(sampledPose, pose) || previousRelevantBlockers.Count != relevantBlockers.Count;
             if (!changed)

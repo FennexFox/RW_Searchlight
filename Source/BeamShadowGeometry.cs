@@ -19,12 +19,13 @@ namespace DirectedSearchlights
         internal static byte ApplyTransmission(byte intensity, float transmission)
             => transmission >= 1f ? intensity : (byte)Math.Floor(Math.Min(SaturatedIntensity, intensity) * transmission + 0.5f);
 
-        internal float Transmission(BeamPose pose, IReadOnlyList<CoverCell> cells, float lane, float depth)
+        internal float Transmission(BeamPose pose, IReadOnlyList<CoverCell> cells, float lane, float depth,
+            int? receiverThingId = null)
         {
             CollectHits(pose, cells, lane);
             float transmission = 1f;
             foreach (Hit hit in hitsByThing.Values)
-                if (depth > hit.Exit + GeometryTolerance)
+                if (depth > hit.Exit + GeometryTolerance && hit.Cell.ThingId != receiverThingId)
                     transmission *= hit.Cell.Transmission;
             return transmission;
         }

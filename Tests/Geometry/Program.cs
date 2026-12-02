@@ -73,6 +73,10 @@ static class Program
         };
         Check(Math.Abs(geometry.Transmission(pose, mixedAlignedCover, 0f, 5f) - 0.24f) < 0.0001f,
             "distinct aligned objects multiply their transmissions once each");
+        Check(pose.TryGetLane(0f, 4.75f, out float receiverLane, out float receiverDepth) &&
+              Math.Abs(geometry.Transmission(pose, mixedAlignedCover, receiverLane, receiverDepth) - 0.24f) < 0.0001f &&
+              Math.Abs(geometry.Transmission(pose, mixedAlignedCover, receiverLane, receiverDepth, 72) - 0.6f) < 0.0001f,
+            "a receiver beyond its occupied square keeps the upstream shadow and skips its own");
 
         var lowOpacityItem = new[] { new BeamShadowGeometry.CoverCell(0, 2, 83, 0.9f) };
         Check(Math.Abs(geometry.Transmission(pose, lowOpacityItem, 0f, 3f) - 0.9f) < 0.0001f,

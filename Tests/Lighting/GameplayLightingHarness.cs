@@ -49,6 +49,13 @@ namespace SearchlightLightingHarness
         private float previousHeading;
         private int intermediateDarkTicks;
         private int diagonalTicks;
+        private int occupiedCenterBeyondFocusTicks;
+        private int clearedVacatedCells;
+        private IntVec3 walkStart;
+        private IntVec3 lastWalkCell;
+        private IntVec3 vacatedWalkCell;
+        private int lastWalkCellChangeTick;
+        private Vector3 previousWalkOffset;
 
         private SearchlightLightingMode RequestedMode => precise
             ? SearchlightLightingMode.PreciseField
@@ -262,7 +269,12 @@ namespace SearchlightLightingHarness
                 lamp.SetMode(SearchlightMode.Fixed);
                 lamp.SetAimCell(East(0, 30));
                 IsolateTrackingYard();
-                tracked = SpawnPawn(East(30), Faction.OfAncientsHostile);
+                PawnKindDef kind = DefDatabase<PawnKindDef>.GetNamed("Pirate", false) ?? PawnKindDefOf.Colonist;
+                var request = new PawnGenerationRequest(kind, Faction.OfAncientsHostile,
+                    developmentalStages: DevelopmentalStage.Adult, mustBeCapableOfViolence: true);
+                tracked = PawnGenerator.GeneratePawn(request);
+                GenSpawn.Spawn(tracked, East(30), map);
+                map.fogGrid.Unfog(tracked.Position);
                 tracked.equipment?.DestroyAllEquipment();
                 Hold(tracked);
             }, ticks: 90);
@@ -271,26 +283,28 @@ namespace SearchlightLightingHarness
                 ExpectDark(tracked.Position, "target east stays dark while the beam faces north");
                 lamp.SetMode(SearchlightMode.Automatic);
                 lamp.SelectManualTarget(tracked);
-                Check(lamp.LockedTarget == tracked, "manual lock acquired before rotation");
+                CheckTrackingLock("manual lock acquired before rotation");
                 previousHeading = lamp.AimHeading;
                 StartTickCheck(CheckTurning, 100);
-            });
+            }, ready: () => lamp.IsOperating);
             Queue("rotation-settled", () =>
             {
                 Check(intermediateDarkTicks >= 20, "tracked rotation included intermediate dark ticks");
                 ExpectLit(tracked.Position, "target only lights after beam reaches it");
                 Record($"turning; intermediateDarkTicks={intermediateDarkTicks}; target={Describe(tracked.Position)}");
-                diagonalWalk = JobMaker.MakeJob(JobDefOf.Goto, East(36, 6));
-                diagonalWalk.playerForced = true;
-                tracked.jobs.StartJob(diagonalWalk, JobCondition.InterruptForced);
-                StartTickCheck(CheckDiagonalWalk, 800);
+                BeginDiagonalWalk(East(36, 6));
             });
+            if (precise)
+                Queue("tracking-inward", () =>
+                {
+                    VerifyDiagonalWalk("outward");
+                    BeginDiagonalWalk(East(30));
+                });
             Queue("tracking-settled", () =>
             {
-                Check(diagonalTicks > 0, "pawn walked diagonally with subcell aim samples");
-                Check(lamp.LockedTarget == tracked, "tracking lock persisted throughout the diagonal walk");
-                ExpectLit(tracked.Position, "settled target is lit after the diagonal walk");
-                Record($"walking; interpolatedTicks={diagonalTicks}; finalCell={tracked.Position}; aim={lamp.AimHeading:F3},{lamp.AimRange:F3}");
+                VerifyDiagonalWalk(precise ? "inward" : "outward");
+                if (precise)
+                    Check(occupiedCenterBeyondFocusTicks > 0, "the inward walk illuminated an occupied cell beyond the fractional focus");
                 tracked.DeSpawn();
                 GenSpawn.Spawn(tracked, East(30), map);
                 Hold(tracked);
@@ -315,9 +329,40 @@ namespace SearchlightLightingHarness
                 EndTickCheck();
         }
 
-        private void CheckDiagonalWalk()
+        private void BeginDiagonalWalk(IntVec3 destination)
         {
-            if (tracked.Position == East(36, 6))
+            walkStart = lastWalkCell = tracked.Position;
+            vacatedWalkCell = IntVec3.Invalid;
+            diagonalTicks = 0;
+            occupiedCenterBeyondFocusTicks = 0;
+            clearedVacatedCells = 0;
+            previousWalkOffset = tracked.Position.ToVector3Shifted() - lamp.Position.ToVector3Shifted();
+            diagonalWalk = JobMaker.MakeJob(JobDefOf.Goto, destination);
+            diagonalWalk.playerForced = true;
+            tracked.jobs.StartJob(diagonalWalk, JobCondition.InterruptForced);
+            StartTickCheck(() => CheckDiagonalWalk(destination), 800);
+        }
+
+        private void VerifyDiagonalWalk(string direction)
+        {
+            Check(diagonalTicks > 0, "pawn walked diagonally with subcell aim samples");
+            Check(lamp.LockedTarget == tracked, "tracking lock persisted throughout the diagonal walk");
+            ExpectLit(tracked.Position, "settled target is lit after the diagonal walk");
+            if (precise)
+            {
+                ExpectDark(walkStart, "vacated starting cell loses its pawn sample");
+                if (!requireCe)
+                    Check(clearedVacatedCells > 0, "vacated cells lost their light during the walk");
+            }
+            Record($"walking; direction={direction}; interpolatedTicks={diagonalTicks}; " +
+                $"occupiedCenterBeyondFocusTicks={occupiedCenterBeyondFocusTicks}; " +
+                $"clearedVacatedCells={clearedVacatedCells}; finalCell={tracked.Position}; " +
+                $"aim={lamp.AimHeading:F3},{lamp.AimRange:F3}");
+        }
+
+        private void CheckDiagonalWalk(IntVec3 destination)
+        {
+            if (tracked.Position == destination)
             {
                 Hold(tracked);
                 EndTickCheck();
@@ -326,20 +371,52 @@ namespace SearchlightLightingHarness
             CheckTrackingLock("beam maintains a lock during the diagonal walk");
             Check(tracked.CurJob == diagonalWalk,
                 $"the actual pawn stayed on the requested diagonal walk, tick={Tick}, cell={tracked.Position}, job={tracked.CurJobDef}");
+            if (tracked.Position != lastWalkCell)
+            {
+                vacatedWalkCell = lastWalkCell;
+                lastWalkCell = tracked.Position;
+                lastWalkCellChangeTick = Tick;
+            }
             var path = tracked.pather;
             IntVec3 delta = path.nextCell - tracked.Position;
             float progress = path.MovePercentage;
+            Vector3 here = tracked.Position.ToVector3Shifted();
+            if (path.Moving && path.nextCell.IsValid)
+                here = Vector3.Lerp(here, path.nextCell.ToVector3Shifted(), progress);
+            Vector3 offset = here - lamp.Position.ToVector3Shifted();
+            Vector3 priorOffset = previousWalkOffset;
+            previousWalkOffset = offset;
             if (!path.Moving || delta.x == 0 || delta.z == 0 || progress <= 0.15f || progress >= 0.85f)
                 return;
 
-            Vector3 here = Vector3.Lerp(tracked.Position.ToVector3Shifted(), path.nextCell.ToVector3Shifted(), progress);
-            Vector3 offset = here - lamp.Position.ToVector3Shifted();
-            var expectedHeading = Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg;
-            Check(Mathf.Abs(Mathf.DeltaAngle(lamp.AimHeading, expectedHeading)) < 0.3f &&
-                Mathf.Abs(lamp.AimRange - offset.magnitude) < 0.2f, "aim follows the fractional diagonal pawn position");
+            // The lamp can tick before or after the pawn. Each expected pose
+            // uses one complete path snapshot, including both heading and range.
+            Check(AimMatches(offset) || AimMatches(priorOffset),
+                $"aim follows the fractional diagonal pawn position, tick={Tick}, cell={tracked.Position}, " +
+                $"next={path.nextCell}, progress={progress:F3}, aim={lamp.AimHeading:F4},{lamp.AimRange:F4}, " +
+                $"previousOffset={priorOffset}, currentOffset={offset}");
+            if (precise)
+            {
+                ExpectLit(tracked.Position, "fractionally reached pawn lights its occupied cell");
+                if (tracked.Position.DistanceToSquared(lamp.Position) > lamp.AimRange * lamp.AimRange + 0.001f)
+                    occupiedCenterBeyondFocusTicks++;
+                if (!requireCe && vacatedWalkCell.IsValid && Tick > lastWalkCellChangeTick + 1)
+                {
+                    ExpectDark(vacatedWalkCell, "the previous occupied cell loses its light after the tile transition");
+                    clearedVacatedCells++;
+                    vacatedWalkCell = IntVec3.Invalid;
+                }
+            }
             IntVec3 mid = lamp.Position + new IntVec3(Mathf.RoundToInt(offset.x * 0.55f), 0, Mathf.RoundToInt(offset.z * 0.55f));
             ExpectDark(mid, "pawn-only lighting keeps the empty mid-beam cell dark");
             diagonalTicks++;
+        }
+
+        private bool AimMatches(Vector3 offset)
+        {
+            float heading = Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg;
+            return Mathf.Abs(Mathf.DeltaAngle(lamp.AimHeading, heading)) < 0.005f &&
+                Mathf.Abs(lamp.AimRange - offset.magnitude) < 0.005f;
         }
 
         private void CheckTrackingLock(string label)

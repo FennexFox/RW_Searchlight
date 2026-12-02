@@ -37,8 +37,9 @@ Set `$game` to the same RimWorld installation used for the build.
 | Tracking, standby, power or save/load | `Tests/Scenarios/Run-Scenarios.ps1 -RimWorldPath $game` |
 | Target sharing, reservations or alerts | `Tests/Coordination/Run-Coordination.ps1 -RimWorldPath $game` |
 | Rendered beam shape or clipping | `Tests/Visual/Run-Visual.ps1 -RimWorldPath $game` |
-| Per-cell illumination and migration | `Tests/Lighting/Run-Lighting.ps1 -RimWorldPath $game -Mode precise` and `-Lifecycle`; add `-PreciseLighting` to the coordination and visual runners |
-| Lighting performance and new-game default | `Tests/LightingPerformance/Run-LightingPerformance.ps1 -RimWorldPath $game -Full` |
+| Per-cell illumination, migration and new-game default | `Tests/Lighting/Run-Lighting.ps1 -RimWorldPath $game -Mode precise` and `-Lifecycle`; add `-PreciseLighting` to the coordination and visual runners |
+| Pawn attenuation, wall clipping and overlapping lights | `Tests/Lighting/Run-Lighting.ps1 -RimWorldPath $game -PawnShadows` |
+| Lighting performance | `Tests/LightingPerformance/Run-LightingPerformance.ps1 -RimWorldPath $game -Full` |
 | CE lighting or night vision | `Tests/Optics/Run-Optics.ps1 -RimWorldDir $game` with a compatible CE installation |
 | Game startup or optional-mod integration | `Tests/Runtime/Run-Runtime.ps1 -RimWorldDir $game` with the relevant `-Case` |
 | Packaged assembly, Defs or textures | `Tests/VerifyPackage.ps1 -GameVersion 1.6` and `-GameVersion 1.7` |

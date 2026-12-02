@@ -4,7 +4,8 @@ param(
     [switch]$EnforceGate
 )
 $ErrorActionPreference = 'Stop'
-$rows = foreach ($line in Get-Content -LiteralPath $ResultPath) {
+$resultLines = @(Get-Content -LiteralPath $ResultPath)
+$rows = foreach ($line in $resultLines) {
     if ($line -notmatch ' sample; (.*)$') { continue }
     $data = @{}
     foreach ($field in $Matches[1].Split(';')) {
@@ -91,6 +92,14 @@ if ($crossingSummary) {
     $crossingSummary | Sort-Object Workload,Mode | Format-Table | Out-String | Write-Output
 }
 if ($EnforceGate) {
+    $failureRecords = @($resultLines | Where-Object { $_ -match '(?:^|\s)FAIL;' })
+    if ($failureRecords.Count -gt 0) {
+        throw "Harness result contains FAIL; release gate cannot pass. See $ResultPath"
+    }
+    $nonEmptyLines = @($resultLines | Where-Object { ![string]::IsNullOrWhiteSpace($_) })
+    if ($nonEmptyLines.Count -eq 0 -or $nonEmptyLines[-1] -notmatch '^\S+\s+PASS;') {
+        throw "Harness result must end with terminal PASS; release gate cannot pass. See $ResultPath"
+    }
     $valid = @($summary | Where-Object {
         $_.Lamps -eq 10 -and $_.Repeats -ge 3 -and $_.MinimumTicks -ge 3600 -and $_.WithinBudget
     })

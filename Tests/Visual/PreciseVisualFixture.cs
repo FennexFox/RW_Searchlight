@@ -31,6 +31,7 @@ namespace SearchlightVisualHarness
         private readonly List<Thing> fixtureWalls = new();
         private readonly bool requireCe = GenCommandLine.CommandLineArgPassed("ds-visual-ce");
         private float unshadowedCombatGlow;
+        private int unshadowedMeshLevel;
         private int scene;
         private int readyTick;
         private int captureFrame;
@@ -192,6 +193,16 @@ namespace SearchlightVisualHarness
                 int expectedCells = (scene - 4) * (requireCe ? 9 : 1);
                 Check(samples.Count == expectedCells && Math.Abs(own - (scene == 6 ? 0.50f : 0f)) < 0.015f && Math.Abs(behind - expectedBehind) < 0.015f,
                     $"{Names[scene]} ground glow, caster={own}, shadow={behind}");
+                // Both scenes contain a pawn and use the 4-by-4 transmission atlas.
+                // Every vertex of a shadow-band triangle addresses the same tile.
+                int triangle = CoveringTriangle(vertices, triangles, East(38));
+                Check(triangle >= 0, "uploaded beam covers the shadow probe behind the caster");
+                Vector2 uv = mesh.uv[triangles[triangle]];
+                int meshLevel = Mathf.FloorToInt(uv.x * 4) + 4 * Mathf.FloorToInt(uv.y * 4);
+                if (scene == 5) unshadowedMeshLevel = meshLevel;
+                else Check(meshLevel > 0 && meshLevel < unshadowedMeshLevel,
+                    "uploaded beam uses a lower transmission behind the pawn");
+                record($"scene={Names[scene]}; beamProbe={East(38)}; meshTransmissionLevel={meshLevel}");
                 if (requireCe)
                 {
                     Check(Intensity(East(40, 1)) > 0 && Intensity(East(40, 2)) == 0 && Intensity(East(38)) == 0,
@@ -266,7 +277,10 @@ namespace SearchlightVisualHarness
             return colors[cornerCount + (cell.z - rect.minZ) * rect.Width + cell.x - rect.minX];
         }
 
-        private static bool Covers(Vector3[] vertices, int[] triangles, IntVec3 cell)
+        private static bool Covers(Vector3[] vertices, int[] triangles, IntVec3 cell) =>
+            CoveringTriangle(vertices, triangles, cell) >= 0;
+
+        private static int CoveringTriangle(Vector3[] vertices, int[] triangles, IntVec3 cell)
         {
             var point = cell.ToVector3Shifted();
             for (int index = 0; index < triangles.Length; index += 3)
@@ -280,9 +294,9 @@ namespace SearchlightVisualHarness
                 if (orientation * Cross(a, b, point) >= -0.00001f &&
                     orientation * Cross(b, c, point) >= -0.00001f &&
                     orientation * Cross(c, a, point) >= -0.00001f)
-                    return true;
+                    return index;
             }
-            return false;
+            return -1;
         }
 
         private static float Cross(Vector3 a, Vector3 b, Vector3 point) =>

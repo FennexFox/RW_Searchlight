@@ -21,12 +21,16 @@ namespace SearchlightLightingPerformanceHarness
         private static int writeIndex;
         private static bool enabled;
         private static bool inTick;
+        private static bool captureStartBoundary;
+        private static bool captureEndBoundary;
 
         public static void Initialize(int capacity) { samples = new long[Math.Max(4000, capacity)]; }
 
         public static void Begin()
         {
             writeIndex = 0;
+            captureStartBoundary = true;
+            captureEndBoundary = false;
             enabled = true;
         }
 
@@ -36,7 +40,11 @@ namespace SearchlightLightingPerformanceHarness
             return samples.Take(writeIndex).ToArray();
         }
 
-        public static void Stop() { enabled = false; }
+        public static void StopAtBoundary()
+        {
+            enabled = false;
+            captureEndBoundary = true;
+        }
 
         [HarmonyPatch(typeof(TickManager), nameof(TickManager.DoSingleTick))]
         private static class DoSingleTickPatch
@@ -45,7 +53,15 @@ namespace SearchlightLightingPerformanceHarness
             private static void Prefix()
             {
                 inTick = enabled;
-                if (inTick) started = Stopwatch.GetTimestamp();
+                if (inTick)
+                {
+                    if (captureStartBoundary)
+                    {
+                        captureStartBoundary = false;
+                        LightingPerformanceCheck.CaptureMeasurementStart();
+                    }
+                    started = Stopwatch.GetTimestamp();
+                }
             }
 
             [HarmonyPostfix]
@@ -55,6 +71,11 @@ namespace SearchlightLightingPerformanceHarness
                 inTick = false;
                 long elapsed = Stopwatch.GetTimestamp() - started;
                 if (writeIndex < samples.Length) samples[writeIndex++] = elapsed;
+                if (captureEndBoundary)
+                {
+                    captureEndBoundary = false;
+                    LightingPerformanceCheck.CaptureMeasurementEnd();
+                }
             }
         }
     }
@@ -140,9 +161,13 @@ namespace SearchlightLightingPerformanceHarness
         private static IntVec3 origin;
         private static Pawn walker;
         private static readonly List<Building_Door> Doors = new List<Building_Door>();
-        private static long workingSetBefore;
+        private static readonly List<Pawn> doorReceivers = new List<Pawn>();
+        private static readonly List<IntVec3> doorReceiverCells = new List<IntVec3>();
+        private static long? workingSetBefore, workingSetAfter;
         private static long gcBytesBefore;
         private static int gc0Before, gc1Before, gc2Before;
+        private static long gcBytesAfter;
+        private static int gc0After, gc1After, gc2After;
         private static object lightingGame;
         private static MethodInfo setMode;
         private static PropertyInfo currentMode;
@@ -327,6 +352,19 @@ namespace SearchlightLightingPerformanceHarness
                 {
                     ThingDef doorDef = DefDatabase<ThingDef>.GetNamed("Door", true);
                     Doors.Add((Building_Door)GenSpawn.Spawn(doorDef, p + new IntVec3(24, 0, 0), map, Rot4.North));
+                    IntVec3 receiverCell = p + new IntVec3(30, 0, 0);
+                    var request = new PawnGenerationRequest(PawnKindDefOf.Colonist, Faction.OfPlayer,
+                        developmentalStages: DevelopmentalStage.Adult);
+                    Pawn receiver = PawnGenerator.GeneratePawn(request);
+                    GenSpawn.Spawn(receiver, receiverCell, map);
+                    map.fogGrid.Unfog(receiverCell);
+                    receiver.jobs.StopAll();
+                    receiver.pather.StopDead();
+                    Job wait = JobMaker.MakeJob(JobDefOf.Wait);
+                    wait.expiryInterval = 1000000;
+                    receiver.jobs.StartJob(wait, JobCondition.InterruptForced);
+                    doorReceivers.Add(receiver);
+                    doorReceiverCells.Add(receiverCell);
                 }
             }
             if (workload == Workload.Rotating || workload == Workload.CrossingRotating)
@@ -355,6 +393,9 @@ namespace SearchlightLightingPerformanceHarness
             crossingPawnMoveCountsAtSampleStart.Clear();
             foreach (Building_Door door in Doors.ToArray()) if (!door.Destroyed) door.Destroy(DestroyMode.Vanish);
             Doors.Clear();
+            foreach (Pawn pawn in doorReceivers.ToArray()) if (!pawn.Destroyed) pawn.Destroy(DestroyMode.Vanish);
+            doorReceivers.Clear();
+            doorReceiverCells.Clear();
         }
 
         private static bool IsCrossingWorkload(Workload workload) =>
@@ -448,9 +489,6 @@ namespace SearchlightLightingPerformanceHarness
             doorToggleCyclesAtSampleStart = doorToggleCycles;
             doorOpenSamplesAtSampleStart = doorOpenLitSamples;
             doorClosedSamplesAtSampleStart = doorClosedDarkSamples;
-            TickProbe.Begin();
-            CaptureGc(out gcBytesBefore, out gc0Before, out gc1Before, out gc2Before);
-            workingSetBefore = Process.GetCurrentProcess().WorkingSet64;
             stageStart = ReadCounters();
             flushTicksStart = ReadFlushTicks();
             meshPoseRebuildsAtSampleStart = SumLampCounter("MeshPoseCount", out _);
@@ -459,13 +497,14 @@ namespace SearchlightLightingPerformanceHarness
             shadowAffectedLampsAtSampleStart = ReadOptionalCounter(searchlightMap, "ShadowInvalidatedLampCount", out bool affectedLampCounterSupported);
             shadowInvalidationCountersSupported &= affectedLampCounterSupported;
             if (measureFlush != null) measureFlush.SetValue(null, true);
+            TickProbe.Begin();
             phase = Phase.Sample;
             phaseTick = Find.TickManager.TicksGame;
         }
 
         private static void EndSample()
         {
-            TickProbe.Stop();
+            TickProbe.StopAtBoundary();
             if (measureFlush != null) measureFlush.SetValue(null, false);
             SetDiagnosticCollection(false);
             phase = Phase.FinishSample;
@@ -479,8 +518,6 @@ namespace SearchlightLightingPerformanceHarness
             if (raw.Length != sampleTicks) throw new InvalidOperationException("Expected " + sampleTicks + " measured ticks; captured " + raw.Length + ".");
             double[] ms = raw.Select(t => t * 1000.0 / Stopwatch.Frequency).OrderBy(x => x).ToArray();
             long[] stageEnd = ReadCounters();
-            CaptureGc(out long gcBytesAfter, out int gc0After, out int gc1After, out int gc2After);
-            long workingSetAfter = Process.GetCurrentProcess().WorkingSet64;
             long flushDelta = ReadFlushTicks() - flushTicksStart;
             long meshPoseRebuilds = SumLampCounter("MeshPoseCount", out _) - meshPoseRebuildsAtSampleStart;
             long shadowRebuilds = SumLampCounter("ShadowInvalidationRebuildCount", out _) - shadowRebuildsAtSampleStart;
@@ -495,7 +532,8 @@ namespace SearchlightLightingPerformanceHarness
                 "; p95Ms=" + Percentile(ms, 0.95).ToString("F5") + "; meanMs=" + ms.Average().ToString("F5") +
                 "; allocationMetric=" + (ThreadAllocatedBytes == null ? "managedHeapEstimate" : "threadAllocatedBytes") +
                 "; allocationDeltaBytes=" + (gcBytesAfter - gcBytesBefore) + "; gcCollections=" + (gc0After-gc0Before) + "," + (gc1After-gc1Before) + "," + (gc2After-gc2Before) +
-                "; workingSetDelta=" + (workingSetAfter-workingSetBefore) +
+                "; workingSetDelta=" + (workingSetBefore.HasValue && workingSetAfter.HasValue
+                    ? (workingSetAfter.Value - workingSetBefore.Value).ToString() : "unavailable") +
                 "; generationMs=" + StageMs(stageStart, stageEnd, 1).ToString("F5") +
                 "; aggregationMs=" + StageMs(stageStart, stageEnd, 3).ToString("F5") +
                 "; invalidationQueueMs=" + StageMs(stageStart, stageEnd, 5).ToString("F5") +
@@ -535,14 +573,16 @@ namespace SearchlightLightingPerformanceHarness
             if (workloads[workloadIndex] == Workload.ToggledDoor && Lamps.Count > 0 &&
                 (doorToggleCycles - doorToggleCyclesAtSampleStart < 10 ||
                     doorOpenLitSamples == doorOpenSamplesAtSampleStart || doorClosedDarkSamples == doorClosedSamplesAtSampleStart ||
-                    latestOpenGlow <= 0.01f || latestClosedGlow > 0.01f))
+                    latestOpenGlow <= 0.01f || latestClosedGlow > 0.01f || !DoorReceiversHeld()))
                 throw new InvalidOperationException("Door fixture failed behind-door illumination check; cycles=" +
-                    (doorToggleCycles - doorToggleCyclesAtSampleStart) + "; openGlow=" + latestOpenGlow + "; closedGlow=" + latestClosedGlow);
+                    (doorToggleCycles - doorToggleCyclesAtSampleStart) + "; openGlow=" + latestOpenGlow +
+                    "; closedGlow=" + latestClosedGlow + "; heldReceivers=" + DoorReceiversHeld());
             if (workloads[workloadIndex] == Workload.ToggledDoor)
                 Write("door-activity; cycles=" + (doorToggleCycles - doorToggleCyclesAtSampleStart) +
                     "; openLitSamples=" + (doorOpenLitSamples - doorOpenSamplesAtSampleStart) +
                     "; closedDarkSamples=" + (doorClosedDarkSamples - doorClosedSamplesAtSampleStart) +
-                    "; openGlow=" + latestOpenGlow + "; closedGlow=" + latestClosedGlow);
+                    "; openGlow=" + latestOpenGlow + "; closedGlow=" + latestClosedGlow +
+                    "; heldReceivers=" + doorReceivers.Count);
             phase = Phase.Cleanup;
             phaseTick = Find.TickManager.TicksGame;
         }
@@ -687,8 +727,16 @@ namespace SearchlightLightingPerformanceHarness
                     string.Join(" | ", Lamps.Select((l, i) => l.Position + ":" + (l.LockedTarget == null ? "none" : l.LockedTarget.thingIDNumber.ToString()) +
                         "/" + (i < crossingPawns.Count ? crossingPawns[i].thingIDNumber.ToString() : "missing"))));
             if (workloads[workloadIndex] == Workload.ToggledDoor && Lamps.Count > 0 &&
-                (Doors.Count != Lamps.Count || doorToggleCycles < 1))
-                throw new InvalidOperationException("Door fixture did not toggle frequently during warmup.");
+                (Doors.Count != Lamps.Count || doorToggleCycles < 1 || !DoorReceiversHeld()))
+                throw new InvalidOperationException("Door fixture did not toggle frequently during warmup or hold its receiver pawns.");
+        }
+
+        private static bool DoorReceiversHeld()
+        {
+            if (doorReceivers.Count != Lamps.Count || doorReceiverCells.Count != doorReceivers.Count) return false;
+            for (int i = 0; i < doorReceivers.Count; i++)
+                if (doorReceivers[i] == null || !doorReceivers[i].Spawned || doorReceivers[i].Position != doorReceiverCells[i]) return false;
+            return true;
         }
 
         private static string ReadWorldSeed()
@@ -733,6 +781,31 @@ namespace SearchlightLightingPerformanceHarness
             g0 = GC.CollectionCount(0); g1 = GC.CollectionCount(1); g2 = GC.CollectionCount(2);
         }
 
+        internal static void CaptureMeasurementStart()
+        {
+            workingSetBefore = ReadWorkingSet();
+            CaptureGc(out gcBytesBefore, out gc0Before, out gc1Before, out gc2Before);
+        }
+
+        internal static void CaptureMeasurementEnd()
+        {
+            CaptureGc(out gcBytesAfter, out gc0After, out gc1After, out gc2After);
+            workingSetAfter = ReadWorkingSet();
+        }
+
+        private static long? ReadWorkingSet()
+        {
+            try
+            {
+                using (Process process = Process.GetCurrentProcess())
+                {
+                    long value = process.WorkingSet64;
+                    return value > 0 ? (long?)value : null;
+                }
+            }
+            catch { return null; }
+        }
+
         private static void AdvanceCase()
         {
             if (modeIndex == 0) { StartMode(1); return; }
@@ -754,8 +827,9 @@ namespace SearchlightLightingPerformanceHarness
             if (unloadCycle >= 3)
             {
                 long retained = GC.GetTotalMemory(true) - managedMemoryBefore;
-                long workingSet = Process.GetCurrentProcess().WorkingSet64;
-                Write("map-unload-memory; cycles=" + unloadCycle + "; managedRetainedDelta=" + retained + "; workingSet=" + workingSet);
+                long? workingSet = ReadWorkingSet();
+                Write("map-unload-memory; cycles=" + unloadCycle + "; managedRetainedDelta=" + retained +
+                    "; workingSet=" + (workingSet.HasValue ? workingSet.Value.ToString() : "unavailable"));
                 if (retained > 256L * 1024L * 1024L)
                     throw new InvalidOperationException("Managed memory retained more than 256 MiB after three map unloads: " + retained);
                 Write("PASS; elapsedTicks=" + Find.TickManager.TicksGame + "; mapId=" + map.uniqueID);

@@ -21,9 +21,15 @@ namespace DirectedSearchlights
         private static volatile bool initializationAttempted;
         private static volatile bool available;
         private static string status = "Not initialized.";
-        private static MethodInfo unpatchMethod;
-        private static Action releaseHooks;
-        internal static bool Failed => initializationAttempted && !available;
+        private static readonly List<Action> hookCleanupActions = new List<Action>();
+        internal static bool Failed
+        {
+            get
+            {
+                lock (InitializeLock)
+                    return initializationAttempted && !available && hookCleanupActions.Count == 0;
+            }
+        }
         internal static bool MissingHarmony { get; private set; }
 
         internal static bool Available
@@ -99,9 +105,24 @@ namespace DirectedSearchlights
 
         private static void EnsureInitialized()
         {
-            if (initializationAttempted) return;
+            if (initializationAttempted && available) return;
             lock (InitializeLock)
             {
+                if (initializationAttempted && available) return;
+                if (hookCleanupActions.Count > 0)
+                {
+                    Exception cleanupFailure = RetryHookCleanup(hookCleanupActions);
+                    if (cleanupFailure != null)
+                    {
+                        SetStatus("Unavailable: could not remove stale lighting hooks: " + Unwrap(cleanupFailure).Message);
+                        initializationAttempted = true;
+                        return;
+                    }
+
+                    // A failed release or partial install left these callbacks
+                    // behind. Reinitialize only after every old hook is gone.
+                    initializationAttempted = false;
+                }
                 if (initializationAttempted) return;
                 try
                 {
@@ -150,7 +171,7 @@ namespace DirectedSearchlights
                     }
 
                     MethodInfo patchMethod = FindHarmonyPatchMethod(harmonyType, harmonyMethodType);
-                    unpatchMethod = harmonyType.GetMethod(
+                    MethodInfo unpatchMethod = harmonyType.GetMethod(
                         "Unpatch",
                         BindingFlags.Instance | BindingFlags.Public,
                         null,
@@ -171,21 +192,21 @@ namespace DirectedSearchlights
                     object prefix = Activator.CreateInstance(harmonyMethodType, new object[] { prefixMethod });
                     try
                     {
+                        hookCleanupActions.Add(() => unpatchMethod.Invoke(harmony, new object[] { updateFirst, prefixMethod }));
                         InvokePatch(patchMethod, harmony, updateFirst, prefix, null);
+                        hookCleanupActions.Add(() => unpatchMethod.Invoke(harmony, new object[] { getAccumulatedGlow, postfixMethod }));
                         InvokePatch(patchMethod, harmony, getAccumulatedGlow, null, postfix);
                     }
-                    catch
+                    catch (Exception installException)
                     {
-                        TryUnpatch(harmony, getAccumulatedGlow, postfixMethod);
-                        TryUnpatch(harmony, updateFirst, prefixMethod);
+                        Exception cleanupException = RetryHookCleanup(hookCleanupActions);
+                        if (cleanupException != null)
+                            throw new InvalidOperationException(
+                                "Hook installation failed (" + Unwrap(installException).Message + ") and cleanup failed (" +
+                                Unwrap(cleanupException).Message + ").", installException);
                         throw;
                     }
 
-                    releaseHooks = () =>
-                    {
-                        unpatchMethod.Invoke(harmony, new object[] { getAccumulatedGlow, postfixMethod });
-                        unpatchMethod.Invoke(harmony, new object[] { updateFirst, prefixMethod });
-                    };
                     available = true;
                     SetStatus("Available: RimWorld " + (is16 ? "1.6" : "1.7") +
                         " hooks GlowGrid.GetAccumulatedGlowAt(Int32, Boolean); changed cells invalidate ground meshes and glow listeners.");
@@ -202,19 +223,18 @@ namespace DirectedSearchlights
         {
             lock (InitializeLock)
             {
-                if (!available) return;
+                if (!available && hookCleanupActions.Count == 0) return;
                 available = false;
-                try
+                Exception cleanupFailure = RetryHookCleanup(hookCleanupActions);
+                if (cleanupFailure == null)
                 {
-                    releaseHooks();
                     initializationAttempted = false;
                 }
-                catch (Exception ex)
+                else
                 {
-                    SetStatus("Could not remove lighting hooks: " + Unwrap(ex).Message);
+                    SetStatus("Could not remove lighting hooks: " + Unwrap(cleanupFailure).Message);
                     Log.Warning("[Directed Searchlights] " + status);
                 }
-                finally { releaseHooks = null; }
             }
         }
 
@@ -259,16 +279,23 @@ namespace DirectedSearchlights
             patchMethod.Invoke(harmony, new object[] { target, prefix, postfix, null, null });
         }
 
-        private static void TryUnpatch(object harmony, MethodBase target, MethodInfo patch)
+        private static Exception RetryHookCleanup(IList<Action> cleanupActions)
         {
-            try
+            var failedActions = new List<Action>();
+            Exception firstFailure = null;
+            for (int i = 0; i < cleanupActions.Count; i++)
             {
-                unpatchMethod.Invoke(harmony, new object[] { target, patch });
+                Action cleanup = cleanupActions[i];
+                try { cleanup(); }
+                catch (Exception exception)
+                {
+                    failedActions.Add(cleanup);
+                    if (firstFailure == null) firstFailure = exception;
+                }
             }
-            catch
-            {
-                // Preserve the original installation error; the hook remains unavailable.
-            }
+            cleanupActions.Clear();
+            for (int i = 0; i < failedActions.Count; i++) cleanupActions.Add(failedActions[i]);
+            return firstFailure;
         }
 
         private static void AccumulatedGlowPostfix(object __instance, int index, ref Color32 __result)

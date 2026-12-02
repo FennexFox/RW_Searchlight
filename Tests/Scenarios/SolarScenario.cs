@@ -133,26 +133,25 @@ namespace SearchlightScenarioHarness
         {
             Map map = Find.CurrentMap;
             precisePreviousFieldCells.Clear();
-            int intermediateCells = 0;
             foreach (KeyValuePair<int, Color32> baseline in preciseBaselineGlow)
             {
                 Color32 current = map.glowGrid.VisualGlowAt(baseline.Key);
                 if (SameGlow(current, baseline.Value)) continue;
                 precisePreviousFieldCells.Add(baseline.Key);
-                IntVec3 cell = map.cellIndices.IndexToCell(baseline.Key);
-                if (Math.Abs(cell.x - turret.Position.x) >= 4 &&
-                    Math.Abs(cell.x - turret.Position.x) <= 10 &&
-                    Math.Abs(cell.z - turret.Position.z) <= 3 &&
-                    target != null && cell.DistanceTo(target.Position) > 3f)
-                {
-                    intermediateCells++;
-                }
             }
 
-            Check(precisePreviousFieldCells.Count > 0,
-                "the active precise beam changes accumulated glow in its probe region");
-            Check(intermediateCells > 0,
-                "the precise field illuminates intermediate cells beyond the endpoint light radius");
+            int targetIndex = map.cellIndices.CellToIndex(target.Position);
+            Check(precisePreviousFieldCells.Contains(targetIndex) && GroundGlow(target.Position) > 0.01f,
+                "the active precise beam lights the target cell");
+
+            for (int x = 4; x <= 10; x++)
+            {
+                IntVec3 cell = origin + new IntVec3(x, 0, 0);
+                int index = map.cellIndices.CellToIndex(cell);
+                Check(cell.GetFirstPawn(map) == null &&
+                    SameGlow(map.glowGrid.VisualGlowAt(index), preciseBaselineGlow[index]),
+                    "the precise beam leaves the empty intermediate cell at baseline: " + cell);
+            }
         }
 
         private static void CheckPreciseFieldCleared(string context)
@@ -266,11 +265,10 @@ namespace SearchlightScenarioHarness
                 "Night only gates power draw on the supplied network");
             if (preciseLightingRequested)
             {
-                bool fieldGlow = GroundGlow(origin + new IntVec3(6, 0, 0)) > 0.01f;
                 Check(turret.IsOperating == night && !turret.SpotCell.IsValid &&
-                    (glow > 0.01f) == night && fieldGlow == night,
-                    "Night Only gates the precise beam field and its artificial ground glow");
-                if (solarWindow == 1 && !after && night) CapturePreciseField();
+                    (glow > 0.01f) == night,
+                    "Night Only gates the precise beam field and target ground glow");
+                if (night) CapturePreciseField();
                 if (solarWindow == 1 && after)
                     Check(preciseSunriseClearChecked, "precise field cleared on the first update after sunrise");
             }
