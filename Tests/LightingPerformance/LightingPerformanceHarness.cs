@@ -368,9 +368,9 @@ namespace SearchlightLightingPerformanceHarness
                     map.fogGrid.Unfog(receiverCell);
                     receiver.jobs.StopAll();
                     receiver.pather.StopDead();
-                    Job wait = JobMaker.MakeJob(JobDefOf.Wait);
-                    wait.expiryInterval = 1000000;
-                    receiver.jobs.StartJob(wait, JobCondition.InterruptForced);
+                    // The probe must stay spawned for lighting. A normal Wait
+                    // job can be interrupted by pawn AI during the full run.
+                    Find.TickManager.DeRegisterAllTickabilityFor(receiver);
                     doorReceivers.Add(receiver);
                     doorReceiverCells.Add(receiverCell);
                 }

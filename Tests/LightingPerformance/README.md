@@ -16,9 +16,10 @@ as `lighting-performance-baseline` in the isolated profile. Odd-numbered
 repeats reverse mode order to limit ordering bias. The fixture patches quicktest
 world generation with `-Seed` and seeds the random starting-tile choice from the
 same value, then checks and records the resulting world seed and map tile.
-The toggled-door scene keeps one player-faction receiver pawn at each beam
-endpoint for both lighting modes, checks their positions immediately before and
-after each measured window, and removes them with the rest of the fixture.
+The toggled-door scene spawns one receiver pawn at each beam endpoint for
+both lighting modes. The fixture suspends ticking on those pawns to hold
+their positions, checks them before and after each sample, and removes
+them at the end of the case.
 
 Use `-WarmupTicks`, `-SampleTicks`, `-Repeats`, `-Counts` and `-Workloads` for
 smaller targeted runs. Workload names are comma-separated values from
