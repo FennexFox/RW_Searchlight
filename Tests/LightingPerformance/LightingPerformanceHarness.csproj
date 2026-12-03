@@ -5,6 +5,7 @@
     <GameVersion Condition="'$(GameVersion)' == ''">1.6</GameVersion>
     <TargetFramework Condition="'$(GameVersion)' == '1.6'">net472</TargetFramework>
     <TargetFramework Condition="'$(GameVersion)' == '1.7'">net10.0</TargetFramework>
+    <SearchlightAssemblyPath Condition="'$(SearchlightAssemblyPath)' == ''">$(MSBuildProjectDirectory)/../../$(GameVersion)/Assemblies/DirectedSearchlights.dll</SearchlightAssemblyPath>
     <OutputType>Library</OutputType>
     <AssemblyName>SearchlightLightingPerformanceHarness</AssemblyName>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
@@ -15,7 +16,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="LightingPerformanceHarness.cs" />
-    <Reference Include="../../$(GameVersion)/Assemblies/DirectedSearchlights.dll" Private="false" />
+    <Reference Include="$(SearchlightAssemblyPath)" Private="false" />
     <Reference Include="$(HarmonyAssemblyPath)" Private="false" />
   </ItemGroup>
   <ItemGroup Condition="'$(GameVersion)' == '1.6'">

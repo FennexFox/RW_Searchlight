@@ -17,6 +17,11 @@ $rows = foreach ($line in $resultLines) {
         Workload = $data.workload
         Mode = $data.mode
         Repeat = [int]$data.repeat
+        PawnCount = if ($data.ContainsKey('pawnCount')) { [int]$data.pawnCount } else { 0 }
+        ReceiverCount = if ($data.ContainsKey('receivers')) { [int]$data.receivers } else { 0 }
+        BlockerCount = if ($data.ContainsKey('blockers')) { [int]$data.blockers } else { 0 }
+        OpticsProfile = if ($data.ContainsKey('opticsProfile')) { $data.opticsProfile } else { 'disabled' }
+        OpticsFields = $data
         Ticks = [int]$data.ticks
         Median = [double]::Parse($data.medianMs.Replace(',','.'), [cultureinfo]::InvariantCulture)
         P95 = [double]::Parse($data.p95Ms.Replace(',','.'), [cultureinfo]::InvariantCulture)
@@ -39,7 +44,7 @@ function Get-Median([double[]]$Samples) {
     if ($sorted.Count % 2) { return $sorted[$middle] }
     return ($sorted[$middle - 1] + $sorted[$middle]) / 2
 }
-$pairs = foreach ($group in ($rows | Group-Object Lamps,Workload,Repeat)) {
+$pairs = foreach ($group in ($rows | Group-Object Lamps,Workload,PawnCount,Repeat)) {
     $legacy = @($group.Group | Where-Object Mode -eq 'LegacyEndpoint')
     $precise = @($group.Group | Where-Object Mode -eq 'PreciseField')
     if ($legacy.Count -ne 1 -or $precise.Count -ne 1 -or
@@ -49,18 +54,24 @@ $pairs = foreach ($group in ($rows | Group-Object Lamps,Workload,Repeat)) {
     [pscustomobject]@{
         Lamps = $legacy[0].Lamps
         Workload = $legacy[0].Workload
+        PawnCount = $legacy[0].PawnCount
+        ReceiverCount = $legacy[0].ReceiverCount
+        BlockerCount = $legacy[0].BlockerCount
         Ticks = $legacy[0].Ticks
         MedianDelta = 100 * ($precise[0].Median / $legacy[0].Median - 1)
         P95Delta = 100 * ($precise[0].P95 / $legacy[0].P95 - 1)
     }
 }
 if (!$pairs) { throw "No paired tick samples in $ResultPath" }
-$summary = foreach ($group in ($pairs | Group-Object Lamps,Workload)) {
+$summary = foreach ($group in ($pairs | Group-Object Lamps,Workload,PawnCount)) {
     $median = Get-Median $group.Group.MedianDelta
     $p95 = Get-Median $group.Group.P95Delta
     [pscustomobject]@{
         Lamps = $group.Group[0].Lamps
         Workload = $group.Group[0].Workload
+        PawnCount = $group.Group[0].PawnCount
+        ReceiverCount = $group.Group[0].ReceiverCount
+        BlockerCount = $group.Group[0].BlockerCount
         Repeats = $group.Count
         MinimumTicks = ($group.Group.Ticks | Measure-Object -Minimum).Minimum
         MedianDeltaPercent = [Math]::Round($median,2)
@@ -69,6 +80,51 @@ $summary = foreach ($group in ($pairs | Group-Object Lamps,Workload)) {
     }
 }
 $summary | Sort-Object Lamps,Workload | Format-Table | Out-String | Write-Output
+function Get-OpticsMedian($Rows, [string]$FieldName) {
+    $values = @()
+    foreach ($row in $Rows) {
+        if (!$row.OpticsFields.ContainsKey($FieldName)) { continue }
+        $raw = [string]$row.OpticsFields[$FieldName]
+        if ($raw -match '^-?\d+(?:\.\d+)?$') {
+            $values += [double]::Parse($raw.Replace(',','.'), [cultureinfo]::InvariantCulture)
+        }
+    }
+    if ($values.Count -eq 0) { return 'unsupported' }
+    return [Math]::Round((Get-Median ([double[]]$values)), 3)
+}
+function Get-OpticsStageMs($Rows, [string]$StageName) {
+    $frequency = 0.0
+    if ($Rows.Count -gt 0 -and $Rows[0].OpticsFields.ContainsKey('stopwatchFrequency')) {
+        $frequency = [double]::Parse([string]$Rows[0].OpticsFields.stopwatchFrequency, [cultureinfo]::InvariantCulture)
+    }
+    if ($frequency -le 0) { return 'unsupported' }
+    $ticks = Get-OpticsMedian $Rows ("opticsStage_{0}InclusiveTicks" -f $StageName)
+    if ($ticks -eq 'unsupported') { return $ticks }
+    return [Math]::Round(([double]$ticks * 1000.0 / $frequency), 5)
+}
+$opticsSummary = foreach ($group in ($rows | Where-Object OpticsProfile -eq 'enabled' | Group-Object Lamps,Workload,Mode,PawnCount)) {
+    [pscustomobject]@{
+        Lamps = $group.Group[0].Lamps
+        Workload = $group.Group[0].Workload
+        Mode = $group.Group[0].Mode
+        PawnCount = $group.Group[0].PawnCount
+        Receivers = $group.Group[0].ReceiverCount
+        Blockers = $group.Group[0].BlockerCount
+        ShadowCoverCandidates = Get-OpticsMedian $group.Group 'opticsCounter_ShadowCoverCandidates'
+        ShadowIntersectionTests = Get-OpticsMedian $group.Group 'opticsCounter_ShadowIntersectionTests'
+        PawnCandidates = Get-OpticsMedian $group.Group 'opticsCounter_PawnCandidates'
+        ReceiverSampleTests = Get-OpticsMedian $group.Group 'opticsCounter_ReceiverSampleTests'
+        RayCellTests = Get-OpticsMedian $group.Group 'opticsCounter_RayCellTests'
+        MeshUploads = Get-OpticsMedian $group.Group 'opticsCounter_MeshUploads'
+        ShadowCaptureMs = Get-OpticsStageMs $group.Group 'ShadowCapture'
+        SampleLightMs = Get-OpticsStageMs $group.Group 'SampleLight'
+        MeshUploadMs = Get-OpticsStageMs $group.Group 'MeshUpload'
+    }
+}
+if ($opticsSummary) {
+    Write-Output 'Optics profiler medians (all counters and all stage call/tick fields remain in each sample record):'
+    $opticsSummary | Sort-Object Lamps,Workload,Mode | Format-Table | Out-String | Write-Output
+}
 $crossingSummary = foreach ($group in ($rows | Where-Object Workload -like 'Crossing*' | Group-Object Lamps,Workload,Mode)) {
     $rates = @($group.Group | Where-Object { $null -ne $_.ShadowRebuildsPerMove } | ForEach-Object { $_.ShadowRebuildsPerMove })
     $affectedRates = @($group.Group | Where-Object { $null -ne $_.ShadowAffectedLampsPerMove } | ForEach-Object { $_.ShadowAffectedLampsPerMove })

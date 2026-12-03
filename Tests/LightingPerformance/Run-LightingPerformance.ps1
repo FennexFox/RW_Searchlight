@@ -2,6 +2,11 @@
 param(
     [string]$RimWorldPath = $env:RIMWORLD_DIR,
     [string]$HarmonyPath,
+    [string]$ModPath,
+    [ValidateRange(0, 500)][int]$PawnCount = 50,
+    [switch]$OpticsProfile,
+    [switch]$CombatExtended,
+    [string]$CombatExtendedPath,
     [string]$Seed = 'SearchlightPerf',
     [switch]$Full,
     [ValidateRange(1, 100000)][int]$WarmupTicks,
@@ -15,7 +20,8 @@ $ErrorActionPreference = 'Stop'
 if ($Seed -notmatch '^[A-Za-z0-9_-]{1,64}$') { throw 'Seed must contain 1-64 letters, digits, underscores or hyphens.' }
 if (!$RimWorldPath) { $RimWorldPath = Join-Path $PSScriptRoot '../../../..' }
 $game = (Resolve-Path -LiteralPath $RimWorldPath).Path
-$mod = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
+$modRoot = if ($ModPath) { $ModPath } else { Join-Path $PSScriptRoot '../..' }
+$mod = (Resolve-Path -LiteralPath $modRoot).Path
 . (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')
 $version = Get-Content -LiteralPath (Join-Path $game 'Version.txt') -TotalCount 1
 if ($version -notmatch '^(1\.[67])\.') { throw "Expected RimWorld 1.6 or 1.7, found $version" }
@@ -37,12 +43,61 @@ if ($Full) {
     if (!$PSBoundParameters.ContainsKey('Counts')) { $Counts = '0,1' }
     if (!$PSBoundParameters.ContainsKey('Workloads')) { $Workloads = 'Static' }
 }
+$coverWorkloads = @('NoCover', 'StaticCover', 'DenseCover')
+$requestedWorkloads = @($Workloads.Split(',') | ForEach-Object { $_.Trim() })
+if (@($requestedWorkloads | Where-Object { $_ -in $coverWorkloads }).Count -gt 0) {
+    $maximumLampCount = ($Counts.Split(',') | ForEach-Object { [int]$_.Trim() } | Measure-Object -Maximum).Maximum
+    if ($PawnCount -lt $maximumLampCount) {
+        throw "-PawnCount must be at least the maximum lamp count ($maximumLampCount) for cover workloads; each lamp needs one held receiver."
+    }
+}
 
 $steamapps = $game
 while ($steamapps -and (Split-Path -Leaf $steamapps) -ne 'steamapps') {
     $parent = Split-Path -Parent $steamapps
     if (!$parent -or $parent -eq $steamapps) { $steamapps = $null; break }
     $steamapps = $parent
+}
+$combatExtendedPackage = 'ceteam.combatextended'
+$combatExtendedMod = $null
+if ($CombatExtendedPath) { $CombatExtended = $true }
+if ($CombatExtended) {
+    if ($gameVersion -ne '1.6') { throw 'The Combat Extended workload option is supported only with RimWorld 1.6.' }
+    $ceCandidates = @()
+    if ($CombatExtendedPath) {
+        $ceCandidates += (Resolve-Path -LiteralPath $CombatExtendedPath).Path
+    } else {
+        $localMods = Join-Path $game 'Mods'
+        if (Test-Path -LiteralPath $localMods -PathType Container) {
+            $ceCandidates += Get-ChildItem -LiteralPath $localMods -Directory | ForEach-Object { $_.FullName }
+        }
+        if ($steamapps) {
+            $workshopMods = Join-Path $steamapps 'workshop/content/294100'
+            if (Test-Path -LiteralPath $workshopMods -PathType Container) {
+                $ceCandidates += Get-ChildItem -LiteralPath $workshopMods -Directory | ForEach-Object { $_.FullName }
+            }
+        }
+    }
+    $expandedCeCandidates = @()
+    foreach ($candidate in $ceCandidates) {
+        $expandedCeCandidates += $candidate
+        foreach ($versionDir in @('1.6', '1.7')) {
+            $versionRoot = Join-Path $candidate $versionDir
+            if (Test-Path -LiteralPath $versionRoot -PathType Container) { $expandedCeCandidates += $versionRoot }
+        }
+    }
+    foreach ($candidate in $expandedCeCandidates) {
+        $about = Join-Path $candidate 'About/About.xml'
+        if (!(Test-Path -LiteralPath $about -PathType Leaf)) { continue }
+        try { $metadata = [xml](Get-Content -LiteralPath $about -Raw) } catch { continue }
+        if ([string]$metadata.ModMetaData.packageId -eq $combatExtendedPackage) {
+            $combatExtendedMod = $candidate
+            break
+        }
+    }
+    if (!$combatExtendedMod) {
+        throw "Combat Extended was requested, but package $combatExtendedPackage was not found. Pass -CombatExtendedPath if it is installed outside the game Mods folder or Steam Workshop."
+    }
 }
 $harmonyCandidates = @(
     (Join-Path $game 'Mods/Harmony/Current/Assemblies/0Harmony.dll'),
@@ -61,7 +116,9 @@ $config = Join-Path $profile 'Config'
 $assemblies = Join-Path $harness 'Assemblies'
 New-Item -ItemType Directory -Path (Join-Path $harness 'About'),$assemblies,$config,(Join-Path $profile 'Saves') -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'HarnessMod/About/About.xml') -Destination (Join-Path $harness 'About/About.xml')
-$mods = @($harmonyPackage, 'ludeon.rimworld', 'DirectedSearchlights.Searchlight', 'searchlight.lightingperformanceharness')
+$mods = @($harmonyPackage, 'ludeon.rimworld')
+if ($CombatExtended) { $mods += $combatExtendedPackage }
+$mods += @('DirectedSearchlights.Searchlight', 'searchlight.lightingperformanceharness')
 $items = ($mods | ForEach-Object { '    <li>' + $_ + '</li>' }) -join "`r`n"
 "<ModsConfigData><version>$gameVersion</version><activeMods>`r`n$items`r`n</activeMods></ModsConfigData>" |
     Set-Content -LiteralPath (Join-Path $config 'ModsConfig.xml') -Encoding utf8
@@ -69,6 +126,8 @@ $items = ($mods | ForEach-Object { '    <li>' + $_ + '</li>' }) -join "`r`n"
     Set-Content -LiteralPath (Join-Path $config 'Prefs.xml') -Encoding utf8
 $expectedMvid = Get-AssemblyMvid (Join-Path $mod "$gameVersion/Assemblies/DirectedSearchlights.dll")
 $result = Join-Path $profile 'lighting-performance.txt'
+Write-Output "Profile: $profile"
+Write-Output "Result: $result"
 $junction = Join-Path $game 'Mods/SearchlightLightingPerformanceHarness'
 $checkoutJunction = $null
 $createdHarnessJunction = $false
@@ -80,16 +139,18 @@ try {
     $createdHarnessJunction = $true
     & dotnet build (Join-Path $PSScriptRoot 'LightingPerformanceHarness.csproj') -c Release `
         "-p:RimWorldDir=$game" "-p:GameVersion=$gameVersion" "-p:HarmonyAssemblyPath=$harmonyAssembly" `
+        "-p:SearchlightAssemblyPath=$mod/$gameVersion/Assemblies/DirectedSearchlights.dll" `
         "-p:OutputPath=$assemblies/" "-p:BaseIntermediateOutputPath=$profile/obj/" --nologo
     if ($LASTEXITCODE -ne 0) { throw 'Lighting performance harness build failed.' }
 
     $log = Join-Path $profile 'Player.log'
     $arguments = '-quicktest -ds-lighting-seed="' + $Seed + '" -savedatafolder="' + $profile + '" -ds-lighting-performance-result="' + $result + '"' +
         ' -ds-lighting-warmup=' + $WarmupTicks + ' -ds-lighting-sample=' + $SampleTicks +
-        ' -ds-lighting-repeats=' + $Repeats + ' -ds-lighting-counts=' + $Counts + ' -ds-lighting-workloads=' + $Workloads
+        ' -ds-lighting-repeats=' + $Repeats + ' -ds-lighting-counts=' + $Counts + ' -ds-lighting-workloads=' + $Workloads +
+        ' -ds-lighting-pawns=' + $PawnCount
+    if ($OpticsProfile) { $arguments += ' -ds-optics-profile' }
     if ($gameVersion -eq '1.6') { $arguments += ' -logFile "' + $log + '" -screen-fullscreen 0 -screen-width 1280 -screen-height 800' }
-    Write-Output "Profile: $profile"
-    Write-Output "RimWorld: $version; seed=$Seed; mods: $($mods -join ', '); counts=$Counts; workloads=$Workloads; warmup=$WarmupTicks; sample=$SampleTicks; repeats=$Repeats"
+    Write-Output "RimWorld: $version; seed=$Seed; mods: $($mods -join ', '); counts=$Counts; workloads=$Workloads; pawnCount=$PawnCount; opticsProfile=$OpticsProfile; warmup=$WarmupTicks; sample=$SampleTicks; repeats=$Repeats"
     $process = Start-Process -FilePath $exe -ArgumentList $arguments -WorkingDirectory $game -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput (Join-Path $profile 'console.log') -RedirectStandardError (Join-Path $profile 'console-error.log')
     $null = $process.Handle

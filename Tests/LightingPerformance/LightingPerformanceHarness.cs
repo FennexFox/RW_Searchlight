@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Text;
 using HarmonyLib;
 using DirectedSearchlights;
 using RimWorld;
@@ -119,7 +120,7 @@ namespace SearchlightLightingPerformanceHarness
 
     public sealed class LightingPerformanceCheck : GameComponent
     {
-        private enum Workload { Static, Rotating, MovingTarget, ToggledDoor, CrossingStationary, CrossingRotating, CrossingTracking }
+        private enum Workload { Static, Rotating, MovingTarget, ToggledDoor, CrossingStationary, CrossingRotating, CrossingTracking, NoCover, StaticCover, DenseCover }
         private enum Phase { Setup, Warmup, Sample, FinishSample, Cleanup, MemoryCheck, Finished }
         private const int DoorToggleInterval = 90;
         private const int DoorGlowSampleDelay = 60;
@@ -132,8 +133,10 @@ namespace SearchlightLightingPerformanceHarness
         private static int warmupTicks = 600;
         private static int sampleTicks = 3600;
         private static int repeats = 3;
+        private static int configuredPawnCount = 50;
         private static int[] counts = FullCounts;
         private static Workload[] workloads = Workloads;
+        private static bool opticsProfileRequested;
         private static int workloadIndex, countIndex, repeatIndex, modeIndex;
         private static int phaseTick, nextDoorToggle, nextDoorGlowSample;
         private static int nextWalkTurn;
@@ -163,6 +166,13 @@ namespace SearchlightLightingPerformanceHarness
         private static readonly List<Building_Door> Doors = new List<Building_Door>();
         private static readonly List<Pawn> doorReceivers = new List<Pawn>();
         private static readonly List<IntVec3> doorReceiverCells = new List<IntVec3>();
+        private static readonly List<Pawn> coverPawns = new List<Pawn>();
+        private static readonly List<IntVec3> coverPawnCells = new List<IntVec3>();
+        private static readonly List<Pawn> receiverPawns = new List<Pawn>();
+        private static readonly List<IntVec3> receiverPawnCells = new List<IntVec3>();
+        private static readonly List<Thing> coverBlockers = new List<Thing>();
+        private static readonly List<IntVec3> coverBlockerCells = new List<IntVec3>();
+        private static readonly List<string> coverBlockerKinds = new List<string>();
         private static long? workingSetBefore, workingSetAfter;
         private static long gcBytesBefore;
         private static int gc0Before, gc1Before, gc2Before;
@@ -181,16 +191,34 @@ namespace SearchlightLightingPerformanceHarness
         private static long[] stageStart;
         private static int unloadCycle;
         private static long managedMemoryBefore;
+        private static bool allocationCounterValidated;
+        private static string allocationCounterControlStatus = "unsupported";
+        private static long allocationCounterProbeBytes;
+        private static Type opticsProfilerType;
+        private static PropertyInfo opticsEnabled;
+        private static PropertyInfo opticsCounterNames;
+        private static PropertyInfo opticsStageNames;
+        private static MethodInfo opticsReset;
+        private static MethodInfo opticsReadCounter;
+        private static MethodInfo opticsReadStageCalls;
+        private static MethodInfo opticsReadStageInclusiveTicks;
+        private static MethodInfo opticsReadStageExclusiveTicks;
+        private static string[] opticsCounters = new string[0];
+        private static string[] opticsStages = new string[0];
+        private static bool beamDiagnosticsEnabledAtSampleStart;
+        private static bool flushTimingEnabledAtSampleStart;
 
         public LightingPerformanceCheck(Game game)
         {
             GenCommandLine.TryGetCommandLineArg("ds-lighting-performance-result", out resultPath);
             if (string.IsNullOrWhiteSpace(resultPath)) resultPath = Path.Combine(GenFilePaths.SaveDataFolderPath, "lighting-performance.txt");
             ReadOptions();
+            ValidateAllocationCounter();
             TickProbe.Initialize(sampleTicks);
             Write("harness-created; assemblyMvid=" + typeof(Building_Searchlight).Assembly.ManifestModule.ModuleVersionId.ToString("D") +
                 "; warmupTicks=" + warmupTicks + "; sampleTicks=" + sampleTicks + "; repeats=" + repeats +
-                "; counts=" + string.Join(",", counts) + "; workloads=" + string.Join(",", workloads));
+                "; counts=" + string.Join(",", counts) + "; workloads=" + string.Join(",", workloads) +
+                "; pawnCount=" + configuredPawnCount + "; opticsProfileRequested=" + opticsProfileRequested);
         }
 
         public override void StartedNewGame() => Find.TickManager.CurTimeSpeed = TimeSpeed.Ultrafast;
@@ -225,9 +253,15 @@ namespace SearchlightLightingPerformanceHarness
             if (GenCommandLine.TryGetCommandLineArg("ds-lighting-warmup", out value) && int.TryParse(value, out int n)) warmupTicks = Math.Max(1, n);
             if (GenCommandLine.TryGetCommandLineArg("ds-lighting-sample", out value) && int.TryParse(value, out n)) sampleTicks = Math.Max(10, n);
             if (GenCommandLine.TryGetCommandLineArg("ds-lighting-repeats", out value) && int.TryParse(value, out n)) repeats = Math.Max(1, n);
+            if (GenCommandLine.TryGetCommandLineArg("ds-lighting-pawns", out value))
+            {
+                if (!int.TryParse(value, out n) || n < 0 || n > 500) throw new ArgumentException("Invalid pawn count: " + value);
+                configuredPawnCount = n;
+            }
             if (GenCommandLine.TryGetCommandLineArg("ds-lighting-counts", out value)) counts = ParseInts(value, FullCounts);
             if (GenCommandLine.TryGetCommandLineArg("ds-lighting-workloads", out value))
                 workloads = value.Split(',').Select(s => (Workload)Enum.Parse(typeof(Workload), s, true)).ToArray();
+            opticsProfileRequested = GenCommandLine.CommandLineArgPassed("ds-optics-profile");
         }
 
         private static int[] ParseInts(string text, int[] fallback) => text.Split(',').Select(s =>
@@ -235,6 +269,37 @@ namespace SearchlightLightingPerformanceHarness
             if (!int.TryParse(s, out int n) || n < 0 || n > 100) throw new ArgumentException("Invalid lamp count: " + s);
             return n;
         }).Distinct().ToArray();
+
+        private static void ValidateAllocationCounter()
+        {
+            if (ThreadAllocatedBytes == null)
+            {
+                allocationCounterControlStatus = "unsupported";
+                Write("allocation-counter-control; status=unsupported; metric=managedHeapEstimate; reason=api-missing");
+                return;
+            }
+
+            try
+            {
+                long before = Convert.ToInt64(ThreadAllocatedBytes.Invoke(null, null));
+                byte[][] payloads = new byte[8][];
+                for (int i = 0; i < payloads.Length; i++) payloads[i] = new byte[65536];
+                GC.KeepAlive(payloads);
+                long after = Convert.ToInt64(ThreadAllocatedBytes.Invoke(null, null));
+                allocationCounterProbeBytes = after - before;
+                allocationCounterValidated = allocationCounterProbeBytes >= 8L * 65536L;
+                allocationCounterControlStatus = allocationCounterValidated ? "passed" : "failed";
+                Write("allocation-counter-control; status=" + allocationCounterControlStatus +
+                    "; metric=" + (allocationCounterValidated ? "threadAllocatedBytes" : "managedHeapEstimate") +
+                    "; allocatedBytes=" + allocationCounterProbeBytes + "; expectedMinimumBytes=" + (8L * 65536L));
+            }
+            catch (Exception ex)
+            {
+                allocationCounterValidated = false;
+                allocationCounterControlStatus = "failed";
+                Write("allocation-counter-control; status=failed; metric=managedHeapEstimate; reason=" + ex.GetType().Name);
+            }
+        }
 
         private static void Setup()
         {
@@ -272,6 +337,7 @@ namespace SearchlightLightingPerformanceHarness
             lightingMap = GetLightingDiagnostics();
             searchlightMap = GetSearchlightMapDiagnostics();
             if (lightingMap != null) SetDiagnosticCollection(true);
+            InitializeOpticsProfiler();
             TickProbe.Begin();
             TickProbe.End();
             BuildCase();
@@ -299,8 +365,15 @@ namespace SearchlightLightingPerformanceHarness
                     IntVec3 end = start + new IntVec3(60, 0, 0);
                     IntVec3 doorCell = start + new IntVec3(24, 0, 0);
                     IntVec3 doorSample = start + new IntVec3(30, 0, 0);
+                    IntVec3[] denseBlockers = {
+                        start + new IntVec3(17, 0, 0), start + new IntVec3(23, 0, 1), start + new IntVec3(28, 0, 0),
+                        start + new IntVec3(34, 0, 0), start + new IntVec3(39, 0, -1)
+                    };
                     if (!start.InBounds(currentMap) || !end.InBounds(currentMap) ||
                         !start.Walkable(currentMap) || !doorCell.Walkable(currentMap) || !doorSample.Walkable(currentMap) ||
+                        !FixtureCellAvailable(currentMap, start + new IntVec3(30, 0, 0)) ||
+                        denseBlockers.Any(cell => !cell.InBounds(currentMap) || !cell.Walkable(currentMap) || cell.Roofed(currentMap) ||
+                            !FixtureCellAvailable(currentMap, cell)) ||
                         !BeamField.Clear(currentMap, start, end) ||
                         !BeamField.Clear(currentMap, start, movingPawnStart) ||
                         !BeamField.Clear(currentMap, start, movingPawnLeft) || !BeamField.Clear(currentMap, start, movingPawnRight)) open = false;
@@ -315,6 +388,8 @@ namespace SearchlightLightingPerformanceHarness
             ClearCase();
             Workload workload = workloads[workloadIndex];
             int count = counts[countIndex];
+            if (IsCoverWorkload(workload) && count > 50)
+                throw new ArgumentException("Cover workloads support at most 50 lamps so each has a distinct receiver lane.");
             bool crossingWorkload = IsCrossingWorkload(workload);
             if (crossingWorkload && count > 0) BuildCrossingPawns(count);
             if (workload == Workload.MovingTarget && count > 0)
@@ -377,6 +452,7 @@ namespace SearchlightLightingPerformanceHarness
             }
             if (workload == Workload.Rotating || workload == Workload.CrossingRotating)
                 foreach (Building_Searchlight lamp in Lamps) lamp.SetSweepAngle(180f);
+            if (IsCoverWorkload(workload)) BuildCoverPawns(configuredPawnCount, workload);
             rotationChanges = 0;
             if (Lamps.Count > 0) lastRotationHeading = Lamps[0].AimHeading;
             nextDoorToggle = Find.TickManager.TicksGame + DoorToggleInterval;
@@ -384,6 +460,10 @@ namespace SearchlightLightingPerformanceHarness
             doorToggleCycles = doorOpenLitSamples = doorClosedDarkSamples = 0;
             latestOpenGlow = latestClosedGlow = float.NaN;
             Write("case; workload=" + workload + "; lamps=" + count + "; mode=" + ModeName(modeIndex) +
+                "; pawnCount=" + coverPawns.Count + "; receivers=" + receiverPawns.Count + "; receiverCells=" + string.Join(",", receiverPawnCells) +
+                "; receiverArrangement=" + ReceiverArrangement(workload) + "; blockers=" + coverBlockers.Count +
+                "; blockerKinds=" + CoverBlockerSummary() + "; blockerPlacements=" + CoverBlockerPlacements() +
+                "; receiverModel=" + ReceiverModel(workload) +
                 "; mapId=" + map.uniqueID + "; mapSize=" + map.Size + "; origin=" + origin + "; tile=" + map.Tile);
         }
 
@@ -399,6 +479,15 @@ namespace SearchlightLightingPerformanceHarness
             crossingMovingPositiveZ.Clear();
             crossingPawnMoveCounts.Clear();
             crossingPawnMoveCountsAtSampleStart.Clear();
+            foreach (Pawn pawn in coverPawns.ToArray()) if (!pawn.Destroyed) pawn.Destroy(DestroyMode.Vanish);
+            coverPawns.Clear();
+            coverPawnCells.Clear();
+            receiverPawns.Clear();
+            receiverPawnCells.Clear();
+            foreach (Thing blocker in coverBlockers.ToArray()) if (!blocker.Destroyed) blocker.Destroy(DestroyMode.Vanish);
+            coverBlockers.Clear();
+            coverBlockerCells.Clear();
+            coverBlockerKinds.Clear();
             foreach (Building_Door door in Doors.ToArray()) if (!door.Destroyed) door.Destroy(DestroyMode.Vanish);
             Doors.Clear();
             foreach (Pawn pawn in doorReceivers.ToArray()) if (!pawn.Destroyed) pawn.Destroy(DestroyMode.Vanish);
@@ -408,6 +497,9 @@ namespace SearchlightLightingPerformanceHarness
 
         private static bool IsCrossingWorkload(Workload workload) =>
             workload == Workload.CrossingStationary || workload == Workload.CrossingRotating || workload == Workload.CrossingTracking;
+
+        private static bool IsCoverWorkload(Workload workload) =>
+            workload == Workload.NoCover || workload == Workload.StaticCover || workload == Workload.DenseCover;
 
         private static void BuildCrossingPawns(int count)
         {
@@ -451,6 +543,157 @@ namespace SearchlightLightingPerformanceHarness
             crossingMoves = 0;
         }
 
+        private static void BuildCoverPawns(int pawnCount, Workload workload)
+        {
+            if (Lamps.Count > 0 && pawnCount < Lamps.Count)
+                throw new ArgumentException("PawnCount must be at least the lamp count for cover workloads; each beam needs one receiver.");
+            int seed = GenText.StableStringHash(PerformanceSeed.Value);
+            for (int i = 0; i < Lamps.Count; i++)
+            {
+                Building_Searchlight lamp = Lamps[i];
+                IntVec3 cell = lamp.Position + new IntVec3(60, 0, 0);
+                Pawn receiver = SpawnHeldFixturePawn(cell, i, hostile: true);
+                receiverPawns.Add(receiver);
+                receiverPawnCells.Add(cell);
+                lamp.SetMode(SearchlightMode.Automatic);
+                lamp.SetAimCell(cell);
+                lamp.SelectManualTarget(receiver);
+            }
+
+            if (workload == Workload.StaticCover) BuildStaticCoverBlockers();
+            else if (workload == Workload.DenseCover) BuildDenseCoverBlockers();
+
+            for (int i = Lamps.Count; i < pawnCount; i++) SpawnHeldFixturePawn(FindNoCoverCell(), i, hostile: false);
+        }
+
+        private static Pawn SpawnHeldFixturePawn(IntVec3 cell, int index, bool hostile)
+        {
+            int seed = GenText.StableStringHash(PerformanceSeed.Value);
+            PawnKindDef kind = hostile
+                ? (DefDatabase<PawnKindDef>.GetNamed("Pirate", false) ?? PawnKindDefOf.Colonist)
+                : PawnKindDefOf.Colonist;
+            Faction faction = hostile ? Faction.OfAncientsHostile : Faction.OfPlayer;
+            Pawn pawn;
+            Rand.PushState(unchecked(seed + index * 104729));
+            try
+            {
+                var request = new PawnGenerationRequest(kind, faction, developmentalStages: DevelopmentalStage.Adult);
+                pawn = PawnGenerator.GeneratePawn(request);
+            }
+            finally { Rand.PopState(); }
+
+            GenSpawn.Spawn(pawn, cell, map);
+            if (!pawn.Spawned || pawn.Position != cell)
+                throw new InvalidOperationException("Fixture pawn did not spawn at its requested cell: " + cell);
+            map.fogGrid.Unfog(cell);
+            pawn.jobs.StopAll();
+            pawn.pather.StopDead();
+            Find.TickManager.DeRegisterAllTickabilityFor(pawn);
+            coverPawns.Add(pawn);
+            coverPawnCells.Add(cell);
+            return pawn;
+        }
+
+        private static IntVec3 FindNoCoverCell()
+        {
+            int zDirection = origin.z < map.Size.z / 2 ? 1 : -1;
+            IntVec3 center = origin + new IntVec3(0, 0, 75 * zDirection);
+            for (int radius = 0; radius < 60; radius++)
+            for (int dx = -radius; dx <= radius; dx++)
+            for (int dz = -radius; dz <= radius; dz++)
+            {
+                if (Math.Max(Math.Abs(dx), Math.Abs(dz)) != radius) continue;
+                IntVec3 cell = center + new IntVec3(dx, 0, dz);
+                if (!CanPlaceCoverPawn(cell)) continue;
+                if (Lamps.Any(lamp => Math.Abs(cell.z - lamp.Position.z) < 8)) continue;
+                return cell;
+            }
+            throw new InvalidOperationException("Could not find enough walkable off-beam cells for held ambient pawns.");
+        }
+
+        private static void BuildStaticCoverBlockers()
+        {
+            ThingDef chunk = DefDatabase<ThingDef>.GetNamed("ChunkGranite", true);
+            foreach (Building_Searchlight lamp in Lamps)
+            {
+                IntVec3 cell = lamp.Position + new IntVec3(30, 0, 0);
+                PlaceCoverBlocker(chunk, cell, "chunk");
+            }
+        }
+
+        private static void BuildDenseCoverBlockers()
+        {
+            ThingDef chunk = DefDatabase<ThingDef>.GetNamed("ChunkGranite", true);
+            ThingDef plant = FindCoverPlantDef();
+            ThingDef partialBuilding = DefDatabase<ThingDef>.GetNamed("Sandbags", true);
+            foreach (Building_Searchlight lamp in Lamps)
+            {
+                PlaceCoverBlocker(chunk, lamp.Position + new IntVec3(17, 0, 0), "chunk");
+                PlaceCoverBlocker(plant, lamp.Position + new IntVec3(23, 0, 1), "plant");
+                PlaceCoverBlocker(partialBuilding, lamp.Position + new IntVec3(28, 0, 0), "partialBuilding");
+                PlaceCoverBlocker(chunk, lamp.Position + new IntVec3(34, 0, 0), "chunk");
+                PlaceCoverBlocker(plant, lamp.Position + new IntVec3(39, 0, -1), "plant");
+            }
+        }
+
+        private static ThingDef FindCoverPlantDef()
+        {
+            string[] candidates = { "Plant_TreeOak", "Plant_Bush", "Plant_Brambles", "Plant_TallGrass" };
+            foreach (string name in candidates)
+            {
+                ThingDef def = DefDatabase<ThingDef>.GetNamed(name, false);
+                if (def == null) continue;
+                Thing probe = ThingMaker.MakeThing(def);
+                if (ReadCoverOpacity(probe) > 0f) return def;
+            }
+            throw new InvalidOperationException("No vanilla plant definition has positive shadow opacity for DenseCover.");
+        }
+
+        private static void PlaceCoverBlocker(ThingDef def, IntVec3 cell, string kind)
+        {
+            if (def == null) throw new InvalidOperationException("Missing cover blocker definition for " + kind + ".");
+            if (!cell.InBounds(map) || !cell.Walkable(map) || cell.Roofed(map) || coverBlockerCells.Contains(cell))
+                throw new InvalidOperationException("Invalid or duplicate cover blocker cell: " + cell);
+            if (map.thingGrid.ThingsListAt(cell).Any(thing => thing is Pawn || thing is Building_Searchlight || thing is Building_Door))
+                throw new InvalidOperationException("Cover blocker cell is occupied by a pawn or fixture building: " + cell);
+
+            Thing blocker = def.MadeFromStuff
+                ? ThingMaker.MakeThing(def, GenStuff.DefaultStuffFor(def))
+                : ThingMaker.MakeThing(def);
+            GenSpawn.Spawn(blocker, cell, map);
+            if (!blocker.Spawned || blocker.Position != cell)
+                throw new InvalidOperationException("Cover blocker did not spawn at its requested cell: " + kind + " @ " + cell);
+            float opacity = ReadCoverOpacity(blocker);
+            if (opacity <= 0f) throw new InvalidOperationException("Cover blocker has zero opacity: " + kind + " / " + def.defName);
+            coverBlockers.Add(blocker);
+            coverBlockerCells.Add(cell);
+            coverBlockerKinds.Add(kind);
+        }
+
+        private static float ReadCoverOpacity(Thing thing)
+        {
+            Type shadowFieldType = typeof(Building_Searchlight).Assembly.GetType("DirectedSearchlights.BeamShadowField", true);
+            MethodInfo opacity = shadowFieldType.GetMethod("Opacity", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            if (opacity == null) throw new MissingMethodException(shadowFieldType.FullName, "Opacity");
+            return Convert.ToSingle(opacity.Invoke(null, new object[] { thing }));
+        }
+
+        private static bool CanPlaceCoverPawn(IntVec3 cell)
+        {
+            if (!cell.InBounds(map) || !cell.Walkable(map) || cell.Roofed(map) || coverPawnCells.Contains(cell)) return false;
+            return !map.thingGrid.ThingsListAt(cell).Any(thing => thing is Pawn || thing is Building_Searchlight || thing is Building_Door);
+        }
+
+        private static bool FixtureCellAvailable(Map currentMap, IntVec3 cell) =>
+            !currentMap.thingGrid.ThingsListAt(cell).Any(thing => thing is Pawn || thing is Building_Searchlight || thing is Building_Door);
+
+        private static string CoverBlockerSummary() => coverBlockerKinds.Count == 0 ? "none" :
+            string.Join(",", coverBlockerKinds.GroupBy(kind => kind)
+                .OrderBy(group => group.Key).Select(group => group.Key + ":" + group.Count()));
+
+        private static string CoverBlockerPlacements() => string.Join(",", coverBlockers.Select((blocker, i) =>
+            coverBlockerKinds[i] + ":" + blocker.def.defName + "@" + coverBlockerCells[i]));
+
         private static int LampLane(int index, int count) => count <= 1 ? 0 : (int)Math.Round(index * 49.0 / (count - 1));
 
         private static void StartMode(int index)
@@ -487,6 +730,7 @@ namespace SearchlightLightingPerformanceHarness
         private static void BeginSample()
         {
             ValidateCase();
+            ResetOpticsProfiler();
             walkerStartCell = walker == null ? IntVec3.Invalid : walker.Position;
             walkerTransitionsAtSampleStart = walkerTransitions;
             crossingMovesAtSampleStart = crossingMoves;
@@ -505,6 +749,8 @@ namespace SearchlightLightingPerformanceHarness
             shadowAffectedLampsAtSampleStart = ReadOptionalCounter(searchlightMap, "ShadowInvalidatedLampCount", out bool affectedLampCounterSupported);
             shadowInvalidationCountersSupported &= affectedLampCounterSupported;
             if (measureFlush != null) measureFlush.SetValue(null, true);
+            beamDiagnosticsEnabledAtSampleStart = ReadBeamDiagnosticsEnabled();
+            flushTimingEnabledAtSampleStart = measureFlush != null;
             TickProbe.Begin();
             phase = Phase.Sample;
             phaseTick = Find.TickManager.TicksGame;
@@ -538,7 +784,13 @@ namespace SearchlightLightingPerformanceHarness
             Write("sample; mode=" + ModeName(modeIndex) + "; workload=" + workloads[workloadIndex] + "; lamps=" + counts[countIndex] +
                 "; repeat=" + (repeatIndex + 1) + "; ticks=" + raw.Length + "; medianMs=" + Percentile(ms, 0.50).ToString("F5") +
                 "; p95Ms=" + Percentile(ms, 0.95).ToString("F5") + "; meanMs=" + ms.Average().ToString("F5") +
-                "; allocationMetric=" + (ThreadAllocatedBytes == null ? "managedHeapEstimate" : "threadAllocatedBytes") +
+                "; pawnCount=" + coverPawns.Count + "; receivers=" + receiverPawns.Count + "; blockers=" + coverBlockers.Count +
+                "; blockerKinds=" + CoverBlockerSummary() + "; receiverArrangement=" + ReceiverArrangement(workloads[workloadIndex]) +
+                "; receiverModel=" + ReceiverModel(workloads[workloadIndex]) +
+                "; beamDiagnostics=" + (beamDiagnosticsEnabledAtSampleStart ? "enabled" : "unavailable-or-disabled") +
+                "; flushTiming=" + (flushTimingEnabledAtSampleStart ? "enabled" : "unavailable") +
+                "; allocationMetric=" + (allocationCounterValidated ? "threadAllocatedBytes" : "managedHeapEstimate") +
+                "; allocationCounterControl=" + allocationCounterControlStatus + "; allocationCounterProbeBytes=" + allocationCounterProbeBytes +
                 "; allocationDeltaBytes=" + (gcBytesAfter - gcBytesBefore) + "; gcCollections=" + (gc0After-gc0Before) + "," + (gc1After-gc1Before) + "," + (gc2After-gc2Before) +
                 "; workingSetDelta=" + (workingSetBefore.HasValue && workingSetAfter.HasValue
                     ? (workingSetAfter.Value - workingSetBefore.Value).ToString() : "unavailable") +
@@ -559,7 +811,8 @@ namespace SearchlightLightingPerformanceHarness
                 "; shadowInvalidationRebuilds=" + (shadowRebuildCounterSupported ? shadowRebuilds.ToString() : "unsupported") +
                 "; shadowInvalidationRebuildsPerMove=" + (shadowRebuildCounterSupported ? RatioOrUnavailable(shadowRebuilds, pawnMoves) : "unsupported") +
                 "; shadowInvalidations=" + (shadowInvalidationCountersSupported ? shadowInvalidations.ToString() : "unsupported") +
-                "; shadowAffectedLampsPerMove=" + (shadowInvalidationCountersSupported ? RatioOrUnavailable(shadowAffectedLamps, pawnMoves) : "unsupported"));
+                "; shadowAffectedLampsPerMove=" + (shadowInvalidationCountersSupported ? RatioOrUnavailable(shadowAffectedLamps, pawnMoves) : "unsupported") +
+                OpticsProfileFields());
             int minimumRotationChanges = Math.Max(1, sampleTicks / 60);
             if ((workloads[workloadIndex] == Workload.Rotating || workloads[workloadIndex] == Workload.CrossingRotating) && Lamps.Count > 0 &&
                 rotationChanges - rotationChangesAtSampleStart < minimumRotationChanges)
@@ -722,6 +975,7 @@ namespace SearchlightLightingPerformanceHarness
         {
             if (Lamps.Count != counts[countIndex] || Lamps.Any(l => !l.IsOperating))
                 throw new InvalidOperationException("Lamp fixture did not reach the requested powered state.");
+            ValidateCoverFixture();
             if (workloads[workloadIndex] == Workload.MovingTarget && Lamps.Count > 0 &&
                 (walker == null || !walker.Spawned || walkerTransitions < 1 || Lamps.Any(l => l.LockedTarget != walker)))
                 throw new InvalidOperationException("Moving target fixture did not move and acquire every lamp; pawn=" +
@@ -747,6 +1001,83 @@ namespace SearchlightLightingPerformanceHarness
             return true;
         }
 
+        private static void ValidateCoverFixture()
+        {
+            Workload workload = workloads[workloadIndex];
+            if (!IsCoverWorkload(workload)) return;
+            if (coverPawns.Count != configuredPawnCount || coverPawnCells.Count != coverPawns.Count)
+                throw new InvalidOperationException("Cover fixture did not spawn the requested receiver count: expected " +
+                    configuredPawnCount + ", found " + coverPawns.Count + ".");
+            if (receiverPawns.Count != Lamps.Count || receiverPawnCells.Count != receiverPawns.Count)
+                throw new InvalidOperationException("Cover fixture needs one held receiver for each lamp: receivers=" + receiverPawns.Count +
+                    "; lamps=" + Lamps.Count + ".");
+            for (int i = 0; i < receiverPawns.Count; i++)
+            {
+                Pawn pawn = receiverPawns[i];
+                Building_Searchlight lamp = Lamps[i];
+                IntVec3 expected = lamp.Position + new IntVec3(60, 0, 0);
+                if (pawn == null || !pawn.Spawned || pawn.Position != receiverPawnCells[i] || receiverPawnCells[i] != expected ||
+                    lamp.LockedTarget != pawn || !BeamField.Clear(map, lamp.Position, pawn.Position))
+                    throw new InvalidOperationException("A held receiver or its manual lock changed: lamp=" + lamp.Position +
+                        "; receiver=" + (pawn == null ? "null" : pawn.Position.ToString()) + "; expected=" + expected +
+                        "; locked=" + (lamp.LockedTarget == null ? "none" : lamp.LockedTarget.thingIDNumber.ToString()));
+            }
+            for (int i = receiverPawns.Count; i < coverPawns.Count; i++)
+            {
+                Pawn pawn = coverPawns[i];
+                if (pawn == null || !pawn.Spawned || pawn.Position != coverPawnCells[i])
+                    throw new InvalidOperationException("An off-beam pawn moved or despawned: index=" + i + "; cell=" + coverPawnCells[i]);
+                if (Lamps.Any(lamp => Math.Abs(pawn.Position.z - lamp.Position.z) < 8))
+                    throw new InvalidOperationException("An off-beam pawn is inside a receiver lane: " + pawn.Position);
+            }
+
+            int expectedBlockersPerLamp = workload == Workload.StaticCover ? 1 : workload == Workload.DenseCover ? 5 : 0;
+            if (coverBlockers.Count != Lamps.Count * expectedBlockersPerLamp || coverBlockerCells.Count != coverBlockers.Count ||
+                coverBlockerKinds.Count != coverBlockers.Count)
+                throw new InvalidOperationException("Cover fixture blocker count did not match the selected arrangement: " +
+                    workload + "; expected=" + (Lamps.Count * expectedBlockersPerLamp) + "; actual=" + coverBlockers.Count);
+            for (int i = 0; i < coverBlockers.Count; i++)
+            {
+                Thing blocker = coverBlockers[i];
+                if (blocker == null || !blocker.Spawned || blocker.Position != coverBlockerCells[i] || ReadCoverOpacity(blocker) <= 0f)
+                    throw new InvalidOperationException("Cover blocker was not present with positive opacity: index=" + i + "; cell=" + coverBlockerCells[i]);
+            }
+            for (int i = 0; i < Lamps.Count; i++)
+            {
+                if (!BeamField.Clear(map, Lamps[i].Position, receiverPawnCells[i]))
+                    throw new InvalidOperationException("Cover blocker fixture clipped the beam to its held receiver: lamp=" + Lamps[i].Position +
+                        "; receiver=" + receiverPawnCells[i]);
+                if (workload == Workload.StaticCover)
+                {
+                    int blockerIndex = i;
+                    if (coverBlockerCells[blockerIndex] != Lamps[i].Position + new IntVec3(30, 0, 0) ||
+                        coverBlockers[blockerIndex].def.defName != "ChunkGranite" || coverBlockerKinds[blockerIndex] != "chunk")
+                        throw new InvalidOperationException("StaticCover blocker was not placed on its expected beam centerline.");
+                }
+                else if (workload == Workload.DenseCover)
+                {
+                    IntVec3 lamp = Lamps[i].Position;
+                    IntVec3[] expectedCells = {
+                        lamp + new IntVec3(17, 0, 0), lamp + new IntVec3(23, 0, 1), lamp + new IntVec3(28, 0, 0),
+                        lamp + new IntVec3(34, 0, 0), lamp + new IntVec3(39, 0, -1)
+                    };
+                    string plantDef = FindCoverPlantDef().defName;
+                    string[] expectedDefs = { "ChunkGranite", plantDef, "Sandbags", "ChunkGranite", plantDef };
+                    string[] expectedKinds = { "chunk", "plant", "partialBuilding", "chunk", "plant" };
+                    for (int j = 0; j < expectedCells.Length; j++)
+                    {
+                        int blockerIndex = i * expectedCells.Length + j;
+                        if (coverBlockerCells[blockerIndex] != expectedCells[j] || coverBlockers[blockerIndex].def.defName != expectedDefs[j] ||
+                            coverBlockerKinds[blockerIndex] != expectedKinds[j])
+                            throw new InvalidOperationException("DenseCover blocker was not placed at the expected mixed-cover cell: lamp=" + lamp +
+                                "; blocker=" + j + "; expected=" + expectedDefs[j] + "@" + expectedCells[j]);
+                    }
+                }
+            }
+            if (workload == Workload.NoCover && coverBlockers.Count != 0)
+                throw new InvalidOperationException("NoCover fixture unexpectedly contains explicit blockers.");
+        }
+
         private static string ReadWorldSeed()
         {
             string actual = Find.World.info.seedString;
@@ -769,6 +1100,93 @@ namespace SearchlightLightingPerformanceHarness
             if (p != null && p.CanWrite) p.SetValue(null, value);
         }
 
+        private static bool ReadBeamDiagnosticsEnabled()
+        {
+            if (lightingMapType == null) return false;
+            PropertyInfo p = lightingMapType.GetProperty("DiagnosticsEnabled", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            return p != null && Convert.ToBoolean(p.GetValue(null, null));
+        }
+
+        private static void InitializeOpticsProfiler()
+        {
+            if (!opticsProfileRequested)
+            {
+                Write("optics-profiler; requested=false; beamDiagnostics=" + (ReadBeamDiagnosticsEnabled() ? "enabled" : "unavailable-or-disabled") +
+                    "; flushCounter=" + (measureFlush == null ? "unavailable" : "available"));
+                return;
+            }
+
+            opticsProfilerType = typeof(Building_Searchlight).Assembly.GetType("DirectedSearchlights.OpticsProfiler", false);
+            if (opticsProfilerType == null) throw new InvalidOperationException("Optics profiling was requested but this assembly has no OpticsProfiler.");
+            const BindingFlags staticMembers = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+            opticsEnabled = opticsProfilerType.GetProperty("Enabled", staticMembers);
+            opticsCounterNames = opticsProfilerType.GetProperty("CounterNames", staticMembers);
+            opticsStageNames = opticsProfilerType.GetProperty("StageNames", staticMembers);
+            opticsReset = opticsProfilerType.GetMethod("Reset", staticMembers);
+            opticsReadCounter = opticsProfilerType.GetMethod("ReadCounter", staticMembers);
+            opticsReadStageCalls = opticsProfilerType.GetMethod("ReadStageCalls", staticMembers);
+            opticsReadStageInclusiveTicks = opticsProfilerType.GetMethod("ReadStageInclusiveTicks", staticMembers);
+            opticsReadStageExclusiveTicks = opticsProfilerType.GetMethod("ReadStageExclusiveTicks", staticMembers);
+            if (opticsEnabled == null || opticsCounterNames == null || opticsStageNames == null || opticsReset == null ||
+                opticsReadCounter == null || opticsReadStageCalls == null || opticsReadStageInclusiveTicks == null || opticsReadStageExclusiveTicks == null)
+                throw new MissingMemberException(opticsProfilerType.FullName, "Profiler reflection API is incomplete.");
+            if (!Convert.ToBoolean(opticsEnabled.GetValue(null, null)))
+                throw new InvalidOperationException("Optics profiling was requested but OpticsProfiler.Enabled is false; verify the launch flag.");
+            opticsCounters = ReadProfilerNames(opticsCounterNames);
+            opticsStages = ReadProfilerNames(opticsStageNames);
+            Write("optics-profiler; requested=true; enabled=true; counters=" + opticsCounters.Length + "; stages=" + opticsStages.Length +
+                "; beamDiagnostics=" + (ReadBeamDiagnosticsEnabled() ? "enabled" : "unavailable-or-disabled") +
+                "; flushCounter=" + (measureFlush == null ? "unavailable" : "available") +
+                "; stopwatchFrequency=" + Stopwatch.Frequency);
+        }
+
+        private static string[] ReadProfilerNames(PropertyInfo property)
+        {
+            IEnumerable<string> names = property.GetValue(null, null) as IEnumerable<string>;
+            if (names == null) throw new InvalidOperationException("OpticsProfiler name list is not an IEnumerable<string>: " + property.Name);
+            return names.ToArray();
+        }
+
+        private static void ResetOpticsProfiler()
+        {
+            if (opticsProfileRequested) opticsReset.Invoke(null, null);
+        }
+
+        private static string OpticsProfileFields()
+        {
+            if (!opticsProfileRequested) return "; opticsProfile=disabled";
+            var fields = new StringBuilder("; opticsProfile=enabled; stopwatchFrequency=" + Stopwatch.Frequency +
+                "; shadowOccupancyIndex=" + ReadShadowOccupancyIndexAvailability());
+            foreach (string name in opticsCounters)
+                fields.Append("; opticsCounter_").Append(name).Append('=').Append(Convert.ToInt64(opticsReadCounter.Invoke(null, new object[] { name })));
+            foreach (string name in opticsStages)
+            {
+                fields.Append("; opticsStage_").Append(name).Append("Calls=").Append(Convert.ToInt64(opticsReadStageCalls.Invoke(null, new object[] { name })));
+                fields.Append("; opticsStage_").Append(name).Append("InclusiveTicks=").Append(Convert.ToInt64(opticsReadStageInclusiveTicks.Invoke(null, new object[] { name })));
+                fields.Append("; opticsStage_").Append(name).Append("ExclusiveTicks=").Append(Convert.ToInt64(opticsReadStageExclusiveTicks.Invoke(null, new object[] { name })));
+            }
+            return fields.ToString();
+        }
+
+        private static string ReadShadowOccupancyIndexAvailability()
+        {
+            if (searchlightMap == null) return "unavailable";
+            PropertyInfo property = searchlightMap.GetType().GetProperty("ShadowOccupancyIndexAvailable", AnyInstance);
+            if (property == null) return "unsupported";
+            return Convert.ToBoolean(property.GetValue(searchlightMap, null)) ? "enabled" : "disabled";
+        }
+
+        private static string ReceiverArrangement(Workload workload)
+        {
+            if (workload == Workload.NoCover) return "no-cover";
+            if (workload == Workload.StaticCover) return "static-cover";
+            if (workload == Workload.DenseCover) return "dense-cover";
+            return "none";
+        }
+
+        private static string ReceiverModel(Workload workload) => IsCoverWorkload(workload)
+            ? "one-manual-target-per-beam-own-shadow-excluded" : "none";
+
         private static object GetLightingDiagnostics()
         {
             Type mapType = typeof(Building_Searchlight).Assembly.GetType("DirectedSearchlights.SearchlightMap", true);
@@ -785,7 +1203,7 @@ namespace SearchlightLightingPerformanceHarness
 
         private static void CaptureGc(out long bytes, out int g0, out int g1, out int g2)
         {
-            bytes = ThreadAllocatedBytes == null ? GC.GetTotalMemory(false) : Convert.ToInt64(ThreadAllocatedBytes.Invoke(null, null));
+            bytes = allocationCounterValidated ? Convert.ToInt64(ThreadAllocatedBytes.Invoke(null, null)) : GC.GetTotalMemory(false);
             g0 = GC.CollectionCount(0); g1 = GC.CollectionCount(1); g2 = GC.CollectionCount(2);
         }
 
