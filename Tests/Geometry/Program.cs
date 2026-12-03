@@ -87,6 +87,180 @@ static class Program
                hitZ >= minZ - 0.0001f && hitZ <= maxZ + 0.0001f;
     }
 
+    static List<BeamShadowGeometry.CoverCell> MakeShadowCells(BeamPose pose, Random random, int count)
+    {
+        var cells = new List<BeamShadowGeometry.CoverCell>(count + 12);
+        int radius = (int)Math.Ceiling(pose.Range + 2f * pose.CapDepth + 2f);
+        for (int i = 0; i < count; i++)
+        {
+            int x = random.Next(-radius, radius + 1);
+            int z = random.Next(-radius, radius + 1);
+            int thingId = 1000 + random.Next(0, Math.Max(1, count / 4));
+            float transmission = new[] { 0.25f, 0.5f, 0.65f, 0.9f }[random.Next(4)];
+            cells.Add(new BeamShadowGeometry.CoverCell(x, z, thingId, transmission));
+        }
+
+        float[] targetedLanes = { -1f, -0.75f, -0.25f, 0f, 0.4f, 0.85f, 1f };
+        for (int i = 0; i < targetedLanes.Length; i++)
+        {
+            float lane = targetedLanes[i];
+            float depth = pose.BodyLength * (0.2f + 0.1f * i);
+            pose.GetLaneRay(lane, out float offsetX, out float offsetZ, out float rayX, out float rayZ);
+            int x = (int)Math.Floor(offsetX + rayX * depth + 0.5f);
+            int z = (int)Math.Floor(offsetZ + rayZ * depth + 0.5f);
+            cells.Add(new BeamShadowGeometry.CoverCell(x, z, 10000 + i, 0.5f));
+        }
+        return cells;
+    }
+
+    static bool SameVisualHits(IReadOnlyList<BeamShadowGeometry.Hit> left,
+        IReadOnlyList<BeamShadowGeometry.Hit> right)
+    {
+        if (left.Count != right.Count) return false;
+        for (int i = 0; i < left.Count; i++)
+            if (!left[i].Cell.Equals(right[i].Cell) || Math.Abs(left[i].Exit - right[i].Exit) > 0.00001f)
+                return false;
+        return true;
+    }
+
+    static bool RunShadowCandidateIndexTests()
+    {
+        var random = new Random(0x51AD0);
+        var direct = new BeamShadowGeometry(true);
+        var indexed = new BeamShadowGeometry(true);
+        float[] fixedHeadings = { 0f, 0.01f, 22.5f, 45f, 89.99f, 90f, 135f, 179.99f,
+            180f, 225f, 270f, 315f, 337.5f };
+        float[] ranges = { 0.28f, 0.55f, 0.9f, 2f, 5f, 15f, 30f, 60f };
+        float[] diameters = { 2f, 4f, 6f };
+        long directIntersectionTests = 0;
+        long indexedIntersectionTests = 0;
+        long directFilterableTests = 0;
+        long indexedFilterableTests = 0;
+        long indexedFilterableBinEntries = 0;
+        int indexedQueries = 0;
+        int fallbackQueries = 0;
+        int reducedQueries = 0;
+        int transmissionMismatches = 0;
+        int visualHitMismatches = 0;
+        int byteMismatches = 0;
+
+        for (int i = 0; i < 72; i++)
+        {
+            float heading = i < fixedHeadings.Length ? fixedHeadings[i] : (float)(random.NextDouble() * 360.0);
+            float range = i < ranges.Length ? ranges[i] : (float)(random.NextDouble() * 59f + 1f);
+            if (i % 4 == 1) range = ranges[(i / 4) % 3];
+            float diameter = i < diameters.Length ? diameters[i] : diameters[random.Next(diameters.Length)];
+            var pose = new BeamPose(i % 11, i % 13, heading, range, diameter);
+            List<BeamShadowGeometry.CoverCell> cells = MakeShadowCells(pose, random, 360);
+            long snapshotRevision = i + 1L;
+
+            for (int query = 0; query < 8; query++)
+            {
+                float lane = query < 7 ? -1f + query / 3f : (float)(random.NextDouble() * 2.0 - 1.0);
+                float depth = pose.BodyLength * (float)random.NextDouble();
+                float directTransmission = direct.Transmission(pose, cells, lane, depth);
+                float indexedTransmission = indexed.Transmission(pose, cells, lane, depth, null, snapshotRevision);
+                if (directTransmission != indexedTransmission) transmissionMismatches++;
+                for (int intensity = 0; intensity <= 255; intensity++)
+                    if (BeamShadowGeometry.ApplyTransmission((byte)intensity, directTransmission) !=
+                        BeamShadowGeometry.ApplyTransmission((byte)intensity, indexedTransmission)) byteMismatches++;
+                directIntersectionTests += direct.LastIntersectionTests;
+                indexedIntersectionTests += indexed.LastIntersectionTests;
+                if (pose.Spread >= 0f)
+                {
+                    directFilterableTests += direct.LastIntersectionTests;
+                    indexedFilterableTests += indexed.LastIntersectionTests;
+                    indexedFilterableBinEntries += indexed.LastCoverCellsExamined;
+                    indexedQueries++;
+                    if (indexed.LastIntersectionTests < cells.Count) reducedQueries++;
+                }
+                else
+                {
+                    fallbackQueries++;
+                    if (indexed.LastIntersectionTests != cells.Count) transmissionMismatches++;
+                }
+
+                float leftLane = Math.Max(-1f, lane - 0.18f);
+                float rightLane = Math.Min(1f, lane + 0.22f);
+                List<BeamShadowGeometry.Hit> directHits = new List<BeamShadowGeometry.Hit>(
+                    direct.VisualHits(pose, cells, leftLane, rightLane));
+                List<BeamShadowGeometry.Hit> indexedHits = new List<BeamShadowGeometry.Hit>(
+                    indexed.VisualHits(pose, cells, leftLane, rightLane, snapshotRevision));
+                if (!SameVisualHits(directHits, indexedHits)) visualHitMismatches++;
+            }
+        }
+
+        Check(transmissionMismatches == 0 && visualHitMismatches == 0 && byteMismatches == 0,
+            "seeded ray-box filtering preserves all hits (transmission mismatches=" + transmissionMismatches +
+            ", visual mismatches=" + visualHitMismatches + ", byte mismatches=" + byteMismatches + ")");
+        Check(reducedQueries == indexedQueries && fallbackQueries > 0 &&
+              indexedFilterableTests < directFilterableTests / 2 &&
+              indexedFilterableBinEntries < directFilterableTests,
+            "seeded lane intervals reject most cover cells (reduced=" + reducedQueries + "/" + indexedQueries +
+            ", exactTests=" + indexedFilterableTests + "/" + directFilterableTests +
+            ", binEntries=" + indexedFilterableBinEntries + "; fallback tests=" +
+            (indexedIntersectionTests - indexedFilterableTests) + "/" +
+            (directIntersectionTests - directFilterableTests) + ")");
+        Console.WriteLine("Shadow lane index comparison: exact GetExit tests " + indexedFilterableTests + "/" +
+            directFilterableTests + "; bin entries " + indexedFilterableBinEntries + "; direct fallback queries " +
+            fallbackQueries + "; queries " + indexedQueries + ".");
+
+        var smallPose = new BeamPose(0, 0, 32f, 12f, 4f);
+        List<BeamShadowGeometry.CoverCell> smallCells = MakeShadowCells(smallPose, random, 8);
+        var smallDirect = new BeamShadowGeometry(true);
+        var smallFiltered = new BeamShadowGeometry(true);
+        float smallDirectTransmission = smallDirect.Transmission(smallPose, smallCells, 0.3f, 4f);
+        float smallFilteredTransmission = smallFiltered.Transmission(smallPose, smallCells, 0.3f, 4f, null, 4L);
+        Check(Math.Abs(smallDirectTransmission - smallFilteredTransmission) < 0.000001f &&
+              smallFiltered.LastCoverCellsExamined == smallCells.Count &&
+              smallFiltered.LastIntersectionTests == smallCells.Count,
+            "small cover snapshots retain the direct scan path");
+
+        var cachePose = new BeamPose(0, 0, 0f, 30f, 4f);
+        var mutableCells = MakeShadowCells(cachePose, random, 64);
+        var cacheDirect = new BeamShadowGeometry(true);
+        var cacheIndexed = new BeamShadowGeometry(true);
+        mutableCells[0] = new BeamShadowGeometry.CoverCell(10, 8, 99991, 0.8f);
+        float originalDirect = cacheDirect.Transmission(cachePose, mutableCells, 0f, 10f);
+        float originalIndexed = cacheIndexed.Transmission(cachePose, mutableCells, 0f, 10f, null, 100L);
+        mutableCells[0] = new BeamShadowGeometry.CoverCell(0, 5, 99991, 0.2f);
+        float mutatedDirect = cacheDirect.Transmission(cachePose, mutableCells, 0f, 10f);
+        float mutatedIndexed = cacheIndexed.Transmission(cachePose, mutableCells, 0f, 10f, null, 101L);
+        mutableCells[0] = new BeamShadowGeometry.CoverCell(10, 8, 99991, 0.8f);
+        float recycledBaseDirect = cacheDirect.Transmission(cachePose, mutableCells, 0f, 10f);
+        float recycledBaseIndexed = cacheIndexed.Transmission(cachePose, mutableCells, 0f, 10f, null, 102L);
+        var recycledCells = new List<BeamShadowGeometry.CoverCell>(mutableCells);
+        recycledCells[0] = new BeamShadowGeometry.CoverCell(0, 5, 99992, 0.7f);
+        float recycledDirect = cacheDirect.Transmission(cachePose, recycledCells, 0f, 10f);
+        float recycledIndexed = cacheIndexed.Transmission(cachePose, recycledCells, 0f, 10f, null, 102L);
+        var rotatedPose = new BeamPose(0, 0, 73f, 30f, 4f);
+        List<BeamShadowGeometry.CoverCell> poseCells = MakeShadowCells(cachePose, random, 64);
+        rotatedPose.GetLaneRay(0.2f, out float rotatedOffsetX, out float rotatedOffsetZ,
+            out float rotatedRayX, out float rotatedRayZ);
+        int rotatedCellX = (int)Math.Floor(rotatedOffsetX + rotatedRayX * 12f + 0.5f);
+        int rotatedCellZ = (int)Math.Floor(rotatedOffsetZ + rotatedRayZ * 12f + 0.5f);
+        poseCells[0] = new BeamShadowGeometry.CoverCell(rotatedCellX, rotatedCellZ, 99993, 0.3f);
+        float poseOriginalDirect = cacheDirect.Transmission(cachePose, poseCells, 0.2f, 15f);
+        float poseOriginalIndexed = cacheIndexed.Transmission(cachePose, poseCells, 0.2f, 15f, null, 200L);
+        float rotatedDirect = cacheDirect.Transmission(rotatedPose, poseCells, 0.2f, 15f);
+        float rotatedIndexed = cacheIndexed.Transmission(rotatedPose, poseCells, 0.2f, 15f, null, 200L);
+        Check(Math.Abs(originalDirect - originalIndexed) < 0.000001f &&
+              Math.Abs(mutatedDirect - mutatedIndexed) < 0.000001f &&
+              originalDirect != mutatedDirect &&
+              Math.Abs(recycledBaseDirect - recycledBaseIndexed) < 0.000001f &&
+              Math.Abs(recycledDirect - recycledIndexed) < 0.000001f &&
+              recycledBaseDirect != recycledDirect &&
+              Math.Abs(poseOriginalDirect - poseOriginalIndexed) < 0.000001f &&
+              Math.Abs(rotatedDirect - rotatedIndexed) < 0.000001f &&
+              poseOriginalDirect != rotatedDirect &&
+              cacheIndexed.LastIntersectionTests < poseCells.Count,
+            "snapshot revision, list reference and independent pose changes select current candidate intervals");
+
+        return transmissionMismatches == 0 && visualHitMismatches == 0 && byteMismatches == 0 &&
+            reducedQueries == indexedQueries && indexedFilterableTests < directFilterableTests / 2 &&
+            indexedFilterableBinEntries < directFilterableTests;
+    }
+
     static void RunShadowGeometryTests()
     {
         var geometry = new BeamShadowGeometry();
@@ -379,6 +553,7 @@ static class Program
         }
 
         RunShadowGeometryTests();
+        RunShadowCandidateIndexTests();
 
         if (failures != 0) Environment.Exit(1);
         Console.WriteLine("Geometry checks passed.");
