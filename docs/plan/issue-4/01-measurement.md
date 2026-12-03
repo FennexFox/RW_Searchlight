@@ -38,12 +38,12 @@
 
 ## Progress
 
-- Not started.
+- Recorded matching baseline DLL identities, full gate runs and five independent crossing launches. Added opt-in nested timings, allocation control and counter snapshots.
 
 ## Decision log
 
-- No decisions recorded yet.
+- Use elapsed Stopwatch time for stage attribution. On 1.6 the allocation positive control returns zero, so the measured managed-heap delta cannot be interpreted as allocated bytes.
 
 ## Outcomes / Retrospective
 
-- Not completed yet.
+- See [baseline runs](../../verification/issue-4/baseline/README.md) and [eager/lazy attribution](../../verification/issue-4/diagnostics/README.md). The capture and intersection results justified the empty-cell fast path and lane-bin experiment.
