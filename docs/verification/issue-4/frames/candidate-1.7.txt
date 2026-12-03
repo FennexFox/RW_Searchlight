@@ -1,0 +1,23 @@
+run=Tests/Visual/Run-Visual.ps1 -RenderedPerformance -RimWorldPath C:/Temp/RW_Searchlight_issue4_baselines/RimWorld-1.7.5026-isolated
+game=RimWorld 1.7.5026; runtime=candidate
+result=PASS
+profile=C:\Users\techn\AppData\Local\Temp\SearchlightVisual-rendered-13052af7687842a9a1caf834f17fbc99
+assemblyMvid=873cea24-b11b-4926-b7a1-965a5b60bd85
+Obstacle cache: item spawn/removal reused the footprint; wall spawn/removal refreshed it.
+setup; game=1.7.5026; map=(250, 1, 250); origin=(90, 0, 125); diameter=4
+rendered-fixture; lighting=precise; mode=lazy-build; diagnostics=OpticsProfiler
+receiver-baseline; aim=60.00; heading=90.00; center=(150, 0, 125); receiver=(138, 0, 125); ground=0.50000; rgb=RGBA(40, 40, 40, 0)
+shadow-baseline; receiver=(138, 0, 125); unblockedGround=0.5000
+partial-shadow; blocker=(110, 0, 125); receiver=(138, 0, 125); unblocked=0.5000; shadowedNoDraw=0.3247; meshBuildDelta=0; baselineExempt=False
+draw-intensity; withoutDraw=0.3247; withDraw=0.3247; delta=0.00000; drawDelta=1; meshBuildDelta=1; meshUploadDelta=1
+frame-timing; scene=visible; speed=normal; frames=180; medianMs=4.155; p95Ms=4.295; medianFps=240.7; draws=180; meshBuilds=0; meshUploads=0; drawStageCalls=180; drawStageMs=0.42; visualBuildStageMs=0.00; meshUploadStageMs=0.00
+frame-timing; scene=offscreen; speed=normal; frames=180; medianMs=4.160; p95Ms=4.301; medianFps=240.4; draws=0; meshBuilds=0; meshUploads=0; drawStageCalls=0; drawStageMs=0.00; visualBuildStageMs=0.00; meshUploadStageMs=0.00
+frame-timing; scene=noncurrent; speed=normal; frames=180; medianMs=4.162; p95Ms=4.364; medianFps=240.3; draws=0; meshBuilds=0; meshUploads=0; drawStageCalls=0; drawStageMs=0.00; visualBuildStageMs=0.00; meshUploadStageMs=0.00
+frame-timing; scene=visible; speed=superfast; frames=180; medianMs=4.159; p95Ms=6.151; medianFps=240.4; draws=180; meshBuilds=1; meshUploads=1; drawStageCalls=180; drawStageMs=0.32; visualBuildStageMs=0.05; meshUploadStageMs=0.01
+frame-timing; scene=offscreen; speed=superfast; frames=180; medianMs=3.913; p95Ms=7.441; medianFps=255.6; draws=0; meshBuilds=0; meshUploads=0; drawStageCalls=0; drawStageMs=0.00; visualBuildStageMs=0.00; meshUploadStageMs=0.00
+frame-timing; scene=noncurrent; speed=superfast; frames=180; medianMs=4.231; p95Ms=10.559; medianFps=236.3; draws=0; meshBuilds=0; meshUploads=0; drawStageCalls=0; drawStageMs=0.00; visualBuildStageMs=0.00; meshUploadStageMs=0.00
+paused; frames=30; draws=30; aim=34
+paused-reentry; aim=40; buildDelta=1; uploadDelta=1
+off; frames=30; draws=0; meshUploads=0
+restart; aim=48; center=(138, 0, 125); buildDelta=1; uploadDelta=1
+PASS

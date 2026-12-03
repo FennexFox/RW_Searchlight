@@ -14,6 +14,7 @@
   <ItemGroup>
     <Compile Include="VisualHarness.cs" />
     <Compile Include="PreciseVisualFixture.cs" />
+    <Compile Include="RenderedFrameFixture.cs" />
     <Reference Include="../../$(GameVersion)/Assemblies/DirectedSearchlights.dll" Private="false" />
   </ItemGroup>
   <ItemGroup Condition="'$(GameVersion)' == '1.6'">

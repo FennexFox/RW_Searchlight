@@ -1,11 +1,15 @@
 param(
     [switch]$PreciseLighting,
     [switch]$CombatExtended,
+    [switch]$RenderedPerformance,
+    [switch]$EagerBaseline,
     [int]$TimeoutSeconds = 180,
     [string]$RimWorldPath = (Join-Path $PSScriptRoot '..\..\..\..')
 )
 $ErrorActionPreference = 'Stop'
+if ($EagerBaseline -and !$RenderedPerformance) { throw '-EagerBaseline requires -RenderedPerformance.' }
 if ($CombatExtended) { $PreciseLighting = $true }
+if ($RenderedPerformance) { $PreciseLighting = $true }
 $game = (Resolve-Path -LiteralPath $RimWorldPath).Path
 $mod = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 . (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')
@@ -23,7 +27,9 @@ else {
     $gameVersion = '1.6'
 }
 $expectedMvid = Get-AssemblyMvid (Join-Path $mod "$gameVersion/Assemblies/DirectedSearchlights.dll")
-$profileKind = if ($PreciseLighting) { 'SearchlightVisual-precise-' } else { 'SearchlightVisual-' }
+$profileKind = if ($RenderedPerformance) {
+    if ($EagerBaseline) { 'SearchlightVisual-rendered-baseline-' } else { 'SearchlightVisual-rendered-' }
+} elseif ($PreciseLighting) { 'SearchlightVisual-precise-' } else { 'SearchlightVisual-' }
 $profile = Join-Path $env:TEMP ($profileKind + [guid]::NewGuid().ToString('N'))
 $config = Join-Path $profile 'Config'
 $harness = Join-Path $profile 'HarnessMod'
@@ -66,6 +72,10 @@ try {
     $argLine = '-quicktest -savedatafolder="' + $profile + '" -ds-visual-output="' + $profile + '"'
     if ($PreciseLighting) { $argLine += ' -ds-visual-precise' }
     if ($CombatExtended) { $argLine += ' -ds-visual-ce' }
+    if ($RenderedPerformance) {
+        $argLine += ' -ds-visual-rendered -ds-optics-profile'
+        if ($EagerBaseline) { $argLine += ' -ds-visual-eager-baseline' }
+    }
     if ($gameVersion -eq '1.6') {
         $argLine += ' -logFile "' + (Join-Path $profile 'Player.log') + '" -screen-fullscreen 0 -screen-width 1280 -screen-height 800'
     }
@@ -86,7 +96,7 @@ try {
         $resultText -notmatch ('assemblyMvid=' + [regex]::Escape($expectedMvid) + '(?:\s|;)')) {
         throw "Visual harness failed with exit code $($process.ExitCode). Profile: $profile"
     }
-    if ($PreciseLighting) {
+    if ($PreciseLighting -and !$RenderedPerformance) {
         foreach ($scene in '18-tiles','60-tiles','60-tiles-tip','partial-wall','full-wall','empty-lane','pawn-shadow') {
             foreach ($suffix in '', '-mask') {
                 $capture = Get-Item -LiteralPath (Join-Path $profile "$scene$suffix.png")
