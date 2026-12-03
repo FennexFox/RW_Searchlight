@@ -1,0 +1,406 @@
+Run 1/5: seed=SearchlightPawnCrossings; lamps=10; warmup=600; sample=2400; workloads=CrossingStationary,CrossingRotating,CrossingTracking; mode order=LegacyEndpoint, PreciseField
+Profile: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-92de8c48d62c4935814fb9f08fbdf32e
+Result: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-92de8c48d62c4935814fb9f08fbdf32e\lighting-performance.txt
+  蹂듭썝???꾨줈?앺듃瑜??뺤씤?섎뒗 以?..
+  C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Mods\RW_Searchlight\Tests\LightingPerformance\LightingPerformanceHarness.csproj??瑜? 147諛由ъ큹 ?숈븞 蹂듭썝?덉뒿?덈떎.
+  LightingPerformanceHarness -> C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-92de8c48d62c4935814fb9f08fbdf32e\HarnessMod\Assemblies\SearchlightLightingPerformanceHarness.dll
+
+鍮뚮뱶?덉뒿?덈떎.
+    寃쎄퀬 0媛?
+    ?ㅻ쪟 0媛?
+
+寃쎄낵 ?쒓컙: 00:00:01.02
+RimWorld: 1.6.4871 rev590; seed=SearchlightPawnCrossings; mods: brrainz.harmony, ludeon.rimworld, DirectedSearchlights.Searchlight, searchlight.lightingperformanceharness; counts=10; workloads=CrossingStationary,CrossingRotating,CrossingTracking; pawnCount=50; opticsProfile=False; warmup=600; sample=2400; repeats=1
+2026-12-03T12:14:51.6956151Z allocation-counter-control; status=failed; metric=managedHeapEstimate; allocatedBytes=0; expectedMinimumBytes=524288
+2026-12-03T12:14:51.6986150Z harness-created; assemblyMvid=4796a250-2fdb-40e8-9bbf-56f0d66cc1dd; warmupTicks=600; sampleTicks=2400; repeats=1; counts=10; workloads=CrossingStationary,CrossingRotating,CrossingTracking; pawnCount=50; opticsProfileRequested=False
+2026-12-03T12:15:00.4863397Z baseline-save; file=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-92de8c48d62c4935814fb9f08fbdf32e\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPawnCrossings; startingTile=110898,0
+2026-12-03T12:15:00.4883386Z optics-profiler; requested=false; beamDiagnostics=enabled; flushCounter=available
+2026-12-03T12:15:00.5279077Z case; workload=CrossingStationary; lamps=10; mode=LegacyEndpoint; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=none; blockerPlacements=; receiverModel=none; mapId=0; mapSize=(250, 1, 250); origin=(95, 0, 155); tile=110898,0
+2026-12-03T12:15:00.5299008Z mode-set; mode=LegacyEndpoint
+2026-12-03T12:15:04.0576718Z sample; mode=LegacyEndpoint; workload=CrossingStationary; lamps=10; repeat=1; ticks=2400; medianMs=0.26670; p95Ms=0.62730; meanMs=0.31979; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=-23674880; gcCollections=1,1,1; workingSetDelta=unavailable; generationMs=0.00000; aggregationMs=0.00000; invalidationQueueMs=0.00000; deferredFlushMs=0.00000; generatedCells=0; aggregatedCells=0; invalidatedCells=0; rotationHeadingStart=90; rotationHeadingEnd=90; rotationTransitions=0; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1287; movingPawns=10; meshPoseRebuilds=0; meshPoseRebuildsPerMove=0.00000; shadowInvalidationRebuilds=0; shadowInvalidationRebuildsPerMove=0.00000; shadowInvalidations=0; shadowAffectedLampsPerMove=0.00000; opticsProfile=disabled
+2026-12-03T12:15:04.1049168Z mode-set; mode=PreciseField
+2026-12-03T12:15:07.4203814Z sample; mode=PreciseField; workload=CrossingStationary; lamps=10; repeat=1; ticks=2400; medianMs=0.30560; p95Ms=0.66230; meanMs=0.35527; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=7540736; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=4.93630; aggregationMs=0.74970; invalidationQueueMs=0.37320; deferredFlushMs=0.90320; generatedCells=524; aggregatedCells=801; invalidatedCells=801; rotationHeadingStart=90; rotationHeadingEnd=90; rotationTransitions=0; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1287; movingPawns=10; meshPoseRebuilds=775; meshPoseRebuildsPerMove=0.60218; shadowInvalidationRebuilds=795; shadowInvalidationRebuildsPerMove=0.61772; shadowInvalidations=2573; shadowAffectedLampsPerMove=0.61772; opticsProfile=disabled
+2026-12-03T12:15:07.4896797Z case; workload=CrossingRotating; lamps=10; mode=PreciseField; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=none; blockerPlacements=; receiverModel=none; mapId=0; mapSize=(250, 1, 250); origin=(95, 0, 155); tile=110898,0
+2026-12-03T12:15:07.5184609Z mode-set; mode=LegacyEndpoint
+2026-12-03T12:15:10.8489826Z sample; mode=LegacyEndpoint; workload=CrossingRotating; lamps=10; repeat=1; ticks=2400; medianMs=0.62240; p95Ms=1.09030; meanMs=0.62005; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=9981952; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=0.00000; aggregationMs=0.00000; invalidationQueueMs=0.00000; deferredFlushMs=0.00000; generatedCells=0; aggregatedCells=0; invalidatedCells=0; rotationHeadingStart=29.99971; rotationHeadingEnd=149.5999; rotationTransitions=2400; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1268; movingPawns=10; meshPoseRebuilds=2460; meshPoseRebuildsPerMove=1.94006; shadowInvalidationRebuilds=0; shadowInvalidationRebuildsPerMove=0.00000; shadowInvalidations=0; shadowAffectedLampsPerMove=0.00000; opticsProfile=disabled
+2026-12-03T12:15:10.8915768Z mode-set; mode=PreciseField
+2026-12-03T12:15:14.2442456Z sample; mode=PreciseField; workload=CrossingRotating; lamps=10; repeat=1; ticks=2400; medianMs=0.62060; p95Ms=1.10880; meanMs=0.68565; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=-28110848; gcCollections=1,1,1; workingSetDelta=unavailable; generationMs=70.14560; aggregationMs=3.26480; invalidationQueueMs=1.02650; deferredFlushMs=0.42260; generatedCells=4207; aggregatedCells=2574; invalidatedCells=2560; rotationHeadingStart=29.99971; rotationHeadingEnd=149.5999; rotationTransitions=2400; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1268; movingPawns=10; meshPoseRebuilds=1150; meshPoseRebuildsPerMove=0.90694; shadowInvalidationRebuilds=459; shadowInvalidationRebuildsPerMove=0.36199; shadowInvalidations=2540; shadowAffectedLampsPerMove=0.36199; opticsProfile=disabled
+2026-12-03T12:15:14.3174121Z case; workload=CrossingTracking; lamps=10; mode=PreciseField; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=none; blockerPlacements=; receiverModel=none; mapId=0; mapSize=(250, 1, 250); origin=(95, 0, 155); tile=110898,0
+2026-12-03T12:15:14.3219174Z mode-set; mode=LegacyEndpoint
+2026-12-03T12:15:17.6634031Z sample; mode=LegacyEndpoint; workload=CrossingTracking; lamps=10; repeat=1; ticks=2400; medianMs=0.34280; p95Ms=0.57030; meanMs=0.36890; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=17514496; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=0.00000; aggregationMs=0.00000; invalidationQueueMs=0.00000; deferredFlushMs=0.00000; generatedCells=0; aggregatedCells=0; invalidatedCells=0; rotationHeadingStart=91.96051; rotationHeadingEnd=98.25105; rotationTransitions=0; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1250; movingPawns=10; meshPoseRebuilds=5000; meshPoseRebuildsPerMove=4.00000; shadowInvalidationRebuilds=0; shadowInvalidationRebuildsPerMove=0.00000; shadowInvalidations=0; shadowAffectedLampsPerMove=0.00000; opticsProfile=disabled
+2026-12-03T12:15:17.7004617Z mode-set; mode=PreciseField
+2026-12-03T12:15:21.0372966Z sample; mode=PreciseField; workload=CrossingTracking; lamps=10; repeat=1; ticks=2400; medianMs=0.44920; p95Ms=0.69170; meanMs=0.48700; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=10129408; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=94.88410; aggregationMs=4.62930; invalidationQueueMs=1.96650; deferredFlushMs=1.78300; generatedCells=23038; aggregatedCells=5404; invalidatedCells=5039; rotationHeadingStart=85.658; rotationHeadingEnd=93.25246; rotationTransitions=0; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1250; movingPawns=10; meshPoseRebuilds=2680; meshPoseRebuildsPerMove=2.14400; shadowInvalidationRebuilds=1692; shadowInvalidationRebuildsPerMove=1.35360; shadowInvalidations=2649; shadowAffectedLampsPerMove=1.35360; opticsProfile=disabled
+2026-12-03T12:15:21.3351636Z map-unload; cycle=1; tile=11821,0
+2026-12-03T12:15:21.6389137Z map-unload; cycle=2; tile=11821,0
+2026-12-03T12:15:21.9245272Z map-unload; cycle=3; tile=11821,0
+2026-12-03T12:15:22.0415328Z map-unload-memory; cycles=3; managedRetainedDelta=3207168; workingSet=unavailable
+2026-12-03T12:15:22.0415328Z PASS; elapsedTicks=18191; mapId=0
+
+Lamps Workload           PawnCount ReceiverCount BlockerCount Repeats MinimumTicks MedianDeltaPercent P95DeltaPercent Wi
+                                                                                                                      th
+                                                                                                                      in
+                                                                                                                      Bu
+                                                                                                                      dg
+                                                                                                                      et
+----- --------           --------- ------------- ------------ ------- ------------ ------------------ --------------- --
+   10 CrossingRotating           0             0            0       1      2400.00              -0.29            1.70 …e
+   10 CrossingStationary         0             0            0       1      2400.00              14.59            5.58 …e
+   10 CrossingTracking           0             0            0       1      2400.00              31.04           21.29 …e
+
+
+Pawn crossing timing and rebuild summary (medians across paired repeat samples):
+
+Lamps Workload           Mode           Repeats MedianTickMs P95TickMs PawnMovesPerRun MovingPawnsPerRun RebuiltLampsPer
+                                                                                                                    Move
+----- --------           ----           ------- ------------ --------- --------------- ----------------- ---------------
+   10 CrossingRotating   LegacyEndpoint       1         0.62      1.09         1268.00             10.00            0.00
+   10 CrossingRotating   PreciseField         1         0.62      1.11         1268.00             10.00            0.36
+   10 CrossingStationary LegacyEndpoint       1         0.27      0.63         1287.00             10.00            0.00
+   10 CrossingStationary PreciseField         1         0.31      0.66         1287.00             10.00            0.62
+   10 CrossingTracking   LegacyEndpoint       1         0.34      0.57         1250.00             10.00            0.00
+   10 CrossingTracking   PreciseField         1         0.45      0.69         1250.00             10.00            1.35
+
+
+Verified PASS: PASS; all six crossing samples and assembly/configuration checks verified.
+Profile: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-92de8c48d62c4935814fb9f08fbdf32e
+Result: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-92de8c48d62c4935814fb9f08fbdf32e\lighting-performance.txt
+Runner log: C:\Users\techn\AppData\Local\Temp\SearchlightCrossings-1-5dc8dd940af7499d84f1b8202b46aa35.log
+Run 2/5: seed=SearchlightPawnCrossings; lamps=10; warmup=600; sample=2400; workloads=CrossingStationary,CrossingRotating,CrossingTracking; mode order=LegacyEndpoint, PreciseField
+Profile: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-d1cf003c7aab4f8da918de8f7c800e74
+Result: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-d1cf003c7aab4f8da918de8f7c800e74\lighting-performance.txt
+  蹂듭썝???꾨줈?앺듃瑜??뺤씤?섎뒗 以?..
+  C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Mods\RW_Searchlight\Tests\LightingPerformance\LightingPerformanceHarness.csproj??瑜? 144諛由ъ큹 ?숈븞 蹂듭썝?덉뒿?덈떎.
+  LightingPerformanceHarness -> C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-d1cf003c7aab4f8da918de8f7c800e74\HarnessMod\Assemblies\SearchlightLightingPerformanceHarness.dll
+
+鍮뚮뱶?덉뒿?덈떎.
+    寃쎄퀬 0媛?
+    ?ㅻ쪟 0媛?
+
+寃쎄낵 ?쒓컙: 00:00:01.05
+RimWorld: 1.6.4871 rev590; seed=SearchlightPawnCrossings; mods: brrainz.harmony, ludeon.rimworld, DirectedSearchlights.Searchlight, searchlight.lightingperformanceharness; counts=10; workloads=CrossingStationary,CrossingRotating,CrossingTracking; pawnCount=50; opticsProfile=False; warmup=600; sample=2400; repeats=1
+2026-12-03T12:15:28.1431351Z allocation-counter-control; status=failed; metric=managedHeapEstimate; allocatedBytes=0; expectedMinimumBytes=524288
+2026-12-03T12:15:28.1456390Z harness-created; assemblyMvid=4796a250-2fdb-40e8-9bbf-56f0d66cc1dd; warmupTicks=600; sampleTicks=2400; repeats=1; counts=10; workloads=CrossingStationary,CrossingRotating,CrossingTracking; pawnCount=50; opticsProfileRequested=False
+2026-12-03T12:15:36.5127908Z baseline-save; file=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-d1cf003c7aab4f8da918de8f7c800e74\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPawnCrossings; startingTile=110898,0
+2026-12-03T12:15:36.5147900Z optics-profiler; requested=false; beamDiagnostics=enabled; flushCounter=available
+2026-12-03T12:15:36.5554038Z case; workload=CrossingStationary; lamps=10; mode=LegacyEndpoint; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=none; blockerPlacements=; receiverModel=none; mapId=0; mapSize=(250, 1, 250); origin=(95, 0, 155); tile=110898,0
+2026-12-03T12:15:36.5564064Z mode-set; mode=LegacyEndpoint
+2026-12-03T12:15:40.0860547Z sample; mode=LegacyEndpoint; workload=CrossingStationary; lamps=10; repeat=1; ticks=2400; medianMs=0.30130; p95Ms=0.67860; meanMs=0.35423; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=6053888; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=0.00000; aggregationMs=0.00000; invalidationQueueMs=0.00000; deferredFlushMs=0.00000; generatedCells=0; aggregatedCells=0; invalidatedCells=0; rotationHeadingStart=90; rotationHeadingEnd=90; rotationTransitions=0; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1378; movingPawns=10; meshPoseRebuilds=0; meshPoseRebuildsPerMove=0.00000; shadowInvalidationRebuilds=0; shadowInvalidationRebuildsPerMove=0.00000; shadowInvalidations=0; shadowAffectedLampsPerMove=0.00000; opticsProfile=disabled
+2026-12-03T12:15:40.1369821Z mode-set; mode=PreciseField
+2026-12-03T12:15:43.4523294Z sample; mode=PreciseField; workload=CrossingStationary; lamps=10; repeat=1; ticks=2400; medianMs=0.32750; p95Ms=0.71580; meanMs=0.37415; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=7196672; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=6.37410; aggregationMs=0.90430; invalidationQueueMs=0.44460; deferredFlushMs=1.07060; generatedCells=819; aggregatedCells=1128; invalidatedCells=1128; rotationHeadingStart=90; rotationHeadingEnd=90; rotationTransitions=0; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1380; movingPawns=10; meshPoseRebuilds=842; meshPoseRebuildsPerMove=0.61014; shadowInvalidationRebuilds=855; shadowInvalidationRebuildsPerMove=0.61957; shadowInvalidations=2759; shadowAffectedLampsPerMove=0.61957; opticsProfile=disabled
+2026-12-03T12:15:43.5277266Z case; workload=CrossingRotating; lamps=10; mode=PreciseField; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=none; blockerPlacements=; receiverModel=none; mapId=0; mapSize=(250, 1, 250); origin=(95, 0, 155); tile=110898,0
+2026-12-03T12:15:43.5562530Z mode-set; mode=LegacyEndpoint
+2026-12-03T12:15:46.8897310Z sample; mode=LegacyEndpoint; workload=CrossingRotating; lamps=10; repeat=1; ticks=2400; medianMs=0.64830; p95Ms=1.15760; meanMs=0.66057; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=9875456; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=0.00000; aggregationMs=0.00000; invalidationQueueMs=0.00000; deferredFlushMs=0.00000; generatedCells=0; aggregatedCells=0; invalidatedCells=0; rotationHeadingStart=29.99971; rotationHeadingEnd=149.5999; rotationTransitions=2400; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1352; movingPawns=10; meshPoseRebuilds=2210; meshPoseRebuildsPerMove=1.63462; shadowInvalidationRebuilds=0; shadowInvalidationRebuildsPerMove=0.00000; shadowInvalidations=0; shadowAffectedLampsPerMove=0.00000; opticsProfile=disabled
+2026-12-03T12:15:46.9367598Z mode-set; mode=PreciseField
+2026-12-03T12:15:50.3005687Z sample; mode=PreciseField; workload=CrossingRotating; lamps=10; repeat=1; ticks=2400; medianMs=0.63680; p95Ms=1.15220; meanMs=0.71120; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=7086080; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=78.24570; aggregationMs=4.05400; invalidationQueueMs=1.71440; deferredFlushMs=0.55220; generatedCells=7741; aggregatedCells=5011; invalidatedCells=4703; rotationHeadingStart=29.99971; rotationHeadingEnd=149.5999; rotationTransitions=2400; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1352; movingPawns=10; meshPoseRebuilds=1090; meshPoseRebuildsPerMove=0.80621; shadowInvalidationRebuilds=507; shadowInvalidationRebuildsPerMove=0.37500; shadowInvalidations=2708; shadowAffectedLampsPerMove=0.37500; opticsProfile=disabled
+2026-12-03T12:15:50.3705098Z case; workload=CrossingTracking; lamps=10; mode=PreciseField; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=none; blockerPlacements=; receiverModel=none; mapId=0; mapSize=(250, 1, 250); origin=(95, 0, 155); tile=110898,0
+2026-12-03T12:15:50.3745051Z mode-set; mode=LegacyEndpoint
+2026-12-03T12:15:53.7290660Z sample; mode=LegacyEndpoint; workload=CrossingTracking; lamps=10; repeat=1; ticks=2400; medianMs=0.37110; p95Ms=0.61720; meanMs=0.40016; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=13762560; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=0.00000; aggregationMs=0.00000; invalidationQueueMs=0.00000; deferredFlushMs=0.00000; generatedCells=0; aggregatedCells=0; invalidatedCells=0; rotationHeadingStart=97.79483; rotationHeadingEnd=92.14205; rotationTransitions=0; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1344; movingPawns=10; meshPoseRebuilds=4460; meshPoseRebuildsPerMove=3.31845; shadowInvalidationRebuilds=0; shadowInvalidationRebuildsPerMove=0.00000; shadowInvalidations=0; shadowAffectedLampsPerMove=0.00000; opticsProfile=disabled
+2026-12-03T12:15:53.7656793Z mode-set; mode=PreciseField
+2026-12-03T12:15:57.0988534Z sample; mode=PreciseField; workload=CrossingTracking; lamps=10; repeat=1; ticks=2400; medianMs=0.46120; p95Ms=0.71270; meanMs=0.49838; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=11206656; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=82.24920; aggregationMs=5.42500; invalidationQueueMs=2.39150; deferredFlushMs=2.13410; generatedCells=27377; aggregatedCells=7573; invalidatedCells=6460; rotationHeadingStart=85.7968; rotationHeadingEnd=81.14232; rotationTransitions=0; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1343; movingPawns=10; meshPoseRebuilds=2930; meshPoseRebuildsPerMove=2.18168; shadowInvalidationRebuilds=1987; shadowInvalidationRebuildsPerMove=1.47952; shadowInvalidations=2785; shadowAffectedLampsPerMove=1.47952; opticsProfile=disabled
+2026-12-03T12:15:57.4010011Z map-unload; cycle=1; tile=11821,0
+2026-12-03T12:15:57.7027787Z map-unload; cycle=2; tile=11821,0
+2026-12-03T12:15:57.9922805Z map-unload; cycle=3; tile=11821,0
+2026-12-03T12:15:58.1090484Z map-unload-memory; cycles=3; managedRetainedDelta=2981888; workingSet=unavailable
+2026-12-03T12:15:58.1090484Z PASS; elapsedTicks=18191; mapId=0
+
+Lamps Workload           PawnCount ReceiverCount BlockerCount Repeats MinimumTicks MedianDeltaPercent P95DeltaPercent Wi
+                                                                                                                      th
+                                                                                                                      in
+                                                                                                                      Bu
+                                                                                                                      dg
+                                                                                                                      et
+----- --------           --------- ------------- ------------ ------- ------------ ------------------ --------------- --
+   10 CrossingRotating           0             0            0       1      2400.00              -1.77           -0.47 …e
+   10 CrossingStationary         0             0            0       1      2400.00               8.70            5.48 …e
+   10 CrossingTracking           0             0            0       1      2400.00              24.28           15.47 …e
+
+
+Pawn crossing timing and rebuild summary (medians across paired repeat samples):
+
+Lamps Workload           Mode           Repeats MedianTickMs P95TickMs PawnMovesPerRun MovingPawnsPerRun RebuiltLampsPer
+                                                                                                                    Move
+----- --------           ----           ------- ------------ --------- --------------- ----------------- ---------------
+   10 CrossingRotating   LegacyEndpoint       1         0.65      1.16         1352.00             10.00            0.00
+   10 CrossingRotating   PreciseField         1         0.64      1.15         1352.00             10.00            0.38
+   10 CrossingStationary LegacyEndpoint       1         0.30      0.68         1378.00             10.00            0.00
+   10 CrossingStationary PreciseField         1         0.33      0.72         1380.00             10.00            0.62
+   10 CrossingTracking   LegacyEndpoint       1         0.37      0.62         1344.00             10.00            0.00
+   10 CrossingTracking   PreciseField         1         0.46      0.71         1343.00             10.00            1.48
+
+
+Verified PASS: PASS; all six crossing samples and assembly/configuration checks verified.
+Profile: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-d1cf003c7aab4f8da918de8f7c800e74
+Result: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-d1cf003c7aab4f8da918de8f7c800e74\lighting-performance.txt
+Runner log: C:\Users\techn\AppData\Local\Temp\SearchlightCrossings-2-efd3bfd927784ffb9b77f4185f3e9d42.log
+Run 3/5: seed=SearchlightPawnCrossings; lamps=10; warmup=600; sample=2400; workloads=CrossingStationary,CrossingRotating,CrossingTracking; mode order=LegacyEndpoint, PreciseField
+Profile: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-647de44a086f45818ca1add36dd20163
+Result: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-647de44a086f45818ca1add36dd20163\lighting-performance.txt
+  蹂듭썝???꾨줈?앺듃瑜??뺤씤?섎뒗 以?..
+  C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Mods\RW_Searchlight\Tests\LightingPerformance\LightingPerformanceHarness.csproj??瑜? 149諛由ъ큹 ?숈븞 蹂듭썝?덉뒿?덈떎.
+  LightingPerformanceHarness -> C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-647de44a086f45818ca1add36dd20163\HarnessMod\Assemblies\SearchlightLightingPerformanceHarness.dll
+
+鍮뚮뱶?덉뒿?덈떎.
+    寃쎄퀬 0媛?
+    ?ㅻ쪟 0媛?
+
+寃쎄낵 ?쒓컙: 00:00:01.05
+RimWorld: 1.6.4871 rev590; seed=SearchlightPawnCrossings; mods: brrainz.harmony, ludeon.rimworld, DirectedSearchlights.Searchlight, searchlight.lightingperformanceharness; counts=10; workloads=CrossingStationary,CrossingRotating,CrossingTracking; pawnCount=50; opticsProfile=False; warmup=600; sample=2400; repeats=1
+2026-12-03T12:16:04.0022146Z allocation-counter-control; status=failed; metric=managedHeapEstimate; allocatedBytes=0; expectedMinimumBytes=524288
+2026-12-03T12:16:04.0042090Z harness-created; assemblyMvid=4796a250-2fdb-40e8-9bbf-56f0d66cc1dd; warmupTicks=600; sampleTicks=2400; repeats=1; counts=10; workloads=CrossingStationary,CrossingRotating,CrossingTracking; pawnCount=50; opticsProfileRequested=False
+2026-12-03T12:16:12.4015782Z baseline-save; file=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-647de44a086f45818ca1add36dd20163\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPawnCrossings; startingTile=110898,0
+2026-12-03T12:16:12.4045777Z optics-profiler; requested=false; beamDiagnostics=enabled; flushCounter=available
+2026-12-03T12:16:12.4466382Z case; workload=CrossingStationary; lamps=10; mode=LegacyEndpoint; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=none; blockerPlacements=; receiverModel=none; mapId=0; mapSize=(250, 1, 250); origin=(95, 0, 155); tile=110898,0
+2026-12-03T12:16:12.4486393Z mode-set; mode=LegacyEndpoint
+2026-12-03T12:16:15.9895160Z sample; mode=LegacyEndpoint; workload=CrossingStationary; lamps=10; repeat=1; ticks=2400; medianMs=0.30480; p95Ms=0.69970; meanMs=0.36287; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=3833856; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=0.00000; aggregationMs=0.00000; invalidationQueueMs=0.00000; deferredFlushMs=0.00000; generatedCells=0; aggregatedCells=0; invalidatedCells=0; rotationHeadingStart=90; rotationHeadingEnd=90; rotationTransitions=0; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1265; movingPawns=10; meshPoseRebuilds=0; meshPoseRebuildsPerMove=0.00000; shadowInvalidationRebuilds=0; shadowInvalidationRebuildsPerMove=0.00000; shadowInvalidations=0; shadowAffectedLampsPerMove=0.00000; opticsProfile=disabled
+2026-12-03T12:16:16.0417738Z mode-set; mode=PreciseField
+2026-12-03T12:16:19.3527492Z sample; mode=PreciseField; workload=CrossingStationary; lamps=10; repeat=1; ticks=2400; medianMs=0.33080; p95Ms=0.70420; meanMs=0.37600; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=8146944; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=5.70620; aggregationMs=0.73620; invalidationQueueMs=0.41490; deferredFlushMs=0.88340; generatedCells=526; aggregatedCells=788; invalidatedCells=788; rotationHeadingStart=90; rotationHeadingEnd=90; rotationTransitions=0; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1262; movingPawns=10; meshPoseRebuilds=738; meshPoseRebuildsPerMove=0.58479; shadowInvalidationRebuilds=781; shadowInvalidationRebuildsPerMove=0.61886; shadowInvalidations=2525; shadowAffectedLampsPerMove=0.61886; opticsProfile=disabled
+2026-12-03T12:16:19.4207247Z case; workload=CrossingRotating; lamps=10; mode=PreciseField; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=none; blockerPlacements=; receiverModel=none; mapId=0; mapSize=(250, 1, 250); origin=(95, 0, 155); tile=110898,0
+2026-12-03T12:16:19.4488218Z mode-set; mode=LegacyEndpoint
+2026-12-03T12:16:22.7857957Z sample; mode=LegacyEndpoint; workload=CrossingRotating; lamps=10; repeat=1; ticks=2400; medianMs=0.64020; p95Ms=1.12820; meanMs=0.65081; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=10485760; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=0.00000; aggregationMs=0.00000; invalidationQueueMs=0.00000; deferredFlushMs=0.00000; generatedCells=0; aggregatedCells=0; invalidatedCells=0; rotationHeadingStart=29.99971; rotationHeadingEnd=149.5999; rotationTransitions=2400; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1245; movingPawns=10; meshPoseRebuilds=2320; meshPoseRebuildsPerMove=1.86345; shadowInvalidationRebuilds=0; shadowInvalidationRebuildsPerMove=0.00000; shadowInvalidations=0; shadowAffectedLampsPerMove=0.00000; opticsProfile=disabled
+2026-12-03T12:16:22.8288752Z mode-set; mode=PreciseField
+2026-12-03T12:16:26.1855466Z sample; mode=PreciseField; workload=CrossingRotating; lamps=10; repeat=1; ticks=2400; medianMs=0.64390; p95Ms=1.13260; meanMs=0.71656; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=3985408; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=78.29170; aggregationMs=3.72880; invalidationQueueMs=1.28320; deferredFlushMs=0.52490; generatedCells=5223; aggregatedCells=3256; invalidatedCells=3091; rotationHeadingStart=29.99971; rotationHeadingEnd=149.5999; rotationTransitions=2400; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1239; movingPawns=10; meshPoseRebuilds=1090; meshPoseRebuildsPerMove=0.87974; shadowInvalidationRebuilds=466; shadowInvalidationRebuildsPerMove=0.37611; shadowInvalidations=2478; shadowAffectedLampsPerMove=0.37611; opticsProfile=disabled
+2026-12-03T12:16:26.2554548Z case; workload=CrossingTracking; lamps=10; mode=PreciseField; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=none; blockerPlacements=; receiverModel=none; mapId=0; mapSize=(250, 1, 250); origin=(95, 0, 155); tile=110898,0
+2026-12-03T12:16:26.2594696Z mode-set; mode=LegacyEndpoint
+2026-12-03T12:16:29.5874697Z sample; mode=LegacyEndpoint; workload=CrossingTracking; lamps=10; repeat=1; ticks=2400; medianMs=0.37170; p95Ms=0.64370; meanMs=0.40075; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=17055744; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=0.00000; aggregationMs=0.00000; invalidationQueueMs=0.00000; deferredFlushMs=0.00000; generatedCells=0; aggregatedCells=0; invalidatedCells=0; rotationHeadingStart=97.79483; rotationHeadingEnd=91.5328; rotationTransitions=0; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1233; movingPawns=10; meshPoseRebuilds=4450; meshPoseRebuildsPerMove=3.60908; shadowInvalidationRebuilds=0; shadowInvalidationRebuildsPerMove=0.00000; shadowInvalidations=0; shadowAffectedLampsPerMove=0.00000; opticsProfile=disabled
+2026-12-03T12:16:29.6284495Z mode-set; mode=PreciseField
+2026-12-03T12:16:32.9616324Z sample; mode=PreciseField; workload=CrossingTracking; lamps=10; repeat=1; ticks=2400; medianMs=0.46810; p95Ms=0.77700; meanMs=0.51442; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=-27959296; gcCollections=1,1,1; workingSetDelta=unavailable; generationMs=96.22000; aggregationMs=5.14370; invalidationQueueMs=2.29550; deferredFlushMs=1.83220; generatedCells=27038; aggregatedCells=5713; invalidatedCells=5237; rotationHeadingStart=85.04932; rotationHeadingEnd=81.14232; rotationTransitions=0; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1231; movingPawns=10; meshPoseRebuilds=2520; meshPoseRebuildsPerMove=2.04712; shadowInvalidationRebuilds=1590; shadowInvalidationRebuildsPerMove=1.29163; shadowInvalidations=2466; shadowAffectedLampsPerMove=1.29163; opticsProfile=disabled
+2026-12-03T12:16:33.2833522Z map-unload; cycle=1; tile=11821,0
+2026-12-03T12:16:33.5841224Z map-unload; cycle=2; tile=11821,0
+2026-12-03T12:16:33.8711372Z map-unload; cycle=3; tile=11821,0
+2026-12-03T12:16:33.9871772Z map-unload-memory; cycles=3; managedRetainedDelta=2904064; workingSet=unavailable
+2026-12-03T12:16:33.9881697Z PASS; elapsedTicks=18191; mapId=0
+
+Lamps Workload           PawnCount ReceiverCount BlockerCount Repeats MinimumTicks MedianDeltaPercent P95DeltaPercent Wi
+                                                                                                                      th
+                                                                                                                      in
+                                                                                                                      Bu
+                                                                                                                      dg
+                                                                                                                      et
+----- --------           --------- ------------- ------------ ------- ------------ ------------------ --------------- --
+   10 CrossingRotating           0             0            0       1      2400.00               0.58            0.39 …e
+   10 CrossingStationary         0             0            0       1      2400.00               8.53            0.64 …e
+   10 CrossingTracking           0             0            0       1      2400.00              25.93           20.71 …e
+
+
+Pawn crossing timing and rebuild summary (medians across paired repeat samples):
+
+Lamps Workload           Mode           Repeats MedianTickMs P95TickMs PawnMovesPerRun MovingPawnsPerRun RebuiltLampsPer
+                                                                                                                    Move
+----- --------           ----           ------- ------------ --------- --------------- ----------------- ---------------
+   10 CrossingRotating   LegacyEndpoint       1         0.64      1.13         1245.00             10.00            0.00
+   10 CrossingRotating   PreciseField         1         0.64      1.13         1239.00             10.00            0.38
+   10 CrossingStationary LegacyEndpoint       1         0.30      0.70         1265.00             10.00            0.00
+   10 CrossingStationary PreciseField         1         0.33      0.70         1262.00             10.00            0.62
+   10 CrossingTracking   LegacyEndpoint       1         0.37      0.64         1233.00             10.00            0.00
+   10 CrossingTracking   PreciseField         1         0.47      0.78         1231.00             10.00            1.29
+
+
+Verified PASS: PASS; all six crossing samples and assembly/configuration checks verified.
+Profile: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-647de44a086f45818ca1add36dd20163
+Result: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-647de44a086f45818ca1add36dd20163\lighting-performance.txt
+Runner log: C:\Users\techn\AppData\Local\Temp\SearchlightCrossings-3-4cf718ebd09c44f29891157177764adc.log
+Run 4/5: seed=SearchlightPawnCrossings; lamps=10; warmup=600; sample=2400; workloads=CrossingStationary,CrossingRotating,CrossingTracking; mode order=LegacyEndpoint, PreciseField
+Profile: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-9a2ee9f2e6694b179c9294d1abbc96ae
+Result: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-9a2ee9f2e6694b179c9294d1abbc96ae\lighting-performance.txt
+  蹂듭썝???꾨줈?앺듃瑜??뺤씤?섎뒗 以?..
+  C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Mods\RW_Searchlight\Tests\LightingPerformance\LightingPerformanceHarness.csproj??瑜? 149諛由ъ큹 ?숈븞 蹂듭썝?덉뒿?덈떎.
+  LightingPerformanceHarness -> C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-9a2ee9f2e6694b179c9294d1abbc96ae\HarnessMod\Assemblies\SearchlightLightingPerformanceHarness.dll
+
+鍮뚮뱶?덉뒿?덈떎.
+    寃쎄퀬 0媛?
+    ?ㅻ쪟 0媛?
+
+寃쎄낵 ?쒓컙: 00:00:01.04
+RimWorld: 1.6.4871 rev590; seed=SearchlightPawnCrossings; mods: brrainz.harmony, ludeon.rimworld, DirectedSearchlights.Searchlight, searchlight.lightingperformanceharness; counts=10; workloads=CrossingStationary,CrossingRotating,CrossingTracking; pawnCount=50; opticsProfile=False; warmup=600; sample=2400; repeats=1
+2026-12-03T12:16:39.7586274Z allocation-counter-control; status=failed; metric=managedHeapEstimate; allocatedBytes=0; expectedMinimumBytes=524288
+2026-12-03T12:16:39.7606271Z harness-created; assemblyMvid=4796a250-2fdb-40e8-9bbf-56f0d66cc1dd; warmupTicks=600; sampleTicks=2400; repeats=1; counts=10; workloads=CrossingStationary,CrossingRotating,CrossingTracking; pawnCount=50; opticsProfileRequested=False
+2026-12-03T12:16:48.1898954Z baseline-save; file=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-9a2ee9f2e6694b179c9294d1abbc96ae\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPawnCrossings; startingTile=110898,0
+2026-12-03T12:16:48.2015474Z optics-profiler; requested=false; beamDiagnostics=enabled; flushCounter=available
+2026-12-03T12:16:48.2448765Z case; workload=CrossingStationary; lamps=10; mode=LegacyEndpoint; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=none; blockerPlacements=; receiverModel=none; mapId=0; mapSize=(250, 1, 250); origin=(95, 0, 155); tile=110898,0
+2026-12-03T12:16:48.2458824Z mode-set; mode=LegacyEndpoint
+2026-12-03T12:16:51.7817305Z sample; mode=LegacyEndpoint; workload=CrossingStationary; lamps=10; repeat=1; ticks=2400; medianMs=0.31460; p95Ms=0.74860; meanMs=0.37575; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=6029312; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=0.00000; aggregationMs=0.00000; invalidationQueueMs=0.00000; deferredFlushMs=0.00000; generatedCells=0; aggregatedCells=0; invalidatedCells=0; rotationHeadingStart=90; rotationHeadingEnd=90; rotationTransitions=0; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1376; movingPawns=10; meshPoseRebuilds=0; meshPoseRebuildsPerMove=0.00000; shadowInvalidationRebuilds=0; shadowInvalidationRebuildsPerMove=0.00000; shadowInvalidations=0; shadowAffectedLampsPerMove=0.00000; opticsProfile=disabled
+2026-12-03T12:16:51.8321224Z mode-set; mode=PreciseField
+2026-12-03T12:16:55.1469430Z sample; mode=PreciseField; workload=CrossingStationary; lamps=10; repeat=1; ticks=2400; medianMs=0.34340; p95Ms=0.74890; meanMs=0.39456; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=-21839872; gcCollections=1,1,1; workingSetDelta=unavailable; generationMs=6.43530; aggregationMs=0.86590; invalidationQueueMs=0.47660; deferredFlushMs=1.06000; generatedCells=693; aggregatedCells=955; invalidatedCells=955; rotationHeadingStart=90; rotationHeadingEnd=90; rotationTransitions=0; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1377; movingPawns=10; meshPoseRebuilds=822; meshPoseRebuildsPerMove=0.59695; shadowInvalidationRebuilds=853; shadowInvalidationRebuildsPerMove=0.61946; shadowInvalidations=2754; shadowAffectedLampsPerMove=0.61946; opticsProfile=disabled
+2026-12-03T12:16:55.2164036Z case; workload=CrossingRotating; lamps=10; mode=PreciseField; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=none; blockerPlacements=; receiverModel=none; mapId=0; mapSize=(250, 1, 250); origin=(95, 0, 155); tile=110898,0
+2026-12-03T12:16:55.2448960Z mode-set; mode=LegacyEndpoint
+2026-12-03T12:16:58.5773136Z sample; mode=LegacyEndpoint; workload=CrossingRotating; lamps=10; repeat=1; ticks=2400; medianMs=0.65090; p95Ms=1.12210; meanMs=0.64762; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=9916416; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=0.00000; aggregationMs=0.00000; invalidationQueueMs=0.00000; deferredFlushMs=0.00000; generatedCells=0; aggregatedCells=0; invalidatedCells=0; rotationHeadingStart=29.99971; rotationHeadingEnd=149.5999; rotationTransitions=2400; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1357; movingPawns=10; meshPoseRebuilds=2320; meshPoseRebuildsPerMove=1.70965; shadowInvalidationRebuilds=0; shadowInvalidationRebuildsPerMove=0.00000; shadowInvalidations=0; shadowAffectedLampsPerMove=0.00000; opticsProfile=disabled
+2026-12-03T12:16:58.6208835Z mode-set; mode=PreciseField
+2026-12-03T12:17:02.0007851Z sample; mode=PreciseField; workload=CrossingRotating; lamps=10; repeat=1; ticks=2400; medianMs=0.66430; p95Ms=1.20470; meanMs=0.74235; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=6877184; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=75.57920; aggregationMs=4.28180; invalidationQueueMs=1.71080; deferredFlushMs=0.53360; generatedCells=7045; aggregatedCells=4883; invalidatedCells=4641; rotationHeadingStart=29.99971; rotationHeadingEnd=149.5999; rotationTransitions=2400; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1357; movingPawns=10; meshPoseRebuilds=1010; meshPoseRebuildsPerMove=0.74429; shadowInvalidationRebuilds=480; shadowInvalidationRebuildsPerMove=0.35372; shadowInvalidations=2712; shadowAffectedLampsPerMove=0.35372; opticsProfile=disabled
+2026-12-03T12:17:02.0693715Z case; workload=CrossingTracking; lamps=10; mode=PreciseField; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=none; blockerPlacements=; receiverModel=none; mapId=0; mapSize=(250, 1, 250); origin=(95, 0, 155); tile=110898,0
+2026-12-03T12:17:02.0738732Z mode-set; mode=LegacyEndpoint
+2026-12-03T12:17:05.4007682Z sample; mode=LegacyEndpoint; workload=CrossingTracking; lamps=10; repeat=1; ticks=2400; medianMs=0.37650; p95Ms=0.66500; meanMs=0.41026; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=13955072; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=0.00000; aggregationMs=0.00000; invalidationQueueMs=0.00000; deferredFlushMs=0.00000; generatedCells=0; aggregatedCells=0; invalidatedCells=0; rotationHeadingStart=91.94493; rotationHeadingEnd=98.25105; rotationTransitions=0; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1338; movingPawns=10; meshPoseRebuilds=4100; meshPoseRebuildsPerMove=3.06428; shadowInvalidationRebuilds=0; shadowInvalidationRebuildsPerMove=0.00000; shadowInvalidations=0; shadowAffectedLampsPerMove=0.00000; opticsProfile=disabled
+2026-12-03T12:17:05.4407414Z mode-set; mode=PreciseField
+2026-12-03T12:17:08.7743470Z sample; mode=PreciseField; workload=CrossingTracking; lamps=10; repeat=1; ticks=2400; medianMs=0.46510; p95Ms=0.77870; meanMs=0.51380; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=11395072; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=90.76740; aggregationMs=5.85170; invalidationQueueMs=2.69170; deferredFlushMs=2.19320; generatedCells=28875; aggregatedCells=8868; invalidatedCells=7676; rotationHeadingStart=86.69497; rotationHeadingEnd=92.83236; rotationTransitions=0; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1340; movingPawns=10; meshPoseRebuilds=2670; meshPoseRebuildsPerMove=1.99254; shadowInvalidationRebuilds=1919; shadowInvalidationRebuildsPerMove=1.43209; shadowInvalidations=2683; shadowAffectedLampsPerMove=1.43209; opticsProfile=disabled
+2026-12-03T12:17:09.0937502Z map-unload; cycle=1; tile=11821,0
+2026-12-03T12:17:09.3974371Z map-unload; cycle=2; tile=11821,0
+2026-12-03T12:17:09.6859490Z map-unload; cycle=3; tile=11821,0
+2026-12-03T12:17:09.8055083Z map-unload-memory; cycles=3; managedRetainedDelta=3047424; workingSet=unavailable
+2026-12-03T12:17:09.8055083Z PASS; elapsedTicks=18191; mapId=0
+
+Lamps Workload           PawnCount ReceiverCount BlockerCount Repeats MinimumTicks MedianDeltaPercent P95DeltaPercent Wi
+                                                                                                                      th
+                                                                                                                      in
+                                                                                                                      Bu
+                                                                                                                      dg
+                                                                                                                      et
+----- --------           --------- ------------- ------------ ------- ------------ ------------------ --------------- --
+   10 CrossingRotating           0             0            0       1      2400.00               2.06            7.36 …e
+   10 CrossingStationary         0             0            0       1      2400.00               9.15            0.04 …e
+   10 CrossingTracking           0             0            0       1      2400.00              23.53           17.10 …e
+
+
+Pawn crossing timing and rebuild summary (medians across paired repeat samples):
+
+Lamps Workload           Mode           Repeats MedianTickMs P95TickMs PawnMovesPerRun MovingPawnsPerRun RebuiltLampsPer
+                                                                                                                    Move
+----- --------           ----           ------- ------------ --------- --------------- ----------------- ---------------
+   10 CrossingRotating   LegacyEndpoint       1         0.65      1.12         1357.00             10.00            0.00
+   10 CrossingRotating   PreciseField         1         0.66      1.20         1357.00             10.00            0.35
+   10 CrossingStationary LegacyEndpoint       1         0.31      0.75         1376.00             10.00            0.00
+   10 CrossingStationary PreciseField         1         0.34      0.75         1377.00             10.00            0.62
+   10 CrossingTracking   LegacyEndpoint       1         0.38      0.67         1338.00             10.00            0.00
+   10 CrossingTracking   PreciseField         1         0.47      0.78         1340.00             10.00            1.43
+
+
+Verified PASS: PASS; all six crossing samples and assembly/configuration checks verified.
+Profile: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-9a2ee9f2e6694b179c9294d1abbc96ae
+Result: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-9a2ee9f2e6694b179c9294d1abbc96ae\lighting-performance.txt
+Runner log: C:\Users\techn\AppData\Local\Temp\SearchlightCrossings-4-82cfb5a4c78c4acfb4f0457f11f2a9ba.log
+Run 5/5: seed=SearchlightPawnCrossings; lamps=10; warmup=600; sample=2400; workloads=CrossingStationary,CrossingRotating,CrossingTracking; mode order=LegacyEndpoint, PreciseField
+Profile: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-5ed5ee3e2e194d97a50ef901c30eda8b
+Result: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-5ed5ee3e2e194d97a50ef901c30eda8b\lighting-performance.txt
+  蹂듭썝???꾨줈?앺듃瑜??뺤씤?섎뒗 以?..
+  C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Mods\RW_Searchlight\Tests\LightingPerformance\LightingPerformanceHarness.csproj??瑜? 147諛由ъ큹 ?숈븞 蹂듭썝?덉뒿?덈떎.
+  LightingPerformanceHarness -> C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-5ed5ee3e2e194d97a50ef901c30eda8b\HarnessMod\Assemblies\SearchlightLightingPerformanceHarness.dll
+
+鍮뚮뱶?덉뒿?덈떎.
+    寃쎄퀬 0媛?
+    ?ㅻ쪟 0媛?
+
+寃쎄낵 ?쒓컙: 00:00:01.10
+RimWorld: 1.6.4871 rev590; seed=SearchlightPawnCrossings; mods: brrainz.harmony, ludeon.rimworld, DirectedSearchlights.Searchlight, searchlight.lightingperformanceharness; counts=10; workloads=CrossingStationary,CrossingRotating,CrossingTracking; pawnCount=50; opticsProfile=False; warmup=600; sample=2400; repeats=1
+2026-12-03T12:17:15.6474926Z allocation-counter-control; status=failed; metric=managedHeapEstimate; allocatedBytes=0; expectedMinimumBytes=524288
+2026-12-03T12:17:15.6499962Z harness-created; assemblyMvid=4796a250-2fdb-40e8-9bbf-56f0d66cc1dd; warmupTicks=600; sampleTicks=2400; repeats=1; counts=10; workloads=CrossingStationary,CrossingRotating,CrossingTracking; pawnCount=50; opticsProfileRequested=False
+2026-12-03T12:17:24.3265500Z baseline-save; file=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-5ed5ee3e2e194d97a50ef901c30eda8b\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPawnCrossings; startingTile=110898,0
+2026-12-03T12:17:24.3377569Z optics-profiler; requested=false; beamDiagnostics=enabled; flushCounter=available
+2026-12-03T12:17:24.3806572Z case; workload=CrossingStationary; lamps=10; mode=LegacyEndpoint; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=none; blockerPlacements=; receiverModel=none; mapId=0; mapSize=(250, 1, 250); origin=(95, 0, 155); tile=110898,0
+2026-12-03T12:17:24.3826503Z mode-set; mode=LegacyEndpoint
+2026-12-03T12:17:27.9170689Z sample; mode=LegacyEndpoint; workload=CrossingStationary; lamps=10; repeat=1; ticks=2400; medianMs=0.28190; p95Ms=0.64500; meanMs=0.34601; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=4001792; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=0.00000; aggregationMs=0.00000; invalidationQueueMs=0.00000; deferredFlushMs=0.00000; generatedCells=0; aggregatedCells=0; invalidatedCells=0; rotationHeadingStart=90; rotationHeadingEnd=90; rotationTransitions=0; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1341; movingPawns=10; meshPoseRebuilds=0; meshPoseRebuildsPerMove=0.00000; shadowInvalidationRebuilds=0; shadowInvalidationRebuildsPerMove=0.00000; shadowInvalidations=0; shadowAffectedLampsPerMove=0.00000; opticsProfile=disabled
+2026-12-03T12:17:27.9673113Z mode-set; mode=PreciseField
+2026-12-03T12:17:31.2811797Z sample; mode=PreciseField; workload=CrossingStationary; lamps=10; repeat=1; ticks=2400; medianMs=0.33520; p95Ms=0.75870; meanMs=0.40130; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=7987200; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=6.65260; aggregationMs=0.77670; invalidationQueueMs=0.37770; deferredFlushMs=0.81810; generatedCells=501; aggregatedCells=769; invalidatedCells=769; rotationHeadingStart=90; rotationHeadingEnd=90; rotationTransitions=0; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1336; movingPawns=10; meshPoseRebuilds=813; meshPoseRebuildsPerMove=0.60853; shadowInvalidationRebuilds=832; shadowInvalidationRebuildsPerMove=0.62275; shadowInvalidations=2672; shadowAffectedLampsPerMove=0.62275; opticsProfile=disabled
+2026-12-03T12:17:31.3555930Z case; workload=CrossingRotating; lamps=10; mode=PreciseField; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=none; blockerPlacements=; receiverModel=none; mapId=0; mapSize=(250, 1, 250); origin=(95, 0, 155); tile=110898,0
+2026-12-03T12:17:31.3860763Z mode-set; mode=LegacyEndpoint
+2026-12-03T12:17:34.7220236Z sample; mode=LegacyEndpoint; workload=CrossingRotating; lamps=10; repeat=1; ticks=2400; medianMs=0.65450; p95Ms=1.13060; meanMs=0.65836; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=-22155264; gcCollections=1,1,1; workingSetDelta=unavailable; generationMs=0.00000; aggregationMs=0.00000; invalidationQueueMs=0.00000; deferredFlushMs=0.00000; generatedCells=0; aggregatedCells=0; invalidatedCells=0; rotationHeadingStart=29.99971; rotationHeadingEnd=149.5999; rotationTransitions=2400; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1310; movingPawns=10; meshPoseRebuilds=2140; meshPoseRebuildsPerMove=1.63359; shadowInvalidationRebuilds=0; shadowInvalidationRebuildsPerMove=0.00000; shadowInvalidations=0; shadowAffectedLampsPerMove=0.00000; opticsProfile=disabled
+2026-12-03T12:17:34.7651929Z mode-set; mode=PreciseField
+2026-12-03T12:17:38.1706023Z sample; mode=PreciseField; workload=CrossingRotating; lamps=10; repeat=1; ticks=2400; medianMs=0.63890; p95Ms=1.17140; meanMs=0.72424; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=5001216; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=83.28880; aggregationMs=3.77810; invalidationQueueMs=1.44470; deferredFlushMs=0.44590; generatedCells=5205; aggregatedCells=3129; invalidatedCells=2918; rotationHeadingStart=29.99971; rotationHeadingEnd=149.5999; rotationTransitions=2400; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1305; movingPawns=10; meshPoseRebuilds=1060; meshPoseRebuildsPerMove=0.81226; shadowInvalidationRebuilds=464; shadowInvalidationRebuildsPerMove=0.35556; shadowInvalidations=2612; shadowAffectedLampsPerMove=0.35556; opticsProfile=disabled
+2026-12-03T12:17:38.2477341Z case; workload=CrossingTracking; lamps=10; mode=PreciseField; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=none; blockerPlacements=; receiverModel=none; mapId=0; mapSize=(250, 1, 250); origin=(95, 0, 155); tile=110898,0
+2026-12-03T12:17:38.2541254Z mode-set; mode=LegacyEndpoint
+2026-12-03T12:17:41.5895903Z sample; mode=LegacyEndpoint; workload=CrossingTracking; lamps=10; repeat=1; ticks=2400; medianMs=0.37360; p95Ms=0.63920; meanMs=0.40327; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=16474112; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=0.00000; aggregationMs=0.00000; invalidationQueueMs=0.00000; deferredFlushMs=0.00000; generatedCells=0; aggregatedCells=0; invalidatedCells=0; rotationHeadingStart=91.47239; rotationHeadingEnd=98.40288; rotationTransitions=0; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1293; movingPawns=10; meshPoseRebuilds=4310; meshPoseRebuildsPerMove=3.33333; shadowInvalidationRebuilds=0; shadowInvalidationRebuildsPerMove=0.00000; shadowInvalidations=0; shadowAffectedLampsPerMove=0.00000; opticsProfile=disabled
+2026-12-03T12:17:41.6334135Z mode-set; mode=PreciseField
+2026-12-03T12:17:44.9619131Z sample; mode=PreciseField; workload=CrossingTracking; lamps=10; repeat=1; ticks=2400; medianMs=0.49940; p95Ms=0.91890; meanMs=0.56597; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=managedHeapEstimate; allocationCounterControl=failed; allocationCounterProbeBytes=0; allocationDeltaBytes=5636096; gcCollections=0,0,0; workingSetDelta=unavailable; generationMs=116.24260; aggregationMs=5.32020; invalidationQueueMs=2.46910; deferredFlushMs=1.62830; generatedCells=23513; aggregatedCells=5818; invalidatedCells=5384; rotationHeadingStart=86.84957; rotationHeadingEnd=92.4136; rotationTransitions=0; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1290; movingPawns=10; meshPoseRebuilds=2040; meshPoseRebuildsPerMove=1.58140; shadowInvalidationRebuilds=1761; shadowInvalidationRebuildsPerMove=1.36512; shadowInvalidations=2587; shadowAffectedLampsPerMove=1.36512; opticsProfile=disabled
+2026-12-03T12:17:45.2828239Z map-unload; cycle=1; tile=11821,0
+2026-12-03T12:17:45.5860152Z map-unload; cycle=2; tile=11821,0
+2026-12-03T12:17:45.8718800Z map-unload; cycle=3; tile=11821,0
+2026-12-03T12:17:45.9872535Z map-unload-memory; cycles=3; managedRetainedDelta=2932736; workingSet=unavailable
+2026-12-03T12:17:45.9872535Z PASS; elapsedTicks=18191; mapId=0
+
+Lamps Workload           PawnCount ReceiverCount BlockerCount Repeats MinimumTicks MedianDeltaPercent P95DeltaPercent Wi
+                                                                                                                      th
+                                                                                                                      in
+                                                                                                                      Bu
+                                                                                                                      dg
+                                                                                                                      et
+----- --------           --------- ------------- ------------ ------- ------------ ------------------ --------------- --
+   10 CrossingRotating           0             0            0       1      2400.00              -2.38            3.61 …e
+   10 CrossingStationary         0             0            0       1      2400.00              18.91           17.63 …e
+   10 CrossingTracking           0             0            0       1      2400.00              33.67           43.76 …e
+
+
+Pawn crossing timing and rebuild summary (medians across paired repeat samples):
+
+Lamps Workload           Mode           Repeats MedianTickMs P95TickMs PawnMovesPerRun MovingPawnsPerRun RebuiltLampsPer
+                                                                                                                    Move
+----- --------           ----           ------- ------------ --------- --------------- ----------------- ---------------
+   10 CrossingRotating   LegacyEndpoint       1         0.65      1.13         1310.00             10.00            0.00
+   10 CrossingRotating   PreciseField         1         0.64      1.17         1305.00             10.00            0.36
+   10 CrossingStationary LegacyEndpoint       1         0.28      0.65         1341.00             10.00            0.00
+   10 CrossingStationary PreciseField         1         0.34      0.76         1336.00             10.00            0.62
+   10 CrossingTracking   LegacyEndpoint       1         0.37      0.64         1293.00             10.00            0.00
+   10 CrossingTracking   PreciseField         1         0.50      0.92         1290.00             10.00            1.37
+
+
+Verified PASS: PASS; all six crossing samples and assembly/configuration checks verified.
+Profile: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-5ed5ee3e2e194d97a50ef901c30eda8b
+Result: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-5ed5ee3e2e194d97a50ef901c30eda8b\lighting-performance.txt
+Runner log: C:\Users\techn\AppData\Local\Temp\SearchlightCrossings-5-8febe121842142f79a7f2a3a5de23f73.log
+
+Run          : 1
+Passed       : True
+Seed         : SearchlightPawnCrossings
+Lamps        : 10
+WarmupTicks  : 600
+SampleTicks  : 2400
+ModeOrder    : LegacyEndpoint, PreciseField
+Profile      : C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-92de8c48d62c4935814fb9f08fbdf32e
+Result       : C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-92de8c48d62c4935814fb9f08fbdf32e\lighti
+               ng-performance.txt
+RunnerLog    : C:\Users\techn\AppData\Local\Temp\SearchlightCrossings-1-5dc8dd940af7499d84f1b8202b46aa35.log
+AssemblyMvid : 4796a250-2fdb-40e8-9bbf-56f0d66cc1dd
+Status       : PASS; all six crossing samples and assembly/configuration checks verified.
+
+Run          : 2
+Passed       : True
+Seed         : SearchlightPawnCrossings
+Lamps        : 10
+WarmupTicks  : 600
+SampleTicks  : 2400
+ModeOrder    : LegacyEndpoint, PreciseField
+Profile      : C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-d1cf003c7aab4f8da918de8f7c800e74
+Result       : C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-d1cf003c7aab4f8da918de8f7c800e74\lighti
+               ng-performance.txt
+RunnerLog    : C:\Users\techn\AppData\Local\Temp\SearchlightCrossings-2-efd3bfd927784ffb9b77f4185f3e9d42.log
+AssemblyMvid : 4796a250-2fdb-40e8-9bbf-56f0d66cc1dd
+Status       : PASS; all six crossing samples and assembly/configuration checks verified.
+
+Run          : 3
+Passed       : True
+Seed         : SearchlightPawnCrossings
+Lamps        : 10
+WarmupTicks  : 600
+SampleTicks  : 2400
+ModeOrder    : LegacyEndpoint, PreciseField
+Profile      : C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-647de44a086f45818ca1add36dd20163
+Result       : C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-647de44a086f45818ca1add36dd20163\lighti
+               ng-performance.txt
+RunnerLog    : C:\Users\techn\AppData\Local\Temp\SearchlightCrossings-3-4cf718ebd09c44f29891157177764adc.log
+AssemblyMvid : 4796a250-2fdb-40e8-9bbf-56f0d66cc1dd
+Status       : PASS; all six crossing samples and assembly/configuration checks verified.
+
+Run          : 4
+Passed       : True
+Seed         : SearchlightPawnCrossings
+Lamps        : 10
+WarmupTicks  : 600
+SampleTicks  : 2400
+ModeOrder    : LegacyEndpoint, PreciseField
+Profile      : C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-9a2ee9f2e6694b179c9294d1abbc96ae
+Result       : C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-9a2ee9f2e6694b179c9294d1abbc96ae\lighti
+               ng-performance.txt
+RunnerLog    : C:\Users\techn\AppData\Local\Temp\SearchlightCrossings-4-82cfb5a4c78c4acfb4f0457f11f2a9ba.log
+AssemblyMvid : 4796a250-2fdb-40e8-9bbf-56f0d66cc1dd
+Status       : PASS; all six crossing samples and assembly/configuration checks verified.
+
+Run          : 5
+Passed       : True
+Seed         : SearchlightPawnCrossings
+Lamps        : 10
+WarmupTicks  : 600
+SampleTicks  : 2400
+ModeOrder    : LegacyEndpoint, PreciseField
+Profile      : C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-5ed5ee3e2e194d97a50ef901c30eda8b
+Result       : C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-5ed5ee3e2e194d97a50ef901c30eda8b\lighti
+               ng-performance.txt
+RunnerLog    : C:\Users\techn\AppData\Local\Temp\SearchlightCrossings-5-8febe121842142f79a7f2a3a5de23f73.log
+AssemblyMvid : 4796a250-2fdb-40e8-9bbf-56f0d66cc1dd
+Status       : PASS; all six crossing samples and assembly/configuration checks verified.
+
