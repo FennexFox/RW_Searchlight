@@ -60,6 +60,12 @@ namespace DirectedSearchlights
         internal static float Trace(int originX, int originZ, float dx, float dz, float limit,
             Func<int, int, bool> transparent, out int lastX, out int lastZ, float offsetX = 0f, float offsetZ = 0f)
         {
+            bool profile = OpticsProfiler.Enabled;
+            if (profile) OpticsProfiler.Add(OpticsProfileCounter.RayTraceCalls);
+            long cellTests = 0;
+            using OpticsProfiler.Scope traceScope = OpticsProfiler.Measure(OpticsProfileStage.BeamTrace);
+            try
+            {
             int x = originX, z = originZ;
             lastX = x;
             lastZ = z;
@@ -75,25 +81,36 @@ namespace DirectedSearchlights
                 if (t > limit) return limit;
                 if (Math.Abs(nextX - nextZ) < 0.00001f)
                 {
-                    if (!transparent(x + stepX, z) || !transparent(x, z + stepZ)
-                        || !transparent(x + stepX, z + stepZ)) return t;
+                    if (profile) cellTests++;
+                    if (!transparent(x + stepX, z)) return t;
+                    if (profile) cellTests++;
+                    if (!transparent(x, z + stepZ)) return t;
+                    if (profile) cellTests++;
+                    if (!transparent(x + stepX, z + stepZ)) return t;
                     x += stepX; z += stepZ;
                     nextX += deltaX; nextZ += deltaZ;
                 }
                 else if (nextX < nextZ)
                 {
                     x += stepX;
+                    if (profile) cellTests++;
                     if (!transparent(x, z)) return t;
                     nextX += deltaX;
                 }
                 else
                 {
                     z += stepZ;
+                    if (profile) cellTests++;
                     if (!transparent(x, z)) return t;
                     nextZ += deltaZ;
                 }
                 lastX = x;
                 lastZ = z;
+            }
+            }
+            finally
+            {
+                if (profile) OpticsProfiler.Add(OpticsProfileCounter.RayCellTests, cellTests);
             }
         }
     }

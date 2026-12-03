@@ -89,6 +89,7 @@ namespace DirectedSearchlights
         internal void Update(Map newMap, IntVec3 newOrigin, float newHeading, float newRange, float newDiameter,
             bool preciseShadows, Pawn pawnToTrack, Vector2 trackingOffset)
         {
+            using OpticsProfiler.Scope updateScope = OpticsProfiler.Measure(OpticsProfileStage.Update);
             newHeading = Normalize(newHeading);
             newRange = Mathf.Max(0f, newRange);
             newDiameter = Mathf.Clamp(newDiameter, 2f, 6f);
@@ -157,6 +158,7 @@ namespace DirectedSearchlights
 
         public void Draw()
         {
+            using OpticsProfiler.Scope drawScope = OpticsProfiler.Measure(OpticsProfileStage.Draw);
             if (!hasReachedBounds) return;
             if (visualGeometryDirty) BuildVisualGeometry();
             if (triangles.Count == 0) return;
@@ -169,6 +171,7 @@ namespace DirectedSearchlights
             // mesh and texture allocation/upload belong to the main-thread draw callback.
             if (meshDirty)
             {
+                using OpticsProfiler.Scope uploadScope = OpticsProfiler.Measure(OpticsProfileStage.MeshUpload);
                 if (mesh == null) { mesh = new Mesh(); mesh.MarkDynamic(); }
                 else mesh.Clear();
                 if (vertices.Count > ushort.MaxValue && mesh.indexFormat != IndexFormat.UInt32)
@@ -181,48 +184,64 @@ namespace DirectedSearchlights
                         BeamShadowGradient.Create((float)gradientDiameterStep / GradientStepsPerCell))
                     : GradientTexture(gradientDiameterStep);
                 meshDirty = false;
+                OpticsProfiler.Add(OpticsProfileCounter.MeshUploads);
             }
             Graphics.DrawMesh(mesh, Matrix4x4.identity, material, 0);
+            OpticsProfiler.Add(OpticsProfileCounter.DrawCalls);
         }
 
         internal void SampleLight(Dictionary<int, byte> destination)
         {
+            OpticsProfiler.Add(OpticsProfileCounter.SampleLightCalls);
+            using OpticsProfiler.Scope sampleScope = OpticsProfiler.Measure(OpticsProfileStage.SampleLight);
             if (destination == null) throw new ArgumentNullException(nameof(destination));
             destination.Clear();
             sampledPawnCells.Clear();
             if (!hasReachedBounds || map == null || !pose.IsValid) return;
 
-            if (trackedPawn != null && trackedPawnCell.InBounds(map) &&
-                TrySampleIntensity(trackedPawnOffset.x, trackedPawnOffset.y, out byte trackedIntensity,
-                    trackedPawn.thingIDNumber))
+            bool profile = OpticsProfiler.Enabled;
+            long receiverSampleTests = 0, pawnCandidates = 0;
+            if (trackedPawn != null && trackedPawnCell.InBounds(map))
             {
-                // Ground glow is indexed by the occupied cell even while the
-                // pawn's subcell position has crossed its center or boundary.
-                PublishSample(destination, map.cellIndices.CellToIndex(trackedPawnCell), trackedIntensity);
-                if (combatExtendedActive) SampleNeighbors(trackedPawnCell, destination);
+                if (profile) receiverSampleTests++;
+                if (TrySampleIntensity(trackedPawnOffset.x, trackedPawnOffset.y, out byte trackedIntensity,
+                    trackedPawn.thingIDNumber))
+                {
+                    // Ground glow is indexed by the occupied cell even while the
+                    // pawn's subcell position has crossed its center or boundary.
+                    PublishSample(destination, map.cellIndices.CellToIndex(trackedPawnCell), trackedIntensity);
+                    if (combatExtendedActive) SampleNeighbors(trackedPawnCell, destination, ref receiverSampleTests);
+                }
             }
 
             IReadOnlyList<Pawn> pawns = map.mapPawns.AllPawnsSpawned;
             for (int i = 0; i < pawns.Count; i++)
             {
+                if (profile) pawnCandidates++;
                 Pawn pawn = pawns[i];
                 if (!pawn.Spawned || ReferenceEquals(pawn, trackedPawn)) continue;
-                if (SampleCellCenter(pawn.Position, destination) && combatExtendedActive)
-                    SampleNeighbors(pawn.Position, destination);
+                if (SampleCellCenter(pawn.Position, destination, ref receiverSampleTests) && combatExtendedActive)
+                    SampleNeighbors(pawn.Position, destination, ref receiverSampleTests);
+            }
+            if (profile)
+            {
+                OpticsProfiler.Add(OpticsProfileCounter.PawnCandidates, pawnCandidates);
+                OpticsProfiler.Add(OpticsProfileCounter.ReceiverSampleTests, receiverSampleTests);
             }
         }
 
-        private void SampleNeighbors(IntVec3 center, Dictionary<int, byte> destination)
+        private void SampleNeighbors(IntVec3 center, Dictionary<int, byte> destination, ref long receiverSampleTests)
         {
             // CE reads surrounding cell centers with independent coverage rays.
             for (int dx = -1; dx <= 1; dx++)
             for (int dz = -1; dz <= 1; dz++)
                 if (dx != 0 || dz != 0)
-                    SampleCellCenter(new IntVec3(center.x + dx, 0, center.z + dz), destination);
+                    SampleCellCenter(new IntVec3(center.x + dx, 0, center.z + dz), destination, ref receiverSampleTests);
         }
 
-        private bool SampleCellCenter(IntVec3 cell, Dictionary<int, byte> destination)
+        private bool SampleCellCenter(IntVec3 cell, Dictionary<int, byte> destination, ref long receiverSampleTests)
         {
+            if (OpticsProfiler.Enabled) receiverSampleTests++;
             if (!reachedBounds.Contains(cell) || !cell.InBounds(map)) return false;
             int index = map.cellIndices.CellToIndex(cell);
             if (sampledPawnCells.TryGetValue(index, out bool reached)) return reached;
@@ -358,6 +377,8 @@ namespace DirectedSearchlights
 
         private void Rebuild(bool forceSampleRefresh)
         {
+            OpticsProfiler.Add(OpticsProfileCounter.RebuildCalls);
+            using OpticsProfiler.Scope rebuildScope = OpticsProfiler.Measure(OpticsProfileStage.Rebuild);
             unchecked { Revision++; }
             hasReachedBounds = false;
             CenterCell = IntVec3.Invalid;
@@ -405,6 +426,15 @@ namespace DirectedSearchlights
             // Edifice membership includes natural rock. Snapshot transparency
             // for deferred visual traces while the simulation keeps its live map callback.
             int edificeRevision = map.GetComponent<SearchlightMap>().EdificeRevision;
+            // In unobstructed space every strip reaches its analytical rounded tip.
+            // Keep the supercover trace for beams touching blockers or the map edge.
+            // A sub-cell focus narrower than the lens can send converging strips
+            // across the axis beyond the focus, outside the ordinary sector.
+            bool needsClipping = spread < 0f || minX < 0 || minZ < 0 || maxX >= map.Size.x || maxZ >= map.Size.z;
+            bool profileObstacles = OpticsProfiler.Enabled;
+            long obstacleCellsScanned = 0, obstacleCandidatesChecked = 0;
+            using (OpticsProfiler.Measure(OpticsProfileStage.ObstacleScan))
+            {
             if (!hasObstacleCache || cachedEdificeRevision != edificeRevision
                 || minX < obstacleBounds.minX || maxX > obstacleBounds.maxX
                 || minZ < obstacleBounds.minZ || maxZ > obstacleBounds.maxZ)
@@ -414,6 +444,7 @@ namespace DirectedSearchlights
                 for (int x = Mathf.Max(0, obstacleBounds.minX); x <= Mathf.Min(map.Size.x - 1, obstacleBounds.maxX); x++)
                 for (int z = Mathf.Max(0, obstacleBounds.minZ); z <= Mathf.Min(map.Size.z - 1, obstacleBounds.maxZ); z++)
                 {
+                    if (profileObstacles) obstacleCellsScanned++;
                     IntVec3 cell = new IntVec3(x, 0, z);
                     if (cell != origin && cell.GetEdifice(map) != null) obstacles.Add(cell);
                 }
@@ -422,13 +453,9 @@ namespace DirectedSearchlights
                 ObstacleScanCount++;
             }
 
-            // In unobstructed space every strip reaches its analytical rounded tip.
-            // Keep the supercover trace for beams touching blockers or the map edge.
-            // A sub-cell focus narrower than the lens can send converging strips
-            // across the axis beyond the focus, outside the ordinary sector.
-            bool needsClipping = spread < 0f || minX < 0 || minZ < 0 || maxX >= map.Size.x || maxZ >= map.Size.z;
             foreach (IntVec3 cell in obstacles)
             {
+                if (profileObstacles) obstacleCandidatesChecked++;
                 int x = cell.x, z = cell.z;
                 if (x < minX || x > maxX || z < minZ || z > maxZ) continue;
                 bool transparent = cell.CanBeSeenOverFast(map);
@@ -438,6 +465,12 @@ namespace DirectedSearchlights
                 needsClipping = true;
                 relevantBlockers.Add(cell);
             }
+            }
+            if (profileObstacles)
+            {
+                OpticsProfiler.Add(OpticsProfileCounter.ObstacleCellsScanned, obstacleCellsScanned);
+                OpticsProfiler.Add(OpticsProfileCounter.ObstacleCandidatesChecked, obstacleCandidatesChecked);
+            }
             hasPotentialBlockingLane = relevantBlockers.Count > 0 && needsClipping;
             needsVisualClipping = needsClipping;
             UpdateSampleRevision(forceSampleRefresh);
@@ -445,6 +478,7 @@ namespace DirectedSearchlights
 
         private void BuildVisualGeometry()
         {
+            using OpticsProfiler.Scope visualBuildScope = OpticsProfiler.Measure(OpticsProfileStage.VisualBuild);
             visualGeometryDirty = false;
             if (!hasReachedBounds || map == null || !pose.IsValid)
             {
@@ -458,36 +492,45 @@ namespace DirectedSearchlights
             float forwardZ = pose.ForwardZ;
             float spread = pose.Spread;
             float bodyLength = pose.BodyLength;
-            lanes.Clear();
-            int stepsPerSide = Mathf.Max(12, Mathf.CeilToInt(halfAngle / AngularStep));
-            for (int i = -stepsPerSide; i <= stepsPerSide; i++)
-                lanes.Add((float)i / stepsPerSide);
-
-            // Corner event rays preserve sharp occlusion transitions; create them
-            // only when the conservative view bounds require the visual mesh.
-            foreach (IntVec3 cell in relevantBlockers)
+            using (OpticsProfiler.Measure(OpticsProfileStage.LaneConstruction))
             {
-                int x = cell.x, z = cell.z;
-                for (int ix = -1; ix <= 1; ix += 2)
-                for (int iz = -1; iz <= 1; iz += 2)
+                lanes.Clear();
+                int stepsPerSide = Mathf.Max(12, Mathf.CeilToInt(halfAngle / AngularStep));
+                for (int i = -stepsPerSide; i <= stepsPerSide; i++)
+                    lanes.Add((float)i / stepsPerSide);
+
+                // Corner event rays preserve sharp occlusion transitions; create them
+                // only when the conservative view bounds require the visual mesh.
+                foreach (IntVec3 cell in relevantBlockers)
                 {
-                    float cornerX = x + ix * 0.5f - origin.x;
-                    float cornerZ = z + iz * 0.5f - origin.z;
-                    float depth = cornerX * forwardX + cornerZ * forwardZ - BeamPose.LensForward;
-                    if (depth <= 0f) continue;
-                    float halfWidth = BeamPose.LensHalfWidth + depth * spread;
-                    if (halfWidth <= 0f) continue;
-                    float lane = (cornerX * pose.RightX + cornerZ * pose.RightZ) / halfWidth;
-                    if (Mathf.Abs(lane) > 1f) continue;
-                    float nudge = CornerOffset / halfAngle;
-                    lanes.Add(Mathf.Max(-1f, lane - nudge));
-                    lanes.Add(lane);
-                    lanes.Add(Mathf.Min(1f, lane + nudge));
+                    int x = cell.x, z = cell.z;
+                    for (int ix = -1; ix <= 1; ix += 2)
+                    for (int iz = -1; iz <= 1; iz += 2)
+                    {
+                        float cornerX = x + ix * 0.5f - origin.x;
+                        float cornerZ = z + iz * 0.5f - origin.z;
+                        float depth = cornerX * forwardX + cornerZ * forwardZ - BeamPose.LensForward;
+                        if (depth <= 0f) continue;
+                        float halfWidth = BeamPose.LensHalfWidth + depth * spread;
+                        if (halfWidth <= 0f) continue;
+                        float lane = (cornerX * pose.RightX + cornerZ * pose.RightZ) / halfWidth;
+                        if (Mathf.Abs(lane) > 1f) continue;
+                        float nudge = CornerOffset / halfAngle;
+                        lanes.Add(Mathf.Max(-1f, lane - nudge));
+                        lanes.Add(lane);
+                        lanes.Add(Mathf.Min(1f, lane + nudge));
+                    }
                 }
+                if (shadows.HasCover) BeamShadowGeometry.AddCornerLanes(pose, shadows.Cells, lanes);
             }
-            if (shadows.HasCover) BeamShadowGeometry.AddCornerLanes(pose, shadows.Cells, lanes);
-            if (needsVisualClipping || shadows.HasCover) lanes.Sort();
+            OpticsProfiler.Add(OpticsProfileCounter.LanesBuilt, lanes.Count);
+            if (needsVisualClipping || shadows.HasCover)
+            {
+                using (OpticsProfiler.Measure(OpticsProfileStage.LaneSort)) lanes.Sort();
+                OpticsProfiler.Add(OpticsProfileCounter.LaneSorts);
+            }
             MeshPoseCount++;
+            OpticsProfiler.Add(OpticsProfileCounter.MeshBuilds);
             vertices.Clear();
             uvs.Clear();
             triangles.Clear();
@@ -497,22 +540,26 @@ namespace DirectedSearchlights
             {
                 BuildShadowedMesh(lens, needsVisualClipping);
                 meshDirty = true;
+                RecordMeshOutput();
                 return;
             }
 
             float previous = float.NegativeInfinity;
-            foreach (float lane in lanes)
+            using (OpticsProfiler.Measure(OpticsProfileStage.LaneConstruction))
             {
-                if (lane - previous < 0.00001f) continue;
-                previous = lane;
-                RenderLane strip = GetRenderLane(lens, lane, needsVisualClipping);
-                float bodyDepth = Mathf.Min(bodyLength, strip.Depth);
-                vertices.Add(strip.Start);
-                vertices.Add(strip.Start + strip.Ray * bodyDepth);
-                vertices.Add(strip.Start + strip.Ray * strip.Depth);
-                uvs.Add(new Vector2(strip.U, 0f));
-                uvs.Add(new Vector2(strip.U, BeamGrid.GradientV(bodyLength, strip.Limit, bodyDepth)));
-                uvs.Add(new Vector2(strip.U, BeamGrid.GradientV(bodyLength, strip.Limit, strip.Depth)));
+                foreach (float lane in lanes)
+                {
+                    if (lane - previous < 0.00001f) continue;
+                    previous = lane;
+                    RenderLane strip = GetRenderLane(lens, lane, needsVisualClipping);
+                    float bodyDepth = Mathf.Min(bodyLength, strip.Depth);
+                    vertices.Add(strip.Start);
+                    vertices.Add(strip.Start + strip.Ray * bodyDepth);
+                    vertices.Add(strip.Start + strip.Ray * strip.Depth);
+                    uvs.Add(new Vector2(strip.U, 0f));
+                    uvs.Add(new Vector2(strip.U, BeamGrid.GradientV(bodyLength, strip.Limit, bodyDepth)));
+                    uvs.Add(new Vector2(strip.U, BeamGrid.GradientV(bodyLength, strip.Limit, strip.Depth)));
+                }
             }
             for (int a = 0; a + 5 < vertices.Count; a += 3)
             {
@@ -537,6 +584,13 @@ namespace DirectedSearchlights
                 }
             }
             meshDirty = true;
+            RecordMeshOutput();
+        }
+
+        private void RecordMeshOutput()
+        {
+            OpticsProfiler.Add(OpticsProfileCounter.MeshVertices, vertices.Count);
+            OpticsProfiler.Add(OpticsProfileCounter.MeshTriangles, triangles.Count / 3);
         }
 
         private RenderLane GetRenderLane(Vector3 lens, float lane, bool needsClipping)
@@ -562,6 +616,7 @@ namespace DirectedSearchlights
 
         private void BuildShadowedMesh(Vector3 lens, bool needsClipping)
         {
+            using OpticsProfiler.Scope shadowedMeshScope = OpticsProfiler.Measure(OpticsProfileStage.BuildShadowedMesh);
             float leftLane = lanes[0];
             RenderLane left = GetRenderLane(lens, leftLane, needsClipping);
             for (int i = 1; i < lanes.Count; i++)

@@ -168,8 +168,13 @@ namespace DirectedSearchlights
 
         private void PollShadowPawns()
         {
+            OpticsProfiler.Add(OpticsProfileCounter.PawnPollCalls);
+            using OpticsProfiler.Scope pollingScope = OpticsProfiler.Measure(OpticsProfileStage.PawnPolling);
+            bool profile = OpticsProfiler.Enabled;
+            long candidates = 0;
             for (int i = shadowPawns.Count - 1; i >= 0; i--)
             {
+                if (profile) candidates++;
                 Pawn pawn = shadowPawns[i];
                 if (pawn.Destroyed || !pawn.Spawned || pawn.Map != map)
                 {
@@ -192,6 +197,7 @@ namespace DirectedSearchlights
                 InvalidateShadowRect(oldRect);
                 InvalidateShadowRect(currentRect);
             }
+            if (profile) OpticsProfiler.Add(OpticsProfileCounter.PawnPollCandidates, candidates);
         }
 
         private static bool SameRect(CellRect left, CellRect right)
@@ -200,14 +206,22 @@ namespace DirectedSearchlights
 
         private void InvalidateShadowRect(CellRect rect)
         {
+            OpticsProfiler.Add(OpticsProfileCounter.PawnInvalidationCalls);
+            using OpticsProfiler.Scope invalidationScope = OpticsProfiler.Measure(OpticsProfileStage.PawnInvalidation);
             int minX = Math.Max(0, rect.minX);
             int minZ = Math.Max(0, rect.minZ);
             int maxX = Math.Min(map.Size.x - 1, rect.maxX);
             int maxZ = Math.Min(map.Size.z - 1, rect.maxZ);
             if (minX > maxX || minZ > maxZ) return;
+            bool profile = OpticsProfiler.Enabled;
+            long invalidationCells = 0;
             for (int x = minX; x <= maxX; x++)
             for (int z = minZ; z <= maxZ; z++)
+            {
+                if (profile) invalidationCells++;
                 InvalidateShadowCell(new IntVec3(x, 0, z));
+            }
+            if (profile) OpticsProfiler.Add(OpticsProfileCounter.PawnInvalidationCells, invalidationCells);
         }
 
         private void InvalidateShadowCell(IntVec3 cell)
@@ -223,7 +237,11 @@ namespace DirectedSearchlights
             foreach (Building_Searchlight light in lights)
             {
                 if (!light.InvalidateShadows(cell)) continue;
-                if (shadowInvalidatedLightsThisTick.Add(light)) ShadowInvalidatedLampCount++;
+                if (shadowInvalidatedLightsThisTick.Add(light))
+                {
+                    ShadowInvalidatedLampCount++;
+                    OpticsProfiler.Add(OpticsProfileCounter.DistinctLampInvalidations);
+                }
             }
         }
 

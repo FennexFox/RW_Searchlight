@@ -52,10 +52,13 @@ namespace DirectedSearchlights
 
         internal List<Hit> VisualHits(BeamPose pose, IReadOnlyList<CoverCell> cells, float leftLane, float rightLane)
         {
+            OpticsProfiler.Add(OpticsProfileCounter.VisualHitsCalls);
+            using OpticsProfiler.Scope visualHitsScope = OpticsProfiler.Measure(OpticsProfileStage.VisualHits);
             CollectHits(pose, cells, 0.5f * (leftLane + rightLane));
             orderedHits.Clear();
             foreach (Hit hit in hitsByThing.Values) orderedHits.Add(hit);
             orderedHits.Sort(CompareHits);
+            OpticsProfiler.Add(OpticsProfileCounter.VisualCoverHits, orderedHits.Count);
             return orderedHits;
         }
 
@@ -69,14 +72,25 @@ namespace DirectedSearchlights
 
         private void CollectHits(BeamPose pose, IReadOnlyList<CoverCell> cells, float lane)
         {
+            OpticsProfiler.Add(OpticsProfileCounter.CollectHitsCalls);
+            using OpticsProfiler.Scope collectHitsScope = OpticsProfiler.Measure(OpticsProfileStage.CollectHits);
             hitsByThing.Clear();
             var ray = new LaneRay(pose, lane);
+            bool profile = OpticsProfiler.Enabled;
+            long intersectionTests = 0, hits = 0;
             for (int i = 0; i < cells.Count; i++)
             {
+                if (profile) intersectionTests++;
                 CoverCell cell = cells[i];
                 if (!ray.GetExit(cell, true, out float exit)) continue;
+                if (profile) hits++;
                 if (!hitsByThing.TryGetValue(cell.ThingId, out Hit hit) || exit > hit.Exit)
                     hitsByThing[cell.ThingId] = new Hit(cell, exit);
+            }
+            if (profile)
+            {
+                OpticsProfiler.Add(OpticsProfileCounter.ShadowIntersectionTests, intersectionTests);
+                OpticsProfiler.Add(OpticsProfileCounter.ShadowHits, hits);
             }
         }
 
