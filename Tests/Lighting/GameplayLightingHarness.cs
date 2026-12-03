@@ -644,7 +644,11 @@ namespace SearchlightLightingHarness
                 if (cell.Fogged(map))
                     map.fogGrid.Unfog(cell);
                 foreach (var thing in cell.GetThingList(map).ToArray())
-                    if (thing is Plant || thing.def.passability == Traversability.Impassable ||
+                    // Quicktest can scatter several walkable chunks between
+                    // the lamp and the tracking probe. This yard measures a
+                    // clear beam; the pawn-shadow fixture places its own cover.
+                    if (thing is Plant || (thing.def.category == ThingCategory.Item && thing.BaseBlockChance() > 0f) ||
+                        thing.def.passability == Traversability.Impassable ||
                         thing.TryGetComp<CompGlower>() != null)
                         thing.Destroy(DestroyMode.Vanish);
                 map.terrainGrid.SetTerrain(cell, TerrainDefOf.Soil);

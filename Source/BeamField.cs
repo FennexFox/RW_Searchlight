@@ -8,7 +8,7 @@ using Verse;
 
 namespace DirectedSearchlights
 {
-    // Simulation maintains the clipped mesh. Camera movement only changes its visibility.
+    // Ticks publish optics. A visible draw consumes the latest complete snapshot.
     public sealed class BeamField : IDisposable
     {
         private const float AngularStep = 0.25f;
@@ -52,7 +52,8 @@ namespace DirectedSearchlights
         private readonly List<int> triangles = new List<int>();
         private readonly Func<int, int, bool> currentMapTransparency;
         private readonly Func<int, int, bool> visualSnapshotTransparency;
-        private readonly HashSet<int> visualOpaqueCells = new HashSet<int>();
+        private HashSet<int> visualOpaqueCells = new HashSet<int>();
+        private HashSet<int> nextOpaqueCells = new HashSet<int>();
         private readonly Dictionary<int, bool> sampledPawnCells = new Dictionary<int, bool>();
         private bool combatExtendedActive;
         private BeamPose pose;
@@ -274,7 +275,8 @@ namespace DirectedSearchlights
             intensity = BeamLightField.IntensityAt(pose, lane, depth);
             if (shadows.HasCover)
             {
-                float transmission = shadowGeometry.Transmission(pose, shadows.Cells, lane, depth, receiverThingId);
+                float transmission = shadowGeometry.Transmission(pose, shadows.Cells, lane, depth,
+                    receiverThingId, shadows.SnapshotRevision);
                 intensity = BeamShadowGeometry.ApplyTransmission(intensity, transmission);
             }
             return true;
@@ -302,6 +304,10 @@ namespace DirectedSearchlights
             shadows.Clear();
             sampledPawnCells.Clear();
             visualOpaqueCells.Clear();
+            nextOpaqueCells.Clear();
+            retainedMap = null;
+            sampledMap = null;
+            hasSampleSnapshot = false;
             vertices.Clear();
             uvs.Clear();
             lanes.Clear();
@@ -384,14 +390,12 @@ namespace DirectedSearchlights
             CenterCell = IntVec3.Invalid;
             pose = default;
             relevantBlockers.Clear();
-            visualOpaqueCells.Clear();
+            nextOpaqueCells.Clear();
             hasPotentialBlockingLane = false;
-            visualGeometryDirty = true;
             needsVisualClipping = false;
-            meshDirty = false;
             if (map == null || !origin.InBounds(map) || range <= 0f)
             {
-                UpdateSampleRevision(forceSampleRefresh);
+                PublishOptics(forceSampleRefresh);
                 return;
             }
 
@@ -400,7 +404,7 @@ namespace DirectedSearchlights
             float bodyLength = pose.BodyLength;
             if (bodyLength <= 0f)
             {
-                UpdateSampleRevision(forceSampleRefresh);
+                PublishOptics(forceSampleRefresh);
                 return;
             }
             float spread = pose.Spread;
@@ -435,36 +439,36 @@ namespace DirectedSearchlights
             long obstacleCellsScanned = 0, obstacleCandidatesChecked = 0;
             using (OpticsProfiler.Measure(OpticsProfileStage.ObstacleScan))
             {
-            if (!hasObstacleCache || cachedEdificeRevision != edificeRevision
-                || minX < obstacleBounds.minX || maxX > obstacleBounds.maxX
-                || minZ < obstacleBounds.minZ || maxZ > obstacleBounds.maxZ)
-            {
-                obstacleBounds = reachedBounds.ExpandedBy(2);
-                obstacles.Clear();
-                for (int x = Mathf.Max(0, obstacleBounds.minX); x <= Mathf.Min(map.Size.x - 1, obstacleBounds.maxX); x++)
-                for (int z = Mathf.Max(0, obstacleBounds.minZ); z <= Mathf.Min(map.Size.z - 1, obstacleBounds.maxZ); z++)
+                if (!hasObstacleCache || cachedEdificeRevision != edificeRevision
+                    || minX < obstacleBounds.minX || maxX > obstacleBounds.maxX
+                    || minZ < obstacleBounds.minZ || maxZ > obstacleBounds.maxZ)
                 {
-                    if (profileObstacles) obstacleCellsScanned++;
-                    IntVec3 cell = new IntVec3(x, 0, z);
-                    if (cell != origin && cell.GetEdifice(map) != null) obstacles.Add(cell);
+                    obstacleBounds = reachedBounds.ExpandedBy(2);
+                    obstacles.Clear();
+                    for (int x = Mathf.Max(0, obstacleBounds.minX); x <= Mathf.Min(map.Size.x - 1, obstacleBounds.maxX); x++)
+                    for (int z = Mathf.Max(0, obstacleBounds.minZ); z <= Mathf.Min(map.Size.z - 1, obstacleBounds.maxZ); z++)
+                    {
+                        if (profileObstacles) obstacleCellsScanned++;
+                        IntVec3 cell = new IntVec3(x, 0, z);
+                        if (cell != origin && cell.GetEdifice(map) != null) obstacles.Add(cell);
+                    }
+                    hasObstacleCache = true;
+                    cachedEdificeRevision = edificeRevision;
+                    ObstacleScanCount++;
                 }
-                hasObstacleCache = true;
-                cachedEdificeRevision = edificeRevision;
-                ObstacleScanCount++;
-            }
 
-            foreach (IntVec3 cell in obstacles)
-            {
-                if (profileObstacles) obstacleCandidatesChecked++;
-                int x = cell.x, z = cell.z;
-                if (x < minX || x > maxX || z < minZ || z > maxZ) continue;
-                bool transparent = cell.CanBeSeenOverFast(map);
-                if (!transparent) visualOpaqueCells.Add(map.cellIndices.CellToIndex(cell));
-                if (!pose.IsPotentialBlockerCell(x - origin.x, z - origin.z)) continue;
-                if (transparent) continue;
-                needsClipping = true;
-                relevantBlockers.Add(cell);
-            }
+                foreach (IntVec3 cell in obstacles)
+                {
+                    if (profileObstacles) obstacleCandidatesChecked++;
+                    int x = cell.x, z = cell.z;
+                    if (x < minX || x > maxX || z < minZ || z > maxZ) continue;
+                    bool transparent = cell.CanBeSeenOverFast(map);
+                if (!transparent) nextOpaqueCells.Add(map.cellIndices.CellToIndex(cell));
+                    if (!pose.IsPotentialBlockerCell(x - origin.x, z - origin.z)) continue;
+                    if (transparent) continue;
+                    needsClipping = true;
+                    relevantBlockers.Add(cell);
+                }
             }
             if (profileObstacles)
             {
@@ -473,7 +477,7 @@ namespace DirectedSearchlights
             }
             hasPotentialBlockingLane = relevantBlockers.Count > 0 && needsClipping;
             needsVisualClipping = needsClipping;
-            UpdateSampleRevision(forceSampleRefresh);
+            PublishOptics(forceSampleRefresh);
         }
 
         private void BuildVisualGeometry()
@@ -630,7 +634,8 @@ namespace DirectedSearchlights
 
                 // Between corner lanes the same cell faces bound the strips.
                 // End one band at each object's exit before reducing the alpha.
-                foreach (BeamShadowGeometry.Hit hit in shadowGeometry.VisualHits(pose, shadows.Cells, leftLane, rightLane))
+                foreach (BeamShadowGeometry.Hit hit in shadowGeometry.VisualHits(pose, shadows.Cells,
+                    leftLane, rightLane, shadows.SnapshotRevision))
                 {
                     transmission *= hit.Cell.Transmission;
                     int nextLevel = BeamShadowGradient.Level(transmission);
@@ -701,9 +706,9 @@ namespace DirectedSearchlights
             }
         }
 
-        private void UpdateSampleRevision(bool forceSampleRefresh)
+        private void PublishOptics(bool forceSampleRefresh)
         {
-            bool changed = shadows.Refresh(map, pose, preciseShadows) || forceSampleRefresh ||
+            bool changed = shadows.Refresh(map, pose, preciseShadows) ||
                 !hasSampleSnapshot || !ReferenceEquals(sampledMap, map) ||
                 !SameSamplePose(sampledPose, pose) || previousRelevantBlockers.Count != relevantBlockers.Count;
             if (!changed)
@@ -716,7 +721,14 @@ namespace DirectedSearchlights
                 }
             }
 
-            if (changed) unchecked { SampleRevision++; }
+            // Receiver movement can require a new contribution even when the
+            // optical field itself is identical to the previous tick.
+            if (changed || forceSampleRefresh) unchecked { SampleRevision++; }
+            if (!visualGeometryDirty)
+                visualGeometryDirty = changed || (needsVisualClipping && !visualOpaqueCells.SetEquals(nextOpaqueCells));
+            var previousOpaqueCells = visualOpaqueCells;
+            visualOpaqueCells = nextOpaqueCells;
+            nextOpaqueCells = previousOpaqueCells;
             sampledMap = map;
             sampledPose = pose;
             previousRelevantBlockers.Clear();
