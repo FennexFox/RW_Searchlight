@@ -256,6 +256,19 @@ static class Program
               cacheIndexed.LastIntersectionTests < poseCells.Count,
             "snapshot revision, list reference and independent pose changes select current candidate intervals");
 
+        var allocationPose = new BeamPose(0, 0, 41f, 60f, 4f);
+        List<BeamShadowGeometry.CoverCell> allocationCells = MakeShadowCells(allocationPose, random, 1024);
+        var allocationGeometry = new BeamShadowGeometry();
+        for (int i = 0; i < 8; i++)
+            allocationGeometry.Transmission(allocationPose, allocationCells, (i - 4) * 0.2f, 30f, null, 300L);
+        long allocationStart = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 128; i++)
+            allocationGeometry.Transmission(allocationPose, allocationCells, ((i % 9) - 4) * 0.2f, 30f, null, 300L);
+        long allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - allocationStart;
+        Check(allocatedBytes == 0,
+            "warmed lane-bin query loop allocates no managed bytes (allocated=" + allocatedBytes + ")");
+        Console.WriteLine("Warmed indexed query allocation: " + allocatedBytes + " bytes across 128 transmissions.");
+
         return transmissionMismatches == 0 && visualHitMismatches == 0 && byteMismatches == 0 &&
             reducedQueries == indexedQueries && indexedFilterableTests < directFilterableTests / 2 &&
             indexedFilterableBinEntries < directFilterableTests;
