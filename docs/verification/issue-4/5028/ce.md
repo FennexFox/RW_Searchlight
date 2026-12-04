@@ -4,7 +4,7 @@ Checked 2026-12-04 against the installed game at `C:\Program Files (x86)\Steam\s
 
 ## Result
 
-An official Combat Extended development snapshot declaring RimWorld 1.7 support is available and isolated at `C:\Temp\CombatExtended-latest-20261204-isolated\CombatExtended`. It is a development build, not the installed Steam Workshop release. The candidate has not yet been loaded in game; the 1.7.5028 runtime check is pending a free game slot.
+An official Combat Extended development snapshot declaring RimWorld 1.7 support is available and isolated at `C:\Temp\CombatExtended-latest-20261204-isolated\CombatExtended`. It is a development build, not the installed Steam Workshop release. A preflight optics run loaded it successfully on RimWorld 1.7.5028; the three requested CE checks must still use the final Searchlight candidate MVID. See the [preflight record](ce-preflight-optics.txt).
 
 The official [Development branch metadata](https://github.com/CombatExtended-Continued/CombatExtended/blob/Development/About/About.xml) identifies `CETeam.CombatExtended`, version `17.0`, and supported version `1.7`. The official [development instructions](https://github.com/CombatExtended-Continued/CombatExtended/blob/Development/README.md#development-version) warn that the repository's committed assembly is stale and direct users to the development snapshot, which is refreshed after Development-branch merges. The snapshot was downloaded from that linked [official snapshot URL](https://combatextended.lp-programming.com/CombatExtended-latest.zip) at 2026-12-04 13:03:55 +09:00.
 
@@ -14,7 +14,7 @@ Snapshot evidence:
 - `Assemblies/CombatExtended.dll`: 1,431,552 bytes; SHA-256 `847663A78543D3D2D6B61E4744CB506FA5E48A7A45023B6DC5BE41F0FA630AC5`.
 - Download archive: 26,433,499 bytes; SHA-256 `2F20D40BF70C459EF83B2DD9B5A4C85A193FA0C943C99EA0C45F1D6E6389BE04`.
 - At capture, the upstream `Development` branch head was `1cb407136ed3be2d9653f340a99c0d3bbc2e9ce9` (commit date 2026-12-04 03:36:55 UTC). The archive does not embed a commit identifier, so this records the observed branch head, not a verified archive-to-commit mapping.
-- The snapshot's `LoadFolders.xml` has a `<v1.6>` group and no explicit `<v1.7>` group. Exercise it in the isolated game before treating this as a runtime result.
+- The snapshot's `LoadFolders.xml` has a `<v1.6>` group and no explicit `<v1.7>` group. The 1.7.5028 preflight nevertheless loaded CE v17.0 successfully from the official snapshot.
 
 ## Local copies checked
 
@@ -27,4 +27,4 @@ The Workshop item's local metadata was read directly from its installed folder; 
 
 ## Test handling
 
-The snapshot remains under `C:\Temp`, outside the player's game `Mods` and configuration folders. No player configuration or installed mod files were changed. No game was launched for this check. Once the game slot is free, copy this isolated package into the issue-4 test mirror only and run the CE optics case there; record the exact loaded package and result separately.
+The snapshot remains under `C:\Temp`, outside the player's game `Mods` and configuration folders. For preflight it was exposed through a temporary junction in the issue-4 game mirror, then the junction was removed after exit; the mirror is clear for the next test. No player configuration or installed mod files were changed. The optics profile used the runner's separate temporary config and save-data folder. Record all three acceptance checks against the final Searchlight candidate MVID; rerun optics if that MVID changes.
