@@ -1,0 +1,49 @@
+started=2026-12-04T17:42:42.9022911+09:00; gate=exit=0 finished=2026-12-04T17:42:39.9701945+09:00; checkout=680b23bbcdc88c4f711bf401b5723f5dcd894b47
+"Algorithm","Hash","Path"
+"SHA256","A60B5F95E60032F3A83ACE492A6113983FD9A44DBA3409416336172AC26072A4","C:\Temp\RW_Searchlight_issue4_alloc_5028\Snapshot\Tests\LightingPerformance\Run-LightingPerformance.ps1"
+"SHA256","EB3187EE5743AEC5D97EAE3BF81F76D305C655063DCBD4EA38481F6047C126EE","C:\Temp\RW_Searchlight_issue4_alloc_5028\Snapshot\Tests\LightingPerformance\LightingPerformanceHarness.cs"
+"SHA256","4CA90604076899C0D736A44EC634D96486E3F60C54F3AFC0FA2CBA77F5EBC2B3","C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Mods\RW_Searchlight\1.7\Assemblies\DirectedSearchlights.dll"
+"SHA256","2C7329071431F108378CC1D2C2B0D2A3DCEBD5D3053D7BD4F60684FD00966919","C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Assembly-CSharp.dll"
+"SHA256","C8048FEB4F3E83C7272655A412239EC9A3A582FD8520CF45BD26745F08DE7C79","C:\Program Files (x86)\Steam\steamapps\common\RimWorld\RimWorld.exe"
+"SHA256","6BDC66C9AF7006291051AB0972A9DF1BCCCACBB8828167757616E25B50063EA4","C:\Program Files (x86)\Steam\steamapps\common\RimWorld\coreclr.dll"
+"SHA256","FA77B238BE70AA3FABC6C7B8C67E121FFC1E774FB81FFC17EB650BF318FFA622","C:\Program Files (x86)\Steam\steamapps\common\RimWorld\UnityStubs.dll"
+"SHA256","9B9F047F6597B072585A9C2D3198C4E6FEC7E547AE829958BEA6DA9FE05DCBB6","C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Waylith.dll"
+"SHA256","60FC0DF782C791E7A5C983919B56CAC8287E3D6268439CF2CA3D4F1AEA29E0E5","C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Waylith.UnityCompat.dll"
+2026-12-04T17:43:14.7600904+09:00; gameRunnerExit=0
+profile=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-d9485240511a4082816a547c19cf912c
+"Algorithm","Hash","Path"
+"SHA256","2243B66AC984BF337004D78EE4BD5FA364B3F0BF216DD430CC57F4545EE986DB","C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-d9485240511a4082816a547c19cf912c\allocations.nettrace"
+parserExit=0
+attached; pid=10252; bufferMiB=256
+stopping after two recorded samples
+complete; traceBytes=80696362
+traceLostEvents=0
+MeasurementBegin; id=1; mode=LegacyEndpoint; pid=10252; tid=28096; traceMs=21511.7672
+MeasurementEnd; id=2; mode=LegacyEndpoint; pid=10252; tid=28096; traceMs=24198.8098
+MeasurementBegin; id=1; mode=PreciseField; pid=10252; tid=28096; traceMs=25215.4955
+MeasurementEnd; id=2; mode=PreciseField; pid=10252; tid=28096; traceMs=28065.8995
+window; mode=LegacyEndpoint; durationMs=2687.0426; otherThreadSamples=16; otherThreadAllocationTickBytes=1705488
+LegacyEndpoint	render outside tick	620	70824216
+LegacyEndpoint	searchlight outside tick	95	10156776
+LegacyEndpoint	other simulation	46	4918192
+LegacyEndpoint	searchlight simulation	3	319800
+window; mode=PreciseField; durationMs=2850.4040; otherThreadSamples=20; otherThreadAllocationTickBytes=2124424
+PreciseField	searchlight outside tick	1089	130337632
+PreciseField	other simulation	37	8324744
+PreciseField	render outside tick	53	5684384
+PreciseField	searchlight simulation	1	109328
+
+2026-12-04T08:42:57.4795302Z allocation-counter-control; status=passed; metric=threadAllocatedBytes; allocatedBytes=526304; expectedMinimumBytes=524288
+2026-12-04T08:42:57.4891219Z harness-created; assemblyMvid=30f80380-47d4-4efd-8a3a-4c2fe5f06e2e; warmupTicks=600; sampleTicks=2400; repeats=1; counts=10; workloads=CrossingRotating; pawnCount=50; opticsProfileRequested=False
+2026-12-04T08:43:05.3730300Z baseline-save; file=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-d9485240511a4082816a547c19cf912c\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPawnCrossings; startingTile=110898,0
+2026-12-04T08:43:05.3759267Z optics-profiler; requested=false; beamDiagnostics=enabled; flushCounter=available
+2026-12-04T08:43:05.4416775Z case; workload=CrossingRotating; lamps=10; mode=LegacyEndpoint; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=none; blockerPlacements=; receiverModel=none; mapId=0; mapSize=(250, 1, 250); origin=(95, 0, 156); tile=110898,0
+2026-12-04T08:43:05.4438411Z mode-set; mode=LegacyEndpoint
+2026-12-04T08:43:09.3450742Z sample; mode=LegacyEndpoint; workload=CrossingRotating; lamps=10; repeat=1; ticks=2400; medianMs=0.59960; p95Ms=1.27310; meanMs=0.68785; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=threadAllocatedBytes; allocationCounterControl=passed; allocationCounterProbeBytes=526304; allocationDeltaBytes=85973536; gcCollections=7,2,0; workingSetDelta=8589312; generationMs=0.00000; aggregationMs=0.00000; invalidationQueueMs=0.00000; deferredFlushMs=0.00000; generatedCells=0; aggregatedCells=0; invalidatedCells=0; rotationHeadingStart=29.99971; rotationHeadingEnd=149.5999; rotationTransitions=2400; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1363; movingPawns=10; meshPoseRebuilds=1110; meshPoseRebuildsPerMove=0.81438; shadowInvalidationRebuilds=0; shadowInvalidationRebuildsPerMove=0.00000; shadowInvalidations=0; shadowAffectedLampsPerMove=0.00000; opticsProfile=disabled
+2026-12-04T08:43:09.4125419Z mode-set; mode=PreciseField
+2026-12-04T08:43:13.2081968Z sample; mode=PreciseField; workload=CrossingRotating; lamps=10; repeat=1; ticks=2400; medianMs=0.66670; p95Ms=1.48630; meanMs=0.76087; pawnCount=0; receivers=0; blockers=0; blockerKinds=none; receiverArrangement=none; receiverModel=none; beamDiagnostics=enabled; flushTiming=enabled; allocationMetric=threadAllocatedBytes; allocationCounterControl=passed; allocationCounterProbeBytes=526304; allocationDeltaBytes=143116944; gcCollections=11,4,0; workingSetDelta=13012992; generationMs=164.47160; aggregationMs=9.08060; invalidationQueueMs=2.87100; deferredFlushMs=0.50350; generatedCells=7957; aggregatedCells=5008; invalidatedCells=4767; rotationHeadingStart=29.99971; rotationHeadingEnd=149.5999; rotationTransitions=2400; movingStart=(-1000, -1000, -1000); movingEnd=none; movingCellTransitions=0; movingGoalStart=(0, 0, 0); movingGoalEnd=(0, 0, 0); movingPathViolations=0; pawnCrossingMoves=1363; movingPawns=10; meshPoseRebuilds=1250; meshPoseRebuildsPerMove=0.91709; shadowInvalidationRebuilds=495; shadowInvalidationRebuildsPerMove=0.36317; shadowInvalidations=2727; shadowAffectedLampsPerMove=0.36317; opticsProfile=disabled
+2026-12-04T08:43:13.7381960Z map-unload; cycle=1; tile=11821,0
+2026-12-04T08:43:13.8652356Z map-unload; cycle=2; tile=11821,0
+2026-12-04T08:43:13.9918465Z map-unload; cycle=3; tile=11821,0
+2026-12-04T08:43:14.0914425Z map-unload-memory; cycles=3; managedRetainedDelta=5029904; workingSet=2261188608
+2026-12-04T08:43:14.0919946Z PASS; elapsedTicks=6067; mapId=0
