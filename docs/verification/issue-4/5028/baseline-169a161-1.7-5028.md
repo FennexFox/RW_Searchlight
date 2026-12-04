@@ -47,3 +47,4 @@ The raw file is the PowerShell runner's complete streamed output, including its 
 
 - Completion: 2026-12-04 17:40:51 +09:00; game run took about 2m22s.
 - `moving-off-raw.txt` is a separately controlled MovingTarget profiler-off run with the same seed and tick window. It reproduces the baseline MovingTarget gate result for paired profiler analysis.
+- The matched on/off measurements and exclusive stage attribution are in [the profiler pair report](moving-target-profiler-1.7-5028.md). The targeted profiler-off run did not reproduce the full four-workload baseline's MovingTarget timing delta, so the four-workload gate remains canonical.
