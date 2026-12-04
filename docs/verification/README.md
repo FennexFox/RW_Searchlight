@@ -10,6 +10,12 @@ The [pawn lighting report](partial-shadows/README.md) shows the same beam before
 and after an adult enters it, with measured light at the receiving pawn on
 1.6 and 1.7. A separate game capture shows which cells Combat Extended samples.
 
+The issue #4 [candidate performance record](issue-4/candidate/README.md)
+compares whole simulation ticks with endpoint lighting. The
+[stage timings](issue-4/diagnostics/README.md) break down the optics work, and
+the [rendered-frame results](issue-4/frames/README.md) cover camera culling,
+frame times and receiver illumination on both game branches.
+
 ## Earlier per-cell beam illumination
 
 The [lighting verification record](illumination/README.md) covers vanilla
