@@ -118,6 +118,21 @@ namespace SearchlightLightingPerformanceHarness
         private static void Postfix() => Rand.PopState();
     }
 
+    [HarmonyPatch(typeof(Pawn), nameof(Pawn.PreApplyDamage))]
+    internal static class MovingTargetDamagePatch
+    {
+        [HarmonyPrefix]
+        private static void Prefix(Pawn __instance, ref DamageInfo dinfo) =>
+            LightingPerformanceCheck.RecordMovingTargetDamage(__instance, dinfo);
+    }
+
+    [HarmonyPatch(typeof(WildAnimalSpawner), nameof(WildAnimalSpawner.WildAnimalSpawnerTick))]
+    internal static class MovingTargetWildlifePatch
+    {
+        [HarmonyPrefix]
+        private static bool Prefix() => !LightingPerformanceCheck.MovingTargetIsolationActive;
+    }
+
     public sealed class LightingPerformanceCheck : GameComponent
     {
         private enum Workload { Static, Rotating, MovingTarget, ToggledDoor, CrossingStationary, CrossingRotating, CrossingTracking, NoCover, StaticCover, DenseCover }
@@ -139,10 +154,14 @@ namespace SearchlightLightingPerformanceHarness
         private static bool opticsProfileRequested;
         private static int workloadIndex, countIndex, repeatIndex, modeIndex;
         private static int phaseTick, nextDoorToggle, nextDoorGlowSample;
-        private static int nextWalkTurn;
         private static bool walkingRight = true;
         private static int walkerTransitions, walkerTransitionsAtSampleStart;
+        private static int walkerPathViolations, walkerPathViolationsAtSampleStart;
         private static IntVec3 lastWalkerPosition;
+        private static IntVec3 walkerDestination, walkerDestinationAtSampleStart;
+        private static bool movingTargetIsolation, storytellerWasEnabled;
+        private static readonly List<Pawn> pausedAmbientPawns = new List<Pawn>();
+        internal static bool MovingTargetIsolationActive => movingTargetIsolation;
         private static readonly List<Pawn> crossingPawns = new List<Pawn>();
         private static readonly List<IntVec3> crossingLastPositions = new List<IntVec3>();
         private static readonly List<bool> crossingMovingPositiveZ = new List<bool>();
@@ -161,7 +180,7 @@ namespace SearchlightLightingPerformanceHarness
         private static float latestOpenGlow = float.NaN, latestClosedGlow = float.NaN;
         private static Phase phase = Phase.Setup;
         private static Map map;
-        private static IntVec3 origin;
+        private static IntVec3 origin, baseOrigin, movingTargetOrigin = IntVec3.Invalid;
         private static Pawn walker;
         private static readonly List<Building_Door> Doors = new List<Building_Door>();
         private static readonly List<Pawn> doorReceivers = new List<Pawn>();
@@ -311,7 +330,8 @@ namespace SearchlightLightingPerformanceHarness
                 settlement.Name = "Benchmark settlement";
                 settlement.namedByPlayer = true;
             }
-            origin = FindOpenFixture(map);
+            baseOrigin = FindOpenFixture(map);
+            origin = baseOrigin;
             Find.CameraDriver.SetRootPosAndSize(origin.ToVector3Shifted(), 30f);
             foreach (Pawn pawn in map.mapPawns.AllPawnsSpawned.ToArray())
             {
@@ -383,11 +403,65 @@ namespace SearchlightLightingPerformanceHarness
             throw new InvalidOperationException("Could not find an open 120-cell test corridor.");
         }
 
+        private static IntVec3 FindOpenMovingTargetFixture(Map currentMap, IntVec3 preferred)
+        {
+            for (int radius = 0; radius < 60; radius++)
+            for (int dx = -radius; dx <= radius; dx++)
+            for (int dz = -radius; dz <= radius; dz++)
+            {
+                if (Math.Max(Math.Abs(dx), Math.Abs(dz)) != radius) continue;
+                IntVec3 candidate = preferred + new IntVec3(dx, 0, dz);
+                IntVec3[] cells = MovingTargetCells(candidate).ToArray();
+                if (cells.Any(cell => !cell.InBounds(currentMap) || !cell.Walkable(currentMap) ||
+                    cell.Roofed(currentMap) || !MovingTargetCellUnoccupied(currentMap, cell))) continue;
+
+                bool clear = true;
+                for (int lane = -24; lane <= 25 && clear; lane++)
+                {
+                    IntVec3 lamp = candidate + new IntVec3(-12, 0, lane);
+                    clear = lamp.InBounds(currentMap) && lamp.Walkable(currentMap) &&
+                        MovingTargetCellUnoccupied(currentMap, lamp) &&
+                        cells.All(cell => lamp.DistanceToSquared(cell) <= 60 * 60 && BeamField.Clear(currentMap, lamp, cell));
+                }
+                if (clear) return candidate;
+            }
+            throw new InvalidOperationException("Could not find six adjacent target cells visible from every MovingTarget lane.");
+        }
+
+        private static IEnumerable<IntVec3> MovingTargetCells(IntVec3 fixtureOrigin) =>
+            Enumerable.Range(35, 6).Select(x => fixtureOrigin + new IntVec3(x, 0, 0));
+
+        private static bool MovingTargetCellUnoccupied(Map currentMap, IntVec3 cell) =>
+            !cell.GetThingList(currentMap).Any(thing => thing is Pawn || thing is Building);
+
+        private static void PrepareMovingTargetPath()
+        {
+            foreach (IntVec3 cell in MovingTargetCells(origin))
+            {
+                if (cell.Fogged(map)) map.fogGrid.Unfog(cell);
+                foreach (Thing thing in cell.GetThingList(map).ToArray())
+                    if (thing is Plant || (thing.def.category == ThingCategory.Item && thing.BaseBlockChance() > 0f))
+                        thing.Destroy(DestroyMode.Vanish);
+                if (map.terrainGrid.TerrainAt(cell) != TerrainDefOf.Soil)
+                    map.terrainGrid.SetTerrain(cell, TerrainDefOf.Soil);
+            }
+        }
+
         private static void BuildCase()
         {
             ClearCase();
             Workload workload = workloads[workloadIndex];
             int count = counts[countIndex];
+            origin = baseOrigin;
+            SetMovingTargetIsolation(workload == Workload.MovingTarget);
+            if (workload == Workload.MovingTarget && count > 0)
+            {
+                if (!movingTargetOrigin.IsValid) movingTargetOrigin = FindOpenMovingTargetFixture(map, baseOrigin);
+                origin = movingTargetOrigin;
+                PrepareMovingTargetPath();
+                Write("moving-target-arena; origin=" + origin + "; cells=" + string.Join(",", MovingTargetCells(origin)));
+            }
+            Find.CameraDriver.SetRootPosAndSize(origin.ToVector3Shifted(), 30f);
             if (IsCoverWorkload(workload) && count > 50)
                 throw new ArgumentException("Cover workloads support at most 50 lamps so each has a distinct receiver lane.");
             bool crossingWorkload = IsCrossingWorkload(workload);
@@ -397,12 +471,19 @@ namespace SearchlightLightingPerformanceHarness
                 PawnKindDef walkerKind = DefDatabase<PawnKindDef>.GetNamed("Pirate", false) ?? PawnKindDefOf.Colonist;
                 var request = new PawnGenerationRequest(walkerKind, Faction.OfAncientsHostile,
                     developmentalStages: DevelopmentalStage.Adult, mustBeCapableOfViolence: true);
-                walker = PawnGenerator.GeneratePawn(request);
+                // Use the same movement attributes in all repetitions without changing the map's RNG stream.
+                Rand.PushState(1729);
+                try { walker = PawnGenerator.GeneratePawn(request); }
+                finally { Rand.PopState(); }
                 GenSpawn.Spawn(walker, origin + new IntVec3(38, 0, 0), map);
-                map.fogGrid.Unfog(walker.Position);
-                walker.jobs.StartJob(JobMaker.MakeJob(JobDefOf.Goto, origin + new IntVec3(40, 0, 0)), JobCondition.InterruptForced);
+                walker.jobs.StopAll();
+                walker.pather.StopDead();
+                // Drive the vanilla path follower ourselves so needs, health and AI do not interrupt the workload.
+                Find.TickManager.DeRegisterAllTickabilityFor(walker);
                 walkingRight = true;
-                nextWalkTurn = Find.TickManager.TicksGame + 120;
+                walkerDestination = origin + new IntVec3(39, 0, 0);
+                walkerPathViolations = 0;
+                StartWalkerMove();
                 lastWalkerPosition = walker.Position;
                 walkerTransitions = 0;
             }
@@ -471,8 +552,9 @@ namespace SearchlightLightingPerformanceHarness
         {
             foreach (Building_Searchlight lamp in Lamps.ToArray()) if (!lamp.Destroyed) lamp.Destroy(DestroyMode.Vanish);
             Lamps.Clear();
-            if (walker != null && !walker.Destroyed) walker.Destroy(DestroyMode.Vanish);
+            Pawn oldWalker = walker;
             walker = null;
+            if (oldWalker != null && !oldWalker.Destroyed) oldWalker.Destroy(DestroyMode.Vanish);
             foreach (Pawn pawn in crossingPawns.ToArray()) if (!pawn.Destroyed) pawn.Destroy(DestroyMode.Vanish);
             crossingPawns.Clear();
             crossingLastPositions.Clear();
@@ -493,6 +575,28 @@ namespace SearchlightLightingPerformanceHarness
             foreach (Pawn pawn in doorReceivers.ToArray()) if (!pawn.Destroyed) pawn.Destroy(DestroyMode.Vanish);
             doorReceivers.Clear();
             doorReceiverCells.Clear();
+        }
+
+        private static void SetMovingTargetIsolation(bool active)
+        {
+            if (movingTargetIsolation == active) return;
+            movingTargetIsolation = active;
+            if (active)
+            {
+                // A wild rat killed the tracked pawn in a long run. Hold ambient actors for all moving-target cases.
+                storytellerWasEnabled = DebugSettings.enableStoryteller;
+                DebugSettings.enableStoryteller = false;
+                pausedAmbientPawns.AddRange(map.mapPawns.AllPawnsSpawned);
+                foreach (Pawn pawn in pausedAmbientPawns) Find.TickManager.DeRegisterAllTickabilityFor(pawn);
+                Write("moving-target-isolation; ambientPawnsPaused=" + pausedAmbientPawns.Count);
+            }
+            else
+            {
+                foreach (Pawn pawn in pausedAmbientPawns)
+                    if (pawn.Spawned && pawn.Map == map) Find.TickManager.RegisterAllTickabilityFor(pawn);
+                pausedAmbientPawns.Clear();
+                DebugSettings.enableStoryteller = storytellerWasEnabled;
+            }
         }
 
         private static bool IsCrossingWorkload(Workload workload) =>
@@ -733,6 +837,8 @@ namespace SearchlightLightingPerformanceHarness
             ResetOpticsProfiler();
             walkerStartCell = walker == null ? IntVec3.Invalid : walker.Position;
             walkerTransitionsAtSampleStart = walkerTransitions;
+            walkerPathViolationsAtSampleStart = walkerPathViolations;
+            walkerDestinationAtSampleStart = walkerDestination;
             crossingMovesAtSampleStart = crossingMoves;
             crossingPawnMoveCountsAtSampleStart.Clear();
             crossingPawnMoveCountsAtSampleStart.AddRange(crossingPawnMoveCounts);
@@ -804,6 +910,8 @@ namespace SearchlightLightingPerformanceHarness
                 "; rotationTransitions=" + (rotationChanges - rotationChangesAtSampleStart) +
                 "; movingStart=" + walkerStartCell + "; movingEnd=" + (walker == null ? "none" : walker.Position.ToString()) +
                 "; movingCellTransitions=" + (walkerTransitions - walkerTransitionsAtSampleStart) +
+                "; movingGoalStart=" + walkerDestinationAtSampleStart + "; movingGoalEnd=" + walkerDestination +
+                "; movingPathViolations=" + (walkerPathViolations - walkerPathViolationsAtSampleStart) +
                 "; pawnCrossingMoves=" + pawnMoves +
                 "; movingPawns=" + movingPawns +
                 "; meshPoseRebuilds=" + meshPoseRebuilds +
@@ -819,10 +927,12 @@ namespace SearchlightLightingPerformanceHarness
                 throw new InvalidOperationException("Rotating fixture changed heading too few times: " + (rotationChanges - rotationChangesAtSampleStart));
             if (workloads[workloadIndex] == Workload.MovingTarget && Lamps.Count > 0 &&
                 (walker == null || !walker.Spawned || walkerTransitions - walkerTransitionsAtSampleStart < 2 ||
+                    walkerPathViolations != walkerPathViolationsAtSampleStart || !IsWalkerOnCorridor(walker.Position) ||
                     Lamps.Any(l => l.LockedTarget != walker)))
                 throw new InvalidOperationException("Moving target did not move and remain tracked; start=" + walkerStartCell +
                     "; end=" + (walker == null ? "null" : walker.Position.ToString()) + "; transitions=" + (walkerTransitions - walkerTransitionsAtSampleStart) +
-                    "; locks=" + string.Join(" | ", Lamps.Select(l => l.LockedTarget?.thingIDNumber.ToString() ?? "none")));
+                    "; pathViolations=" + (walkerPathViolations - walkerPathViolationsAtSampleStart) + "; goal=" + walkerDestination +
+                    "; " + MovingTargetState());
             if (IsCrossingWorkload(workloads[workloadIndex]) && Lamps.Count > 0 &&
                 (crossingPawns.Count != Lamps.Count || pawnMoves < Math.Max(1, crossingPawns.Count * sampleTicks / 1200) ||
                     movingPawns < (sampleTicks < 1200 ? 1 : crossingPawns.Count) || crossingPawns.Any(p => !p.Spawned) ||
@@ -915,17 +1025,33 @@ namespace SearchlightLightingPerformanceHarness
                 }
                 nextDoorGlowSample = int.MaxValue;
             }
-            if (workload == Workload.MovingTarget && walker != null && Find.TickManager.TicksGame >= nextWalkTurn)
+            if (workload == Workload.MovingTarget && Lamps.Count > 0)
             {
-                walkingRight = !walkingRight;
-                IntVec3 destination = origin + new IntVec3(walkingRight ? 40 : 35, 0, 0);
-                walker.jobs.StartJob(JobMaker.MakeJob(JobDefOf.Goto, destination), JobCondition.InterruptForced);
-                nextWalkTurn = Find.TickManager.TicksGame + 120;
-            }
-            if (workload == Workload.MovingTarget && walker != null && walker.Position != lastWalkerPosition)
-            {
-                walkerTransitions++;
-                lastWalkerPosition = walker.Position;
+                if (walker == null || !walker.Spawned)
+                    throw new InvalidOperationException("Moving target left the map during the benchmark; " + MovingTargetState());
+                if (phase == Phase.Sample)
+                    foreach (Building_Searchlight lamp in Lamps)
+                        if (lamp.LockedTarget != walker)
+                            throw new InvalidOperationException("Moving target tracking was interrupted during sampling; " + MovingTargetState());
+
+                walker.pather.PatherTick();
+                if (walker.Position != lastWalkerPosition)
+                {
+                    walkerTransitions++;
+                    int moved = Math.Abs(walker.Position.x - lastWalkerPosition.x) +
+                        Math.Abs(walker.Position.z - lastWalkerPosition.z);
+                    if (moved != 1 || !IsWalkerOnCorridor(walker.Position)) walkerPathViolations++;
+                    lastWalkerPosition = walker.Position;
+                }
+                if (walker.Position == walkerDestination)
+                {
+                    if (walker.Position.x >= origin.x + 40) walkingRight = false;
+                    else if (walker.Position.x <= origin.x + 35) walkingRight = true;
+                    walkerDestination = walker.Position + new IntVec3(walkingRight ? 1 : -1, 0, 0);
+                    StartWalkerMove();
+                }
+                else if (!walker.pather.Moving)
+                    StartWalkerMove();
             }
             if (IsCrossingWorkload(workload)) DrivePawnCrossings();
         }
@@ -961,6 +1087,35 @@ namespace SearchlightLightingPerformanceHarness
             }
         }
 
+        private static bool IsWalkerOnCorridor(IntVec3 cell) =>
+            cell.z == origin.z && cell.x >= origin.x + 35 && cell.x <= origin.x + 40 &&
+            cell.InBounds(map) && cell.Walkable(map) && !cell.Roofed(map);
+
+        private static void StartWalkerMove() => walker.pather.StartPath(walkerDestination, PathEndMode.OnCell);
+
+        private static string MovingTargetState()
+        {
+            if (walker == null) return "target missing";
+            if (!walker.Spawned)
+                return "target unspawned; destroyed=" + walker.Destroyed + "; dead=" + walker.Dead +
+                    "; corpse=" + walker.Corpse + "; holder=" + walker.ParentHolder;
+            IntVec3 cell = walker.Position;
+            return "target=" + cell + "; goal=" + walkerDestination + "; moving=" + walker.pather.Moving +
+                "; dead=" + walker.Dead + "; downed=" + walker.Downed + "; hostile=" + walker.HostileTo(Faction.OfPlayer) +
+                "; invisible=" + walker.IsPsychologicallyInvisible() + "; fogged=" + cell.Fogged(map) +
+                "; roofed=" + cell.Roofed(map) + "; lamps=" + string.Join(" | ", Lamps.Select(lamp =>
+                    lamp.Position + ":operating=" + lamp.IsOperating + ", clear=" + BeamField.Clear(map, lamp.Position, cell) +
+                    ", tracking=" + (lamp.LockedTarget == walker)));
+        }
+
+        internal static void RecordMovingTargetDamage(Pawn pawn, DamageInfo damage)
+        {
+            if (pawn != walker) return;
+            Fail(new InvalidOperationException("Moving target took unintended damage; tick=" + Find.TickManager.TicksGame +
+                "; position=" + pawn.Position + "; def=" + damage.Def + "; amount=" + damage.Amount +
+                "; instigator=" + damage.Instigator));
+        }
+
         private static long[] ReadCounters()
         {
             string[] names = { "SampleGenerationCalls", "SampleGenerationTicks", "AggregateCalls", "AggregateTicks", "InvalidationCalls", "InvalidationTicks", "SampledCells", "AggregatedCells", "InvalidatedCells" };
@@ -977,10 +1132,10 @@ namespace SearchlightLightingPerformanceHarness
                 throw new InvalidOperationException("Lamp fixture did not reach the requested powered state.");
             ValidateCoverFixture();
             if (workloads[workloadIndex] == Workload.MovingTarget && Lamps.Count > 0 &&
-                (walker == null || !walker.Spawned || walkerTransitions < 1 || Lamps.Any(l => l.LockedTarget != walker)))
-                throw new InvalidOperationException("Moving target fixture did not move and acquire every lamp; pawn=" +
-                    (walker == null ? "null" : walker.Position + "; faction=" + walker.Faction + "; hostile=" + walker.HostileTo(Faction.OfPlayer) + "; transitions=" + walkerTransitions) +
-                    "; lampStates=" + string.Join(" | ", Lamps.Select(l => l.Position + ":operating=" + l.IsOperating + "; lock=" + l.LockedTarget + "; lastAcquire=" + l.LastAcquireTick)));
+                (walker == null || !walker.Spawned || walkerTransitions < 1 || walkerPathViolations != 0 ||
+                    !IsWalkerOnCorridor(walker.Position) || Lamps.Any(l => l.LockedTarget != walker)))
+                throw new InvalidOperationException("Moving target fixture did not move and acquire every lamp; transitions=" +
+                    walkerTransitions + "; pathViolations=" + walkerPathViolations + "; " + MovingTargetState());
             if (IsCrossingWorkload(workloads[workloadIndex]) && Lamps.Count > 0 &&
                 (crossingPawns.Count != Lamps.Count || crossingPawns.Any(p => !p.Spawned) ||
                     (workloads[workloadIndex] == Workload.CrossingTracking && Lamps.Where((lamp, i) => lamp.LockedTarget != crossingPawns[i]).Any())))
@@ -1242,6 +1397,7 @@ namespace SearchlightLightingPerformanceHarness
             countIndex = 0;
             if (++workloadIndex < workloads.Length) { BuildCase(); StartMode(0); return; }
             ClearCase();
+            SetMovingTargetIsolation(false);
             SetDiagnosticCollection(false);
             managedMemoryBefore = GC.GetTotalMemory(true);
             unloadCycle = 0;
