@@ -1,7 +1,7 @@
 # Directed Searchlights
 
-Directed Searchlights adds powered, directional searchlights for RimWorld 1.6
-and 1.7. Turrets and towers can track hostile pawns up to 60 cells away. At the
+Directed Searchlights adds powered, directional searchlights for RimWorld 1.7.
+Turrets and towers can track hostile pawns up to 60 cells away. At the
 default beam diameter, a target 60 cells away is illuminated by a beam about
 3.8 degrees wide (four cells across at the target).
 
@@ -89,7 +89,7 @@ operating detector's coverage. Switching targets while an enemy remains
 detectable does not rearm the alert. Lights with alerts turned off still
 contribute to detection coverage.
 
-The sweep editor is included in both the RimWorld 1.6 and 1.7 packages.
+The sweep editor is included in the RimWorld 1.7 package.
 Combat Extended is optional.
 
 ## Beam and illumination
@@ -151,9 +151,7 @@ light or CE calculations.
 
 ## Build
 
-On Windows, install the .NET SDK and, for RimWorld 1.6, the .NET Framework
-4.7.2 targeting pack. The 1.7 target uses .NET 10. The development build was
-tested with RimWorld 1.6.4871 rev590 and .NET SDK 10.0.404.
+On Windows, install the .NET 10 SDK. The supported build targets RimWorld 1.7.
 
 Run from PowerShell in this mod folder:
 
@@ -163,13 +161,11 @@ Run from PowerShell in this mod folder:
 .\build.ps1 -RimWorldPath 'D:\SteamLibrary\steamapps\common\RimWorld'
 ```
 
-The script detects the installed game version and writes
-`1.6/Assemblies/DirectedSearchlights.dll` or
-`1.7/Assemblies/DirectedSearchlights.dll`. Both targets build from the same
-C# source. The 1.7 target uses the game's compatibility assemblies. During a
-1.7 build, `1.7/Defs` is copied from `1.6/Defs`; make Def changes in the 1.6
-folder. Game assemblies are build references and are not distributed with the
-mod.
+The script checks that the selected game installation is RimWorld 1.7 and
+writes `1.7/Assemblies/DirectedSearchlights.dll`. The target builds from the
+shared C# source and uses the game's compatibility assemblies. Make building
+Def changes in `1.7/Defs`. Game assemblies are build references and are not
+distributed with the mod.
 
 ## Credits and references
 
@@ -187,7 +183,7 @@ and
 
 ## Verification
 
-The [pawn lighting verification record](docs/verification/partial-shadows/README.md) includes night-time ground-light measurements and captures from both supported versions.
+The [pawn lighting verification record](docs/verification/partial-shadows/README.md) includes night-time ground-light measurements and historical captures from RimWorld 1.6 and 1.7.
 
 The [coordination verification record](docs/verification/coordination/README.md)
 includes the shared-target night scene, migration checks and reproduction

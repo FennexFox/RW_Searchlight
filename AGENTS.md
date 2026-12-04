@@ -7,7 +7,7 @@ These instructions apply throughout the RimWorld mod unless a nearer `AGENTS.md`
 - `Source/Building_Searchlight.cs` owns the lamp's operating state, aim, power draw, endpoint light and saved settings. Preserve existing Scribe keys and check defaults against both new buildings and older saves.
 - `Source/SearchlightMap.cs` owns per-map registration and drawing. `Source/TargetCoordinator.cs` manages target assignment and reservations, and `Source/DetectionAlerts.cs` manages notifications. Check despawn, power loss and map removal when changing map-owned state.
 - `Source/BeamGrid.cs` contains geometry and grid traversal. `Source/BeamField.cs` builds and draws the clipped mesh. Keep the simulation and main-thread mesh upload in their respective paths.
-- Edit shared building Defs in `1.6/Defs`. The 1.7 build copies them into `1.7/Defs`. Keep player-facing strings synchronized in `Languages/English` and `Languages/Korean`.
+- Edit building Defs in `1.7/Defs`. Keep player-facing strings synchronized in `Languages/English` and `Languages/Korean`.
 
 ## Behavior to preserve
 
@@ -18,14 +18,14 @@ These instructions apply throughout the RimWorld mod unless a nearer `AGENTS.md`
 
 ## Build and package
 
-Run PowerShell from the mod root. `build.ps1` reads the selected installation's `Version.txt`. RimWorld 1.6 targets .NET Framework 4.7.2 and 1.7 targets .NET 10. Both use [the shared C# project](Source/DirectedSearchlights.csproj).
+Run PowerShell from the mod root. `build.ps1` reads the selected installation's `Version.txt` and accepts RimWorld 1.7. The supported target uses .NET 10 and [the shared C# project](Source/DirectedSearchlights.csproj). Historical 1.6 assets and reports are retained, but are not maintained as a supported release.
 
 ```powershell
 .\build.ps1
-.\build.ps1 -RimWorldPath 'D:\Games\RimWorld-1.6'
+.\build.ps1 -RimWorldPath 'D:\Games\RimWorld-1.7'
 ```
 
-The second command illustrates an alternate installation. For changes to shared runtime code, rebuild both shipped DLLs against their respective game installations when available. Each build writes to its own version's `Assemblies` directory. Game and optional-mod assemblies are references only.
+The second command illustrates an alternate installation. For changes to shared runtime code, rebuild the supported 1.7 DLL against the selected 1.7 game installation when available. Game and optional-mod assemblies are references only.
 
 ## Choose verification by change
 
@@ -42,7 +42,7 @@ Set `$game` to the same RimWorld installation used for the build.
 | Lighting performance | `Tests/LightingPerformance/Run-LightingPerformance.ps1 -RimWorldPath $game -Full` |
 | CE lighting or night vision | `Tests/Optics/Run-Optics.ps1 -RimWorldDir $game` with a compatible CE installation |
 | Game startup or optional-mod integration | `Tests/Runtime/Run-Runtime.ps1 -RimWorldDir $game` with the relevant `-Case` |
-| Packaged assembly, Defs or textures | `Tests/VerifyPackage.ps1 -GameVersion 1.6` and `-GameVersion 1.7` |
+| Packaged assembly, Defs or textures | `Tests/VerifyPackage.ps1` (defaults to RimWorld 1.7) |
 
 For the coordination check, build the matching versioned DLL first. The runner uses this checkout in the selected game's Mods folder, staging a temporary junction when needed, and checks the loaded assembly's MVID in every phase.
 

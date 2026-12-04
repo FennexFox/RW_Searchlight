@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([ValidateSet('1.6','1.7')][string]$GameVersion = '1.6')
+param([ValidateSet('1.6','1.7')][string]$GameVersion = '1.7')
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $assemblyDir = Join-Path $root "$GameVersion/Assemblies"

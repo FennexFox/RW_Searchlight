@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <GameVersion Condition="'$(GameVersion)' == ''">1.7</GameVersion>
     <TargetFramework Condition="'$(GameVersion)' != '1.7'">net472</TargetFramework>
     <TargetFramework Condition="'$(GameVersion)' == '1.7'">net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
@@ -22,8 +23,4 @@
   <ItemGroup Condition="'$(GameVersion)' == '1.7'">
     <Reference Include="$(RimWorldDir)/Assembly-CSharp.dll;$(RimWorldDir)/UnityStubs.dll;$(RimWorldDir)/Waylith.UnityCompat.dll;$(RimWorldDir)/Waylith.dll" Private="false" />
   </ItemGroup>
-  <Target Name="CopySharedDefs" AfterTargets="Build" Condition="'$(GameVersion)' == '1.7'">
-    <ItemGroup><SharedDefs Include="../1.6/Defs/**/*.xml" /></ItemGroup>
-    <Copy SourceFiles="@(SharedDefs)" DestinationFiles="@(SharedDefs->'../1.7/Defs/%(RecursiveDir)%(Filename)%(Extension)')" />
-  </Target>
 </Project>
