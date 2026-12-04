@@ -21,6 +21,18 @@ both lighting modes. The fixture suspends ticking on those pawns to hold
 their positions, checks them before and after each sample, and removes
 them at the end of the case.
 
+In MovingTarget the harness holds ambient pawns, pauses the storyteller and
+wildlife spawning, and drives a seeded hostile pawn along six adjacent cells
+with its native path follower. All counted lamps must retain their lock during
+sampling. The harness restores the ambient simulation when it leaves the case.
+
+The runner prints a `Result:` path before launching RimWorld. Each completed
+window is appended there. For a full run, check the loaded assembly MVID, the
+72 sample rows, three map unloads and the terminal fixture result before
+interpreting the timing gate. An exit code of 1 also occurs when a complete
+run misses the thresholds. The [issue #4 release record](../../docs/verification/issue-4/candidate/README.md)
+links the complete 1.7 result and the separate crossing measurements.
+
 Use `-WarmupTicks`, `-SampleTicks`, `-Repeats`, `-Counts` and `-Workloads` for
 smaller targeted runs. Workload names are comma-separated values from
 `Static,Rotating,MovingTarget,ToggledDoor,CrossingStationary,CrossingRotating,CrossingTracking,NoCover,StaticCover,DenseCover`. The runner finds Harmony in the installation's Mods folder
