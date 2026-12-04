@@ -13,7 +13,7 @@ Snapshot evidence:
 - `About/About.xml`: name `Combat Extended`, author `CE Team`, package `CETeam.CombatExtended`, mod version `17.0`, supported version `1.7`.
 - `Assemblies/CombatExtended.dll`: 1,431,552 bytes; SHA-256 `847663A78543D3D2D6B61E4744CB506FA5E48A7A45023B6DC5BE41F0FA630AC5`.
 - Download archive: 26,433,499 bytes; SHA-256 `2F20D40BF70C459EF83B2DD9B5A4C85A193FA0C943C99EA0C45F1D6E6389BE04`.
-- At capture, the upstream `Development` branch head was `1cb407136ed3be2d9653f340a99c0d3bbc2e9ce9` (commit date 2026-12-04 03:36:55 UTC). The archive does not embed a commit identifier, so this records the observed branch head, not a verified archive-to-commit mapping.
+- At capture, the upstream `Development` branch head was `1cb407136ed3be2d9653f340a99c0d3bbc2e9ce9` (commit date 2026-12-04 03:36:55 UTC). The preflight loader log reported `Combat Extended 17.0 (1cb407136ed3-dev)`, matching the branch-head prefix and identifying the staged binary's source commit.
 - The snapshot's `LoadFolders.xml` has a `<v1.6>` group and no explicit `<v1.7>` group. The 1.7.5028 preflight nevertheless loaded CE v17.0 successfully from the official snapshot.
 
 ## Local copies checked
