@@ -1,6 +1,6 @@
 # 1.7.5028 baseline: 169a161 runtime
 
-Status: **planned; metadata committed before launch**.
+Status: **complete; fixture passed; performance gate failed**.
 
 ## Identity
 
@@ -31,3 +31,19 @@ $game = 'C:\Program Files (x86)\Steam\steamapps\common\RimWorld'
 - Gate decision: `baseline-169a161-1.7-5028-gate.txt`
 
 The raw file is the PowerShell runner's complete streamed output, including its temporary result path and final gate summary. The fixture file is copied from that result path after the process exits. No existing 1.7.5028 run directory or output was present.
+
+## Result
+
+- Harness result: terminal `PASS`; 24 sample rows and three map unloads.
+- Timing gate: **failed** (runner exit code 1); the fixture completed, but three workload comparisons exceeded the release budget.
+- Median and p95 timing deltas:
+
+  | Workload | Median delta | P95 delta | Within budget |
+  | --- | ---: | ---: |:---:|
+  | MovingTarget | 100.41% | 56.99% | No |
+  | Rotating | -10.36% | -17.84% | Yes |
+  | Static | 14.99% | 23.32% | No |
+  | ToggledDoor | 14.55% | 14.11% | No |
+
+- Completion: 2026-12-04 17:40:51 +09:00; game run took about 2m22s.
+- `moving-off-raw.txt` is a separately controlled MovingTarget profiler-off run with the same seed and tick window. It reproduces the baseline MovingTarget gate result for paired profiler analysis.
