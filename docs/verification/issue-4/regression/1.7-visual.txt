@@ -1,0 +1,50 @@
+
+빌드했습니다.
+    경고 0개
+    오류 0개
+
+경과 시간: 00:00:01.03
+Profile: C:\Users\techn\AppData\Local\Temp\SearchlightVisual-precise-88765816f87a4afba3ec7ec12f5ed2f7
+assemblyMvid=30f80380-47d4-4efd-8a3a-4c2fe5f06e2e
+Obstacle cache: item spawn/removal reused the footprint; wall spawn/removal refreshed it.
+setup; game=1.7.5028; map=(250, 1, 250); origin=(90, 0, 125); diameter=4
+lighting=precise; Harmony=3.0.4.0
+scene=18-tiles; cell=(99, 0, 125); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(0, 0, 0, 0)
+scene=18-tiles; cell=(108, 0, 125); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(0, 0, 0, 0)
+scene=18-tiles; cell=(109, 0, 125); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(0, 0, 0, 0)
+scene=18-tiles; cell=(99, 0, 128); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(0, 0, 0, 0)
+scene=18-tiles; sampledCells=0; uploadedBeamEnd=20.000; sky=0.0000; pairedMask=18-tiles-mask.png
+scene=60-tiles; cell=(120, 0, 125); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(0, 0, 0, 0)
+scene=60-tiles; cell=(149, 0, 126); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(0, 0, 0, 0)
+scene=60-tiles; cell=(150, 0, 125); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(0, 0, 0, 0)
+scene=60-tiles; cell=(151, 0, 125); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(0, 0, 0, 0)
+scene=60-tiles; sampledCells=0; uploadedBeamEnd=62.000; sky=0.0000; pairedMask=60-tiles-mask.png
+scene=60-tiles-tip; cell=(149, 0, 126); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(0, 0, 0, 0)
+scene=60-tiles-tip; cell=(150, 0, 125); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(0, 0, 0, 0)
+scene=60-tiles-tip; cell=(151, 0, 125); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(0, 0, 0, 0)
+scene=60-tiles-tip; sampledCells=0; uploadedBeamEnd=62.000; sky=0.0000; pairedMask=60-tiles-tip-mask.png
+scene=partial-wall; cell=(119, 0, 125); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(0, 0, 0, 0)
+scene=partial-wall; cell=(120, 0, 126); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(0, 0, 0, 0)
+scene=partial-wall; cell=(135, 0, 126); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(0, 0, 0, 0)
+scene=partial-wall; cell=(135, 0, 124); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(0, 0, 0, 0)
+scene=partial-wall; sampledCells=0; uploadedBeamEnd=62.000; sky=0.0000; pairedMask=partial-wall-mask.png
+scene=full-wall; cell=(119, 0, 125); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(0, 0, 0, 0)
+scene=full-wall; cell=(120, 0, 125); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(0, 0, 0, 0)
+scene=full-wall; cell=(121, 0, 125); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(0, 0, 0, 0)
+scene=full-wall; cell=(124, 0, 125); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(0, 0, 0, 0)
+scene=full-wall; sampledCells=0; uploadedBeamEnd=29.500; sky=0.0000; pairedMask=full-wall-mask.png
+probe pawn=Human50637; cell=(130, 0, 125); bodySize=1
+scene=empty-lane; beamProbe=(128, 0, 125); meshTransmissionLevel=15
+scene=empty-lane; cell=(125, 0, 125); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(0, 0, 0, 0)
+scene=empty-lane; cell=(126, 0, 125); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(0, 0, 0, 0)
+scene=empty-lane; cell=(130, 0, 125); intensity=43; artificialGround=0.5000; overlayCenter=RGBA(10, 10, 10, 0)
+scene=empty-lane; cell=(130, 0, 126); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(5, 5, 5, 0)
+scene=empty-lane; sampledCells=1; uploadedBeamEnd=62.000; sky=0.0000; pairedMask=empty-lane-mask.png
+probe pawn=Human50641; cell=(126, 0, 125); bodySize=1
+scene=pawn-shadow; beamProbe=(128, 0, 125); meshTransmissionLevel=10
+scene=pawn-shadow; cell=(125, 0, 125); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(5, 5, 5, 0)
+scene=pawn-shadow; cell=(126, 0, 125); intensity=44; artificialGround=0.5000; overlayCenter=RGBA(11, 11, 11, 0)
+scene=pawn-shadow; cell=(130, 0, 125); intensity=23; artificialGround=0.3247; overlayCenter=RGBA(5, 5, 5, 0)
+scene=pawn-shadow; cell=(130, 0, 126); intensity=0; artificialGround=0.0000; overlayCenter=RGBA(2, 2, 2, 0)
+scene=pawn-shadow; sampledCells=2; uploadedBeamEnd=62.000; sky=0.0000; pairedMask=pawn-shadow-mask.png
+PASS

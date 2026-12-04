@@ -1,0 +1,55 @@
+  복원할 프로젝트를 확인하는 중...
+  C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Mods\RW_Searchlight\Tests\Scenarios\ScenarioHarness.csproj을(를) 50밀리초 동안 복원했습니다.
+  ScenarioHarness -> C:\Users\techn\AppData\Local\Temp\SearchlightScenarios-aac0e4e3d52b4ef0b461cd13b4bb9b5f\HarnessMod\Assemblies\SearchlightScenarioHarness.dll
+
+빌드했습니다.
+    경고 0개
+    오류 0개
+
+경과 시간: 00:00:01.08
+Profile: C:\Users\techn\AppData\Local\Temp\SearchlightScenarios-aac0e4e3d52b4ef0b461cd13b4bb9b5f
+fresh log: C:\Users\techn\AppData\Local\Temp\SearchlightScenarios-aac0e4e3d52b4ef0b461cd13b4bb9b5f\fresh-console.log
+fresh exit code: 0
+current log: C:\Users\techn\AppData\Local\Temp\SearchlightScenarios-aac0e4e3d52b4ef0b461cd13b4bb9b5f\current-console.log
+current exit code: 0
+2026-12-03T22:44:34.1332267Z created; game=1.7.5028; assembly=0.1.0.0; assemblyMvid=30f80380-47d4-4efd-8a3a-4c2fe5f06e2e
+2026-12-03T22:44:38.2136593Z new-game; map=(250, 1, 250)
+2026-12-03T22:44:38.9904221Z setup; origin=(70, 0, 125); target=(82, 0, 125); ambientPawnsDespawned=7; policy=Independent/Independent; power=True/True
+2026-12-03T22:44:39.3811613Z fixed PASS; spot=(90, 0, 125); acquisitions=0
+2026-12-03T22:44:39.5266615Z sweep PASS; heading=126; acquisitions=3
+2026-12-03T22:44:39.5977706Z automatic-scan; start=126; end=102; operating=True
+2026-12-03T22:44:39.5982572Z range61 PASS; acquisitions=4
+2026-12-03T22:44:39.8465997Z range60 PASS; locked=Nelson; acquisitions=7
+2026-12-03T22:44:40.0969072Z leave-range PASS; lock=
+2026-12-03T22:44:40.3486702Z wall PASS; turretSpot=(72, 0, 105); towerSpot=(74, 0, 130)
+2026-12-03T22:44:40.5984592Z closed-door PASS
+2026-12-03T22:44:40.8482423Z open-door PASS; turretLock=Pepper
+2026-12-03T22:44:40.9441503Z target-roof PASS; turret=Pepper; tower=
+2026-12-03T22:44:41.0277058Z tower-roof PASS
+2026-12-03T22:44:41.3352451Z outward-tilt PASS; from=15; to=60; movingTicks=3; intermediateDarkTicks=2
+2026-12-03T22:44:41.3433429Z inward-tilt PASS; from=60; to=15; movingTicks=3
+2026-12-03T22:44:41.7184503Z smooth-rotation PASS; from=0; to=90; intermediateDarkTicks=41
+2026-12-03T22:44:41.9727360Z moving-boundary PASS; same spawned pawn walked 60->59->58->59->60->61; subcellAimSamples=65
+2026-12-03T22:44:42.2230266Z resume-sweep PASS; offset=36.39999; range=15
+2026-12-03T22:44:42.5139131Z target-ranking PASS; retainedOccluded=11126; selectedLowId=11138; equalDistanceHighId=11142; fartherId=11131
+2026-12-03T22:44:42.7182146Z power-and-destruction PASS; switch remained on during power loss
+2026-12-03T22:44:43.1099722Z perf-zero; ticks=180; elapsedMs=390
+2026-12-03T22:44:43.3607419Z perf-ten; ticks=180; elapsedMs=248; zeroMs=390; active=10
+2026-12-03T22:44:43.5685545Z sweep-angle30 PASS; minOffset=-15; maxOffset=15
+2026-12-03T22:44:43.8184493Z sweep-wrap-north PASS; minOffset=-15; maxOffset=15
+2026-12-03T22:44:45.6933154Z sweep-angle360 PASS; minOffset=-179.5991; maxOffset=180
+2026-12-03T22:44:45.7807316Z sweep-preview-ui PASS; clear-wall-door-reopen=true; gizmo-open-close=true
+2026-12-03T22:44:45.7842583Z moving-arc-boundary PASS; next-tick-release=true
+2026-12-03T22:44:45.7853891Z sweep-lock-boundary PASS; narrowing-and-rotation-release=true
+2026-12-03T22:44:45.8862025Z enemy-only-wait PASS; mode=Fixed; scans=3
+2026-12-03T22:44:46.0985326Z enemy-only-fixed-wake PASS; spot=(82, 0, 125)
+2026-12-03T22:44:46.2779156Z enemy-only-wait PASS; mode=Automatic; scans=9
+2026-12-03T22:44:46.4609227Z enemy-only-auto-wake PASS
+2026-12-03T22:44:46.4661030Z enemy-only PASS; fixed-detection; automatic-wake; lost-target-sleep; power-mode-cycle
+2026-12-03T22:44:46.6049536Z night-only network ready; context=fresh fixture; waitTicks=100; configuredWatts=150
+2026-12-03T22:44:47.1240120Z night-only SAVE (enabled daytime standby on a live power network)
+2026-12-03T22:44:54.7974792Z created; game=1.7.5028; assembly=0.1.0.0; assemblyMvid=30f80380-47d4-4efd-8a3a-4c2fe5f06e2e
+2026-12-03T22:44:57.1170147Z night-only save loaded; hour=17
+2026-12-03T22:44:58.2474206Z night-only network ready; context=reloaded fixture; waitTicks=90; configuredWatts=150
+2026-12-03T22:44:58.8023921Z night-only PASS (live network, save/load standby, 06:00/18:00 transitions, source loss)
+2026-12-03T22:44:58.8031292Z PASS; totalElapsedMs=4005

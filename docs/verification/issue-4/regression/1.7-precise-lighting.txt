@@ -1,0 +1,36 @@
+RimWorld 1.7.5028 rev893 lighting profile: C:\Users\techn\AppData\Local\Temp\SearchlightLighting-vanilla-precise-8c0eaf30382d4942a0ad3d6c952a64dc
+Mods: brrainz.harmony, ludeon.rimworld, DirectedSearchlights.Searchlight, searchlight.lightingharness
+  복원할 프로젝트를 확인하는 중...
+  C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Mods\RW_Searchlight\Tests\Lighting\LightingHarness.csproj을(를) 53밀리초 동안 복원했습니다.
+  LightingHarness -> C:\Users\techn\AppData\Local\Temp\SearchlightLighting-vanilla-precise-8c0eaf30382d4942a0ad3d6c952a64dc\HarnessMod\Assemblies\SearchlightLightingHarness.dll
+
+빌드했습니다.
+    경고 0개
+    오류 0개
+
+경과 시간: 00:00:06.72
+game=1.7.5028; phase=fresh; mode=PreciseField; assemblyMvid=30f80380-47d4-4efd-8a3a-4c2fe5f06e2e
+Harmony modVersion=3.0.4.0
+step=dark-baseline; tick=47531; sky=0.0000
+step=set-north; tick=47751; sky=0.0000
+tracking yard isolated; parkedColonists=3
+step=begin-turn-to-target; tick=47841; sky=0.0000
+step=rotation-settled; tick=47916; sky=0.0000
+turning; intermediateDarkTicks=41; target=0.3671/RGBA(26, 26, 26, 0)
+step=tracking-inward; tick=48097; sky=0.0000
+walking; direction=outward; interpolatedTicks=104; occupiedCenterBeyondFocusTicks=0; clearedVacatedCells=5; finalCell=(116, 0, 131); aim=80.538,36.497
+step=tracking-settled; tick=48278; sky=0.0000
+walking; direction=inward; interpolatedTicks=104; occupiedCenterBeyondFocusTicks=104; clearedVacatedCells=5; finalCell=(110, 0, 125); aim=90.000,30.000
+step=alternate-mode; tick=48318; sky=0.0000
+step=alternate-provider-live; tick=48358; sky=0.0000
+alternateMode=LegacyEndpoint; endpoint=0.5000/RGBA(195, 179, 147, 0); mid=0.0000/RGBA(0, 0, 0, 0)
+step=daylight-with-restored-provider; tick=75898; sky=1.0000
+step=save; tick=108438; sky=0.0000
+save; mode=PreciseField; endpoint=0.5000/RGBA(36, 36, 36, 0); mid=0.0000/RGBA(0, 0, 0, 0)
+PASS fresh
+game=1.7.5028; phase=reload; mode=PreciseField; assemblyMvid=30f80380-47d4-4efd-8a3a-4c2fe5f06e2e
+Harmony modVersion=3.0.4.0
+step=reload; tick=108469; sky=0.0000
+reload; mode=PreciseField; endpoint=0.5000/RGBA(36, 36, 36, 0); mid=0.0000/RGBA(0, 0, 0, 0)
+step=reload-despawn; tick=108509; sky=0.0000
+PASS reload

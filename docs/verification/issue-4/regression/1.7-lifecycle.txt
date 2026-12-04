@@ -1,0 +1,20 @@
+RimWorld 1.7.5028 rev893 lighting profile: C:\Users\techn\AppData\Local\Temp\SearchlightLighting-vanilla-lifecycle-558f3a7b332f4e17ae975bde28b1b7c1
+Mods: brrainz.harmony, ludeon.rimworld, DirectedSearchlights.Searchlight, searchlight.lightingharness
+  복원할 프로젝트를 확인하는 중...
+  C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Mods\RW_Searchlight\Tests\Lighting\LightingHarness.csproj을(를) 47밀리초 동안 복원했습니다.
+  LightingHarness -> C:\Users\techn\AppData\Local\Temp\SearchlightLighting-vanilla-lifecycle-558f3a7b332f4e17ae975bde28b1b7c1\HarnessMod\Assemblies\SearchlightLightingHarness.dll
+
+빌드했습니다.
+    경고 0개
+    오류 0개
+
+경과 시간: 00:00:01.19
+hook cleanup attempted both hooks independently and retried the failed hook
+game=1.7.5028; assemblyMvid=30f80380-47d4-4efd-8a3a-4c2fe5f06e2e
+map unload cycle=1; managedBytesBeforeGc=773649096; managedBytesAfterGc=741678184; weakMapRetainedByGame=True
+map unload cycle=2; managedBytesBeforeGc=769425376; managedBytesAfterGc=745679576; weakMapRetainedByGame=True
+map unload cycle=3; managedBytesBeforeGc=774162144; managedBytesAfterGc=749418376; weakMapRetainedByGame=True
+saved=C:\Users\techn\AppData\Local\Temp\SearchlightLighting-vanilla-lifecycle-558f3a7b332f4e17ae975bde28b1b7c1\Saves\searchlight-lighting-lifecycle.rws
+PASS fresh
+game=1.7.5028; assemblyMvid=30f80380-47d4-4efd-8a3a-4c2fe5f06e2e
+PASS reload
