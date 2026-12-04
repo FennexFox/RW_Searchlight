@@ -1,0 +1,10 @@
+2026-12-05T06:58:44.2896598+09:00 START mesh game=5028 rev893 MVID=2a4ac36a-186d-427c-9542-ee7979f21963 source=68f4423 cmd=pwsh -NoProfile -File ./Tests/Visual/Run-Visual.ps1 -RimWorldPath C:/Temp/RW_Searchlight_issue4_5028_game -PreciseLighting
+2026-12-05T06:59:16.9654021+09:00 END mesh exit=1
+2026-12-05T06:59:16.9743221+09:00 START frames game=5028 rev893 MVID=2a4ac36a-186d-427c-9542-ee7979f21963 source=68f4423 cmd=pwsh -NoProfile -File ./Tests/Visual/Run-Visual.ps1 -RimWorldPath C:/Temp/RW_Searchlight_issue4_5028_game -RenderedPerformance
+2026-12-05T06:59:43.4453752+09:00 END frames exit=0
+2026-12-05T06:59:43.4499991+09:00 START ce-precise game=5028 rev893 MVID=2a4ac36a-186d-427c-9542-ee7979f21963 source=68f4423 cmd=pwsh -NoProfile -File ./Tests/Lighting/Run-Lighting.ps1 -RimWorldPath C:/Temp/RW_Searchlight_issue4_5028_game -Case ce -Mode precise
+2026-12-05T07:00:40.3924171+09:00 END ce-precise exit=0
+2026-12-05T07:00:40.3935718+09:00 START ce-shadows game=5028 rev893 MVID=2a4ac36a-186d-427c-9542-ee7979f21963 source=68f4423 cmd=pwsh -NoProfile -File ./Tests/Lighting/Run-Lighting.ps1 -RimWorldPath C:/Temp/RW_Searchlight_issue4_5028_game -Case ce -PawnShadows
+2026-12-05T07:01:55.4038187+09:00 END ce-shadows exit=0
+2026-12-05T07:01:55.4051869+09:00 START ce-optics game=5028 rev893 MVID=2a4ac36a-186d-427c-9542-ee7979f21963 source=68f4423 cmd=pwsh -NoProfile -File ./Tests/Optics/Run-Optics.ps1 -RimWorldDir C:/Temp/RW_Searchlight_issue4_5028_game
+2026-12-05T07:02:17.7092053+09:00 END ce-optics exit=0

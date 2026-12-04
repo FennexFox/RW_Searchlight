@@ -1,0 +1,28 @@
+
+鍮뚮뱶?덉뒿?덈떎.
+    寃쎄퀬 0媛?
+    ?ㅻ쪟 0媛?
+
+寃쎄낵 ?쒓컙: 00:00:05.86
+Profile: C:\Users\techn\AppData\Local\Temp\SearchlightVisual-precise-9d82bd5734ed4647bba8e3703f29645b
+assemblyMvid=2a4ac36a-186d-427c-9542-ee7979f21963
+Obstacle cache: item spawn/removal reused the footprint; wall spawn/removal refreshed it.
+setup; game=1.7.5028; map=(250, 1, 250); origin=(90, 0, 125); diameter=4
+lighting=precise; Harmony=3.0.4.0
+mesh-diff=convergent-short-narrow; covers=0/0; coverMismatches=0; vertices=291; uvs=291; triangles=382; vertexMismatches=0; uvMismatches=0; triangleMismatches=0; uploadPositionMismatches=0; uploadUvMismatches=0; uploadTriangleMismatches=0; boundsMismatches=0; descriptorMismatches=0; subMeshes=1; indexCount=1146; topology=Triangles; indexFormat=UInt16; multiCellThing=False; overlappingThings=False
+mesh-diff=narrow-diagonal; covers=5/5; coverMismatches=0; vertices=328; uvs=328; triangles=164; vertexMismatches=0; uvMismatches=0; triangleMismatches=0; uploadPositionMismatches=0; uploadUvMismatches=0; uploadTriangleMismatches=0; boundsMismatches=0; descriptorMismatches=0; subMeshes=1; indexCount=492; topology=Triangles; indexFormat=UInt16; multiCellThing=False; overlappingThings=False
+mesh-diff=closed-door; covers=0/0; coverMismatches=0; vertices=111; uvs=111; triangles=92; vertexMismatches=0; uvMismatches=0; triangleMismatches=0; uploadPositionMismatches=0; uploadUvMismatches=0; uploadTriangleMismatches=0; boundsMismatches=0; descriptorMismatches=0; subMeshes=1; indexCount=276; topology=Triangles; indexFormat=UInt16; multiCellThing=False; overlappingThings=False
+FAIL System.ArgumentException: Object of type 'System.Int32' cannot be converted to type 'System.Boolean'.
+[Ref DEC0925A]
+   at System.RuntimeType.CheckValue(Object& value, Binder binder, CultureInfo culture, BindingFlags invokeAttr) in System.Private.CoreLib.dll:token 0x60008ea+0xab
+   at System.Reflection.FieldAccessor.SetValue(Object obj, Object value, BindingFlags invokeAttr, Binder binder, CultureInfo culture) in System.Private.CoreLib.dll:token 0x60088a1+0x255
+   at System.Reflection.FieldInfo.SetValue(Object obj, Object value) in System.Private.CoreLib.dll:token 0x60084a0+0x0
+   at SearchlightVisualHarness.PreciseVisualFixture.RunSyntheticMeshDifferentials() in C:\Temp\RW_Searchlight_issue4_upload5028\Tests\Visual\PreciseVisualFixture.cs:line 265
+   at SearchlightVisualHarness.PreciseVisualFixture.Update() in C:\Temp\RW_Searchlight_issue4_upload5028\Tests\Visual\PreciseVisualFixture.cs:line 91
+   at SearchlightVisualHarness.CaptureCheck.GameComponentUpdate() in C:\Temp\RW_Searchlight_issue4_upload5028\Tests\Visual\VisualHarness.cs:line 58
+Exception: C:\Temp\RW_Searchlight_issue4_upload5028\Tests\Visual\Run-Visual.ps1:97
+Line |
+  97 |          throw "Visual harness failed with exit code $($process.ExitCo …
+     |          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Visual harness failed with exit code 0. Profile:
+     | C:\Users\techn\AppData\Local\Temp\SearchlightVisual-precise-9d82bd5734ed4647bba8e3703f29645b
