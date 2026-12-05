@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using RimWorld;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -17,6 +18,24 @@ namespace DirectedSearchlights
         private const string CombatExtendedPackageId = "ceteam.combatextended";
         private static readonly Texture2D[] Gradients = new Texture2D[6 * GradientStepsPerCell + 1];
         private static readonly Texture2D[] ShadowGradients = new Texture2D[Gradients.Length];
+        private static readonly VertexAttributeDescriptor[] VertexLayout =
+        {
+            new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4)
+        };
+
+        [StructLayout(LayoutKind.Sequential)]
+        private readonly struct MeshVertex
+        {
+            public readonly Vector3 Position;
+            public readonly Vector4 TextureCoordinate;
+
+            public MeshVertex(Vector3 position, Vector2 uv)
+            {
+                Position = position;
+                TextureCoordinate = new Vector4(uv.x, uv.y, 0f, 0f);
+            }
+        }
 
         private Mesh mesh;
         private bool meshDirty;
@@ -173,13 +192,7 @@ namespace DirectedSearchlights
             if (meshDirty)
             {
                 using OpticsProfiler.Scope uploadScope = OpticsProfiler.Measure(OpticsProfileStage.MeshUpload);
-                if (mesh == null) { mesh = new Mesh(); mesh.MarkDynamic(); }
-                else mesh.Clear();
-                if (vertices.Count > ushort.MaxValue && mesh.indexFormat != IndexFormat.UInt32)
-                    mesh.indexFormat = IndexFormat.UInt32;
-                mesh.SetVertices(vertices);
-                mesh.SetUVs(0, uvs);
-                mesh.SetTriangles(triangles, 0);
+                UploadMesh();
                 material.mainTexture = shadows.HasCover
                     ? ShadowGradients[gradientDiameterStep] ?? (ShadowGradients[gradientDiameterStep] =
                         BeamShadowGradient.Create((float)gradientDiameterStep / GradientStepsPerCell))
@@ -189,6 +202,64 @@ namespace DirectedSearchlights
             }
             Graphics.DrawMesh(mesh, Matrix4x4.identity, material, 0);
             OpticsProfiler.Add(OpticsProfileCounter.DrawCalls);
+        }
+
+        private void UploadMesh()
+        {
+            if (mesh == null)
+            {
+                mesh = new Mesh();
+                mesh.MarkDynamic();
+            }
+
+            // Write directly to the replacement mesh storage. The list-based setters
+            // copy the vertices, expanded UVs and indices through managed arrays.
+            Mesh.MeshDataArray writable = Mesh.AllocateWritableMeshData(1);
+            bool applied = false;
+            var bounds = new Bounds();
+            try
+            {
+                Mesh.MeshData data = writable[0];
+                data.SetVertexBufferParams(vertices.Count, VertexLayout);
+                var vertexBuffer = data.GetVertexData<MeshVertex>();
+                Vector3 min = vertices[0];
+                Vector3 max = min;
+                for (int i = 0; i < vertices.Count; i++)
+                {
+                    Vector3 vertex = vertices[i];
+                    vertexBuffer[i] = new MeshVertex(vertex, uvs[i]);
+                    min = Vector3.Min(min, vertex);
+                    max = Vector3.Max(max, vertex);
+                }
+
+                if (vertices.Count > ushort.MaxValue || mesh.indexFormat == IndexFormat.UInt32)
+                {
+                    data.SetIndexBufferParams(triangles.Count, IndexFormat.UInt32);
+                    var indexBuffer = data.GetIndexData<int>();
+                    for (int i = 0; i < triangles.Count; i++) indexBuffer[i] = triangles[i];
+                }
+                else
+                {
+                    data.SetIndexBufferParams(triangles.Count, IndexFormat.UInt16);
+                    var indexBuffer = data.GetIndexData<ushort>();
+                    for (int i = 0; i < triangles.Count; i++) indexBuffer[i] = (ushort)triangles[i];
+                }
+
+                bounds.SetMinMax(min, max);
+                data.subMeshCount = 1;
+                data.SetSubMesh(0, new SubMeshDescriptor(0, triangles.Count)
+                {
+                    bounds = bounds,
+                    vertexCount = vertices.Count
+                }, MeshUpdateFlags.DontRecalculateBounds);
+                Mesh.ApplyAndDisposeWritableMeshData(writable, mesh, MeshUpdateFlags.DontRecalculateBounds);
+                applied = true;
+            }
+            finally
+            {
+                if (!applied) writable.Dispose();
+            }
+            mesh.bounds = bounds;
         }
 
         internal void SampleLight(Dictionary<int, byte> destination)
