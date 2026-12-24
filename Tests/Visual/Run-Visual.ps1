@@ -29,7 +29,7 @@ $harness = Join-Path $profile 'HarnessMod'
 $assemblyDir = Join-Path $harness 'Assemblies'
 $about = Join-Path $harness 'About'
 New-Item -ItemType Directory -Path $config,$about,$assemblyDir | Out-Null
-'<Prefs><runInBackground>True</runInBackground></Prefs>' | Set-Content -LiteralPath (Join-Path $config 'Prefs.xml') -Encoding utf8
+'<Prefs><runInBackground>True</runInBackground><automaticPauseMode>Never</automaticPauseMode></Prefs>' | Set-Content -LiteralPath (Join-Path $config 'Prefs.xml') -Encoding utf8
 @"
 <ModMetaData>
   <name>Searchlight Visual Harness</name>

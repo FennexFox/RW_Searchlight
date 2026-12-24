@@ -30,7 +30,7 @@ The runner prints a `Result:` path before launching RimWorld. Each completed
 window is appended there. For a full run, check the loaded assembly MVID, the
 72 sample rows, three map unloads and the terminal fixture result before
 interpreting the timing gate. An exit code of 1 also occurs when a complete
-run misses the thresholds. The [1.7.5041 record](../../docs/verification/issue-4/5041/README.md) has
+run misses the thresholds. The [issue #9 baseline](../../docs/verification/issue-9/baseline/README.md) has
 the current full run. The [candidate record](../../docs/verification/issue-4/candidate/README.md)
 has the separate crossing measurements.
 

@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Coordination*.cs" Condition="'$(LegacyOnly)' != 'True'" />
+    <Compile Include="../PauseRecorder.cs" Condition="'$(LegacyOnly)' != 'True'" />
     <Compile Include="LegacySaveHarness.cs" Condition="'$(LegacyOnly)' == 'True'" />
     <Reference Include="../../Assemblies/DirectedSearchlights.dll" Private="false" />
   </ItemGroup>

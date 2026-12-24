@@ -5,8 +5,10 @@
 The mod supports RimWorld 1.7. It requires Harmony. New games start with
 **Pawns in beam** lighting. Saves without a lighting mode use **Endpoint only**.
 
+- The [issue #9 baseline](verification/issue-9/baseline/README.md) holds the latest
+  full performance run.
 - The [1.7.5041 record](verification/issue-4/5041/README.md) holds the latest
-  release performance run, Combat Extended checks and default-mode checks.
+  Combat Extended checks and default-mode checks.
 - The performance limits are defined in the
   [performance harness guide](../Tests/LightingPerformance/README.md).
 - Combat Extended was tested with a 17.0 development snapshot. Repeat the CE
@@ -28,7 +30,8 @@ verification records.
 
 | Record | Contents |
 | --- | --- |
-| [Issue #4 on 1.7.5041](verification/issue-4/5041/README.md) | Current release run, CE checks and default-mode checks |
+| [Issue #9 baseline](verification/issue-9/baseline/README.md) | Current full performance run, taken before issue #9 |
+| [Issue #4 on 1.7.5041](verification/issue-4/5041/README.md) | Earlier full run, CE checks and default-mode checks |
 | [Issue #4 on 1.7.5028](verification/issue-4/5028/README.md) | Profiling and the optimizations tried |
 | [Issue #4 candidate](verification/issue-4/candidate/README.md), [baseline](verification/issue-4/baseline/README.md), [stage timings](verification/issue-4/diagnostics/README.md), [rendered frames](verification/issue-4/frames/README.md), [regression](verification/issue-4/regression/README.md) | Earlier 1.6 and 1.7 measurements |
 | [Pawn lighting and shadows](verification/partial-shadows/README.md) | Measured light at pawns, and the cells CE samples |

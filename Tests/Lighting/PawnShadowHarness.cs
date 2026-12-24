@@ -21,6 +21,7 @@ namespace SearchlightLightingHarness
         private readonly Dictionary<RaceProperties, float> originalSize = new();
         private readonly string output;
         private readonly bool requireCe;
+        private readonly PauseRecorder pauseRecorder = new PauseRecorder();
         private Map map;
         private IntVec3 origin;
         private Building_Searchlight lamp, secondLamp;
@@ -52,6 +53,7 @@ namespace SearchlightLightingHarness
             if (string.IsNullOrEmpty(output) || finished || Find.CurrentMap == null || Current.ProgramState != ProgramState.Playing) return;
             try
             {
+                pauseRecorder.Update(Record);
                 if (tickCheck != null || Tick < nextTick || Time.frameCount < nextFrame) return;
                 if (map == null) { Setup(Find.CurrentMap); return; }
                 if (steps.Count == 0) { Finish("PASS fresh"); return; }

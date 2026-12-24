@@ -19,6 +19,7 @@ namespace SearchlightLightingHarness
         private readonly string runPhase;
         private readonly bool requireCe;
 
+        private readonly PauseRecorder pauseRecorder = new PauseRecorder();
         private IntVec3 probe;
         private Pawn shooter;
         private Pawn target;
@@ -72,6 +73,7 @@ namespace SearchlightLightingHarness
         public override void GameComponentUpdate()
         {
             var map = Find.CurrentMap;
+            if (!string.IsNullOrEmpty(output) && stage != -1) pauseRecorder.Update(Record);
             if (string.IsNullOrEmpty(output) || stage == -1 || map == null ||
                 Current.ProgramState != ProgramState.Playing || Time.frameCount < readyFrame ||
                 Find.TickManager.TicksGame < readyTick)

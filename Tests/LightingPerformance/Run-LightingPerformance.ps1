@@ -77,7 +77,7 @@ $mods += @('DirectedSearchlights.Searchlight', 'searchlight.lightingperformanceh
 $items = ($mods | ForEach-Object { '    <li>' + $_ + '</li>' }) -join "`r`n"
 "<ModsConfigData><version>$gameVersion</version><activeMods>`r`n$items`r`n</activeMods></ModsConfigData>" |
     Set-Content -LiteralPath (Join-Path $config 'ModsConfig.xml') -Encoding utf8
-'<Prefs><devMode>True</devMode><pauseOnLoad>False</pauseOnLoad><runInBackground>True</runInBackground></Prefs>' |
+'<Prefs><devMode>True</devMode><pauseOnLoad>False</pauseOnLoad><runInBackground>True</runInBackground><automaticPauseMode>Never</automaticPauseMode></Prefs>' |
     Set-Content -LiteralPath (Join-Path $config 'Prefs.xml') -Encoding utf8
 $assembly = Get-SearchlightAssemblyPath $mod
 $expectedMvid = Get-AssemblyMvid $assembly
