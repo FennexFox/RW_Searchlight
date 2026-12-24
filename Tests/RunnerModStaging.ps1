@@ -16,6 +16,17 @@ function Get-AssemblyMvid {
     return [Reflection.Assembly]::Load($assemblyBytes).ManifestModule.ModuleVersionId.ToString('D')
 }
 
+# Performance runs can compare against checkouts that still use the older 1.7/ layout.
+function Get-SearchlightAssemblyPath {
+    param([string]$Checkout)
+
+    foreach ($folder in 'Assemblies', '1.7/Assemblies') {
+        $path = Join-Path $Checkout "$folder/DirectedSearchlights.dll"
+        if (Test-Path -LiteralPath $path -PathType Leaf) { return $path }
+    }
+    throw "Searchlight assembly missing in $Checkout"
+}
+
 function Test-ModPathIsCheckout {
     param([IO.FileSystemInfo]$Mod, [string]$Checkout)
 

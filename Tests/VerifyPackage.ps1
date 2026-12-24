@@ -2,7 +2,7 @@
 param([ValidateSet('1.7')][string]$GameVersion = '1.7')
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$assemblyDir = Join-Path $root "$GameVersion/Assemblies"
+$assemblyDir = Join-Path $root 'Assemblies'
 $libraries = @(Get-ChildItem -LiteralPath $assemblyDir -Filter '*.dll')
 if ($libraries.Count -ne 1 -or $libraries[0].Name -ne 'DirectedSearchlights.dll') {
     throw 'Distribute only DirectedSearchlights.dll in the game assembly folder.'
@@ -11,7 +11,7 @@ $assembly = [Reflection.AssemblyName]::GetAssemblyName($libraries[0].FullName)
 if ($assembly.Name -ne 'DirectedSearchlights') { throw 'Unexpected assembly identity.' }
 
 $defs = @{}
-foreach ($file in Get-ChildItem -LiteralPath (Join-Path $root "$GameVersion/Defs") -Recurse -Filter '*.xml') {
+foreach ($file in Get-ChildItem -LiteralPath (Join-Path $root 'Defs') -Recurse -Filter '*.xml') {
     $xml = [xml](Get-Content -LiteralPath $file.FullName -Encoding utf8 -Raw)
     foreach ($def in $xml.SelectNodes('/Defs/ThingDef[defName]')) {
         $name = $def.defName

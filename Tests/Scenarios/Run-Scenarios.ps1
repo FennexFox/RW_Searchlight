@@ -11,12 +11,11 @@ $modDir = (Resolve-Path -LiteralPath (Join-Path $scenarioDir '..\..')).Path
 if (!$RimWorldPath) { $RimWorldPath = Join-Path $modDir '..\..' }
 $gameDir = (Resolve-Path -LiteralPath $RimWorldPath).Path
 $version = Get-Content -LiteralPath (Join-Path $gameDir 'Version.txt') -TotalCount 1
-if ($version -notmatch '^(1\.[67])\.') { throw "Expected RimWorld 1.6 or 1.7, found $version" }
-$gameVersion = $Matches[1]
-$exeName = if ($gameVersion -eq '1.7') { 'RimWorld.exe' } else { 'RimWorldWin64.exe' }
-$exe = Join-Path $gameDir $exeName
+if ($version -notmatch '^1\.7\.') { throw "Expected RimWorld 1.7, found $version" }
+$gameVersion = '1.7'
+$exe = Join-Path $gameDir 'RimWorld.exe'
 if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "RimWorld executable missing: $exe" }
-$expectedMvid = Get-AssemblyMvid (Join-Path $modDir "$gameVersion/Assemblies/DirectedSearchlights.dll")
+$expectedMvid = Get-AssemblyMvid (Join-Path $modDir 'Assemblies/DirectedSearchlights.dll')
 
 $profile = Join-Path $env:TEMP ('SearchlightScenarios-' + [guid]::NewGuid().ToString('N'))
 $config = Join-Path $profile 'Config'
@@ -28,7 +27,7 @@ New-Item -ItemType Directory -Path $config,$saves,$about,$assemblyDir | Out-Null
 '<Prefs><devMode>True</devMode><pauseOnLoad>False</pauseOnLoad><runInBackground>True</runInBackground></Prefs>' |
     Set-Content -LiteralPath (Join-Path $config 'Prefs.xml') -Encoding utf8
 Copy-Item -LiteralPath (Join-Path $scenarioDir 'HarnessMod/About/About.xml') -Destination $about
-dotnet build (Join-Path $scenarioDir 'ScenarioHarness.csproj') -c Release "-p:RimWorldDir=$gameDir" "-p:GameVersion=$gameVersion" "-p:OutputPath=$assemblyDir/" "-p:BaseIntermediateOutputPath=$profile/obj/" --nologo
+dotnet build (Join-Path $scenarioDir 'ScenarioHarness.csproj') -c Release "-p:RimWorldDir=$gameDir" "-p:OutputPath=$assemblyDir/" "-p:BaseIntermediateOutputPath=$profile/obj/" --nologo
 if ($LASTEXITCODE -ne 0) { throw 'Scenario harness build failed' }
 
 $mods = @('ludeon.rimworld', 'DirectedSearchlights.Searchlight', 'searchlight.scenarioharness')
@@ -59,10 +58,6 @@ try {
             ' -ds-scenario-result="' + $result + '"'
         if ($PreciseLighting) { $argLine += ' -ds-scenario-precise-lighting' }
         if ($phase -ne 'current') { $argLine = '-quicktest ' + $argLine }
-        if ($gameVersion -eq '1.6') {
-            $log = Join-Path $profile "$phase-Player.log"
-            $argLine += ' -logFile "' + $log + '" -screen-width 1280 -screen-height 800'
-        }
         Write-Output "$phase log: $log"
         $resultLineCount = if (Test-Path -LiteralPath $result) { @(Get-Content -LiteralPath $result).Count } else { 0 }
         $proc = $null
@@ -71,9 +66,7 @@ try {
                 -RedirectStandardOutput (Join-Path $profile "$phase-console.log") `
                 -RedirectStandardError (Join-Path $profile "$phase-console-error.log")
             $null = $proc.Handle
-            if ($gameVersion -eq '1.7') {
-                & (Join-Path $scenarioDir '../Enable-TestRendering.ps1') -GameProcess $proc
-            }
+            & (Join-Path $scenarioDir '../Enable-TestRendering.ps1') -GameProcess $proc
             if (!$proc.WaitForExit($TimeoutSeconds * 1000)) {
                 throw "Scenario $phase phase timed out after $TimeoutSeconds seconds; profile $profile"
             }

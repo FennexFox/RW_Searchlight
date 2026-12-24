@@ -18,11 +18,9 @@ if (!$ModPath) { $ModPath = Join-Path $PSScriptRoot '../..' }
 $game = (Resolve-Path -LiteralPath $RimWorldPath).Path
 $mod = (Resolve-Path -LiteralPath $ModPath).Path
 $version = Get-Content -LiteralPath (Join-Path $game 'Version.txt') -TotalCount 1
-if ($version -notmatch '^(1\.[67])\.') { throw "Expected RimWorld 1.6 or 1.7, found $version" }
-$gameVersion = $Matches[1]
-$assembly = Join-Path $mod "$gameVersion/Assemblies/DirectedSearchlights.dll"
-if (!(Test-Path -LiteralPath $assembly -PathType Leaf)) { throw "Matching Searchlight assembly missing: $assembly" }
+if ($version -notmatch '^1\.7\.') { throw "Expected RimWorld 1.7, found $version" }
 . (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')
+$assembly = Get-SearchlightAssemblyPath $mod
 $expectedMvid = Get-AssemblyMvid $assembly
 $workloads = @('CrossingStationary', 'CrossingRotating', 'CrossingTracking')
 # Each isolated process starts at repeat 1, so the harness uses this fixed mode order on all five launches.

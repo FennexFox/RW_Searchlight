@@ -6,7 +6,7 @@
     <RootNamespace>DirectedSearchlights</RootNamespace>
     <Version>0.1.0</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <OutputPath>../1.7/Assemblies/</OutputPath>
+    <OutputPath>../Assemblies/</OutputPath>
     <DebugType>none</DebugType>
     <Deterministic>true</Deterministic>
     <PathMap>$(MSBuildProjectDirectory)=/DirectedSearchlights/Source</PathMap>

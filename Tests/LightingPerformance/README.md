@@ -78,14 +78,15 @@ means per-thread allocation deltas are used. If the runtime lacks the API or
 the control does not register the expected bytes, results are labeled
 `managedHeapEstimate` instead.
 
-Combat Extended can be enabled for the same receiver-count comparison on
-RimWorld 1.6 only. The runner rejects this option on 1.7. The runner adds the CE package to its isolated mod list and
+The Combat Extended option was used for the same receiver-count comparison on
+RimWorld 1.6. The runner rejects it on 1.7, where it has not been checked. When
+enabled, the runner adds the CE package to its isolated mod list and
 finds it in `Mods` or Workshop; pass `-CombatExtendedPath` if installed
 elsewhere. The profiler includes CE's neighboring-cell receiver-test counter
 when the instrumented assembly exposes it.
 
 ```powershell
-./Tests/LightingPerformance/Run-LightingPerformance.ps1 -RimWorldPath $game16 -CombatExtended -Counts 10 -PawnCount 50 -Workloads 'NoCover,StaticCover,DenseCover' -OpticsProfile
+./Tests/LightingPerformance/Run-LightingPerformance.ps1 -RimWorldPath $game -CombatExtended -Counts 10 -PawnCount 50 -Workloads 'NoCover,StaticCover,DenseCover' -OpticsProfile
 ```
 
 The targeted pawn-crossing workloads use ten seed-derived pawns, one per lamp

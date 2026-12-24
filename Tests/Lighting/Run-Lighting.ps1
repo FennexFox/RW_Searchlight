@@ -17,12 +17,11 @@ $mod = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')
 
 $version = Get-Content -LiteralPath (Join-Path $game 'Version.txt') -TotalCount 1
-if ($version -notmatch '^(1\.[67])\.') { throw "Expected RimWorld 1.6 or 1.7, found $version" }
-$gameVersion = $Matches[1]
-$exeName = if ($gameVersion -eq '1.7') { 'RimWorld.exe' } else { 'RimWorldWin64.exe' }
-$exe = Join-Path $game $exeName
+if ($version -notmatch '^1\.7\.') { throw "Expected RimWorld 1.7, found $version" }
+$gameVersion = '1.7'
+$exe = Join-Path $game 'RimWorld.exe'
 if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Game executable missing: $exe" }
-$expectedMvid = Get-AssemblyMvid (Join-Path $mod "$gameVersion/Assemblies/DirectedSearchlights.dll")
+$expectedMvid = Get-AssemblyMvid (Join-Path $mod 'Assemblies/DirectedSearchlights.dll')
 
 $fixtureId = [guid]::NewGuid().ToString('N')
 $variant = if ($PawnShadows) { "$Case-pawn-shadows" } elseif ($Lifecycle) { "$Case-lifecycle" } elseif ($Mode) { "$Case-$Mode" } else { $Case }
@@ -61,7 +60,7 @@ $items
 Write-Output "RimWorld $version lighting profile: $profile"
 Write-Output "Mods: $($mods -join ', ')"
 & dotnet build (Join-Path $PSScriptRoot 'LightingHarness.csproj') -c Release "-p:RimWorldDir=$game" `
-    "-p:GameVersion=$gameVersion" "-p:OutputPath=$assemblies/" "-p:BaseIntermediateOutputPath=$profile/obj/" --nologo
+    "-p:OutputPath=$assemblies/" "-p:BaseIntermediateOutputPath=$profile/obj/" --nologo
 if ($LASTEXITCODE -ne 0) { throw 'Lighting harness build failed. Build the matching mod package first.' }
 
 function Invoke-LightingGame([string]$Phase) {
@@ -71,19 +70,13 @@ function Invoke-LightingGame([string]$Phase) {
     if ($Phase -eq 'fresh') { $arguments += ' -quicktest' }
     if ($Case -eq 'ce') { $arguments += ' -ds-lighting-require-ce' }
     if ($Mode) { $arguments += ' -ds-lighting-mode=' + $Mode }
-    if ($gameVersion -eq '1.6') {
-        $arguments += ' -logFile "' + (Join-Path $profile "$Phase-Player.log") +
-            '" -screen-fullscreen 0 -screen-width 1280 -screen-height 800'
-    }
     $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
     $process = Start-Process -FilePath $exe -ArgumentList $arguments -WorkingDirectory $game -WindowStyle Hidden `
         -PassThru -RedirectStandardOutput (Join-Path $profile "$Phase-console.log") `
         -RedirectStandardError (Join-Path $profile "$Phase-console-error.log")
     try {
         $null = $process.Handle
-        if ($gameVersion -eq '1.7') {
-            & (Join-Path $PSScriptRoot '../Enable-TestRendering.ps1') -GameProcess $process -Deadline $deadline
-        }
+        & (Join-Path $PSScriptRoot '../Enable-TestRendering.ps1') -GameProcess $process -Deadline $deadline
         $remaining = [int][Math]::Max(0, ($deadline - [DateTime]::UtcNow).TotalMilliseconds)
         $exited = $process.WaitForExit($remaining)
         $resultText = if (Test-Path -LiteralPath $result) { Get-Content -LiteralPath $result -Raw } else { '' }

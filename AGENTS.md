@@ -7,7 +7,7 @@ These instructions apply throughout the RimWorld mod unless a nearer `AGENTS.md`
 - `Source/Building_Searchlight.cs` owns the lamp's operating state, aim, power draw, endpoint light and saved settings. Preserve existing Scribe keys and check defaults against both new buildings and older saves.
 - `Source/SearchlightMap.cs` owns per-map registration and drawing. `Source/TargetCoordinator.cs` manages target assignment and reservations, and `Source/DetectionAlerts.cs` manages notifications. Check despawn, power loss and map removal when changing map-owned state.
 - `Source/BeamGrid.cs` contains geometry and grid traversal. `Source/BeamField.cs` builds and draws the clipped mesh. Keep the simulation and main-thread mesh upload in their respective paths.
-- Edit building Defs in `1.7/Defs`. Keep player-facing strings synchronized in `Languages/English` and `Languages/Korean`.
+- Edit building Defs in `Defs`. Keep player-facing strings synchronized in `Languages/English` and `Languages/Korean`.
 
 ## Behavior to preserve
 
@@ -45,7 +45,7 @@ Set `$game` to the same RimWorld installation used for the build.
 | Game startup or optional-mod integration | `Tests/Runtime/Run-Runtime.ps1 -RimWorldDir $game` with the relevant `-Case` |
 | Packaged assembly, Defs or textures | `Tests/VerifyPackage.ps1` (defaults to RimWorld 1.7) |
 
-For the coordination check, build the matching versioned DLL first. The runner uses this checkout in the selected game's Mods folder, staging a temporary junction when needed, and checks the loaded assembly's MVID in every phase.
+For the coordination check, build the DLL first. The runner uses this checkout in the selected game's Mods folder, staging a temporary junction when needed, and checks the loaded assembly's MVID in every phase.
 
 Use the existing harness runners and their isolated save-data profiles. Keep the player's saves, active mod list and configuration intact. Report the commands, game version, relevant mod versions and observed results. Identify any target that could only be built or could not be exercised.
 

@@ -24,10 +24,9 @@ $modRoot = if ($ModPath) { $ModPath } else { Join-Path $PSScriptRoot '../..' }
 $mod = (Resolve-Path -LiteralPath $modRoot).Path
 . (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')
 $version = Get-Content -LiteralPath (Join-Path $game 'Version.txt') -TotalCount 1
-if ($version -notmatch '^(1\.[67])\.') { throw "Expected RimWorld 1.6 or 1.7, found $version" }
-$gameVersion = $Matches[1]
-$exeName = if ($gameVersion -eq '1.7') { 'RimWorld.exe' } else { 'RimWorldWin64.exe' }
-$exe = Join-Path $game $exeName
+if ($version -notmatch '^1\.7\.') { throw "Expected RimWorld 1.7, found $version" }
+$gameVersion = '1.7'
+$exe = Join-Path $game 'RimWorld.exe'
 if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Game executable missing: $exe" }
 
 if ($Full) {
@@ -124,7 +123,8 @@ $items = ($mods | ForEach-Object { '    <li>' + $_ + '</li>' }) -join "`r`n"
     Set-Content -LiteralPath (Join-Path $config 'ModsConfig.xml') -Encoding utf8
 '<Prefs><devMode>True</devMode><pauseOnLoad>False</pauseOnLoad><runInBackground>True</runInBackground></Prefs>' |
     Set-Content -LiteralPath (Join-Path $config 'Prefs.xml') -Encoding utf8
-$expectedMvid = Get-AssemblyMvid (Join-Path $mod "$gameVersion/Assemblies/DirectedSearchlights.dll")
+$assembly = Get-SearchlightAssemblyPath $mod
+$expectedMvid = Get-AssemblyMvid $assembly
 $result = Join-Path $profile 'lighting-performance.txt'
 Write-Output "Profile: $profile"
 Write-Output "Result: $result"
@@ -138,24 +138,22 @@ try {
     New-Item -ItemType Junction -Path $junction -Target $harness | Out-Null
     $createdHarnessJunction = $true
     & dotnet build (Join-Path $PSScriptRoot 'LightingPerformanceHarness.csproj') -c Release `
-        "-p:RimWorldDir=$game" "-p:GameVersion=$gameVersion" "-p:HarmonyAssemblyPath=$harmonyAssembly" `
-        "-p:SearchlightAssemblyPath=$mod/$gameVersion/Assemblies/DirectedSearchlights.dll" `
+        "-p:RimWorldDir=$game" "-p:HarmonyAssemblyPath=$harmonyAssembly" `
+        "-p:SearchlightAssemblyPath=$assembly" `
         "-p:OutputPath=$assemblies/" "-p:BaseIntermediateOutputPath=$profile/obj/" --nologo
     if ($LASTEXITCODE -ne 0) { throw 'Lighting performance harness build failed.' }
 
-    $log = Join-Path $profile 'Player.log'
     $arguments = '-quicktest -ds-lighting-seed="' + $Seed + '" -savedatafolder="' + $profile + '" -ds-lighting-performance-result="' + $result + '"' +
         ' -ds-lighting-warmup=' + $WarmupTicks + ' -ds-lighting-sample=' + $SampleTicks +
         ' -ds-lighting-repeats=' + $Repeats + ' -ds-lighting-counts=' + $Counts + ' -ds-lighting-workloads=' + $Workloads +
         ' -ds-lighting-pawns=' + $PawnCount
     if ($OpticsProfile) { $arguments += ' -ds-optics-profile' }
-    if ($gameVersion -eq '1.6') { $arguments += ' -logFile "' + $log + '" -screen-fullscreen 0 -screen-width 1280 -screen-height 800' }
     Write-Output "RimWorld: $version; seed=$Seed; mods: $($mods -join ', '); counts=$Counts; workloads=$Workloads; pawnCount=$PawnCount; opticsProfile=$OpticsProfile; warmup=$WarmupTicks; sample=$SampleTicks; repeats=$Repeats"
     $process = Start-Process -FilePath $exe -ArgumentList $arguments -WorkingDirectory $game -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput (Join-Path $profile 'console.log') -RedirectStandardError (Join-Path $profile 'console-error.log')
     $null = $process.Handle
     $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
-    if ($gameVersion -eq '1.7') { & (Join-Path $PSScriptRoot '../Enable-TestRendering.ps1') -GameProcess $process -Deadline $deadline }
+    & (Join-Path $PSScriptRoot '../Enable-TestRendering.ps1') -GameProcess $process -Deadline $deadline
     $remaining = [int][Math]::Max(0, ($deadline - [DateTime]::UtcNow).TotalMilliseconds)
     if (!$process.WaitForExit($remaining)) { throw "Performance run timed out. Profile: $profile" }
     if (Test-Path -LiteralPath $result) { Get-Content -LiteralPath $result }

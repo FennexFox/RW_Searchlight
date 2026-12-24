@@ -1,7 +1,7 @@
 # Coordination scenario fixture
 
 Build the package for the installed game before running the fixture. `build.ps1`
-accepts RimWorld 1.7. The runner still recognizes 1.6 for historical checks.
+and the runner accept RimWorld 1.7.
 For an alternate installation, use the same game directory for both commands.
 The runner links this checkout into that game's Mods folder when it is not
 already installed. It verifies that each phase loaded the assembly MVID from

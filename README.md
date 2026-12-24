@@ -167,9 +167,9 @@ Run from PowerShell in this mod folder:
 ```
 
 The script checks that the selected game installation is RimWorld 1.7 and
-writes `1.7/Assemblies/DirectedSearchlights.dll`. The target builds from the
+writes `Assemblies/DirectedSearchlights.dll`. The target builds from the
 shared C# source and uses the game's compatibility assemblies. Make building
-Def changes in `1.7/Defs`. Game assemblies are build references and are not
+Def changes in `Defs`. Game assemblies are build references and are not
 distributed with the mod.
 
 ## Credits and references
