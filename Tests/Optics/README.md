@@ -1,7 +1,7 @@
 # CE night optics probe
 
-Only a cell with a pawn gets gameplay light, so a drafted colonist stands at the
-aim cell of a fixed 15-cell beam. With the default 4-cell diameter that pawn is at
+A beam gives gameplay light only at and around pawns, so a drafted colonist stands
+at the aim cell of a fixed 15-cell beam. With the default 4-cell diameter that pawn is at
 the center of the focus and gets raw light value 36 (ground glow 0.5).
 Combat Extended also samples the parts of the pawn's 3x3 neighborhood that the
 beam reaches. The probe also reads artificial ground glow at the empty cell seven

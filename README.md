@@ -108,8 +108,8 @@ animals and friendlies. The beam and shadows remain visible across the ground.
 In vanilla only the occupied pawn cell receives gameplay light. With Combat
 Extended, each reached pawn also samples the surrounding eight cells used by
 CE, clipped to the physical beam, range and cover. Contributions move with the
-pawns. Overlapping searchlights use the strongest contribution. Ground without
-a pawn stays dark for the game's light checks, even at the end of the beam.
+pawns. Overlapping searchlights use the strongest contribution. All other
+ground stays dark for the game's light checks, even at the end of the beam.
 
 If the mod cannot change the game's lighting on an installation, it logs an
 error and Mod Settings shows a message. Beams are then still drawn, but they

@@ -15,7 +15,8 @@
     <Reference Include="../../Assemblies/DirectedSearchlights.dll" Private="false" />
   </ItemGroup>
   <PropertyGroup Condition="'$(HarmonyAssemblyPath)' == ''">
-    <HarmonyAssemblyPath>$(RimWorldDir)/Mods/Harmony/Current/Assemblies/0Harmony.dll</HarmonyAssemblyPath>
+    <HarmonyAssemblyPath>$(RimWorldDir)/Mods/Harmony/1.7/Assemblies/0Harmony.dll</HarmonyAssemblyPath>
+    <HarmonyAssemblyPath Condition="!Exists('$(HarmonyAssemblyPath)')">$(RimWorldDir)/Mods/Harmony/Current/Assemblies/0Harmony.dll</HarmonyAssemblyPath>
     <HarmonyAssemblyPath Condition="!Exists('$(HarmonyAssemblyPath)')">$(RimWorldDir)/../../workshop/content/294100/2009463077/1.7/Assemblies/0Harmony.dll</HarmonyAssemblyPath>
   </PropertyGroup>
   <ItemGroup>
