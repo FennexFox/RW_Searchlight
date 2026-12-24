@@ -19,10 +19,19 @@ if ($publishedId) {
     }
 }
 
-if (Test-Path -LiteralPath $package) { Remove-Item -LiteralPath $package -Recurse -Force }
-New-Item -ItemType Directory -Path $package -Force | Out-Null
-foreach ($folder in 'About', 'Assemblies', 'Defs', 'Languages', 'Textures') {
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot $folder) -Destination $package -Recurse
+# Replace the previous package only after the new copy passes verification.
+$staging = "$package.new"
+if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
+New-Item -ItemType Directory -Path $staging -Force | Out-Null
+try {
+    foreach ($folder in 'About', 'Assemblies', 'Defs', 'Languages', 'Textures') {
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot $folder) -Destination $staging -Recurse
+    }
+    & (Join-Path $PSScriptRoot 'Tests/VerifyPackage.ps1') -PackagePath $staging
+    if (Test-Path -LiteralPath $package) { Remove-Item -LiteralPath $package -Recurse -Force }
+    Move-Item -LiteralPath $staging -Destination $package
 }
-& (Join-Path $PSScriptRoot 'Tests/VerifyPackage.ps1') -PackagePath $package
+finally {
+    if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
+}
 Write-Host "Packaged $package"

@@ -1,9 +1,10 @@
 [CmdletBinding()]
 param(
     [ValidateSet('1.7')][string]$GameVersion = '1.7',
-    [string]$PackagePath = (Join-Path $PSScriptRoot '../dist/DirectedSearchlights')
+    [string]$PackagePath
 )
 $ErrorActionPreference = 'Stop'
+if (!$PackagePath) { $PackagePath = Join-Path $PSScriptRoot '../dist/DirectedSearchlights' }
 if (!(Test-Path -LiteralPath $PackagePath -PathType Container)) { throw "Package missing: $PackagePath. Run package.ps1 first." }
 $root = (Resolve-Path -LiteralPath $PackagePath).Path
 $checkout = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -15,7 +16,7 @@ $allowedFiles = '^(About/(About\.xml|Preview\.png|PublishedFileId\.txt)|Assembli
 function Get-FileList([string]$Base) {
     foreach ($folder in $folders) {
         foreach ($file in Get-ChildItem -LiteralPath (Join-Path $Base $folder) -Recurse -File -Force) {
-            $relative = [IO.Path]::GetRelativePath($Base, $file.FullName).Replace('\', '/')
+            $relative = $file.FullName.Substring($Base.Length).TrimStart('\').Replace('\', '/')
             if ($relative -notmatch $allowedFiles) { throw "Unexpected file: $($file.FullName)" }
             "$relative $((Get-FileHash -LiteralPath $file.FullName).Hash)"
         }
