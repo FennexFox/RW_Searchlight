@@ -11,7 +11,7 @@ using Verse.AI;
 
 namespace SearchlightLightingHarness
 {
-    /// <summary>Small live-map fixture for pawn-only precise illumination and cover.</summary>
+    /// <summary>Small live-map fixture for pawn illumination and cover.</summary>
     public sealed class PawnShadowCheck : GameComponent
     {
         private const int PowerRestartTicks = 220;
@@ -78,10 +78,6 @@ namespace SearchlightLightingHarness
             Record($"game={VersionControl.CurrentVersionString}; CE={requireCe}; assemblyMvid={typeof(Building_Searchlight).Assembly.ManifestModule.ModuleVersionId:D}");
             var ce = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == "CombatExtended");
             Check((ce != null) == requireCe, "loaded CE matches the requested fixture");
-            var lighting = Current.Game.GetComponent<SearchlightLightingGame>();
-            Check(lighting != null, "lighting game component exists");
-            lighting.SetMode(SearchlightLightingMode.PreciseField);
-            Check(lighting.CurrentMode == SearchlightLightingMode.PreciseField, "precise pawn lighting mode is active");
             fillPercent = typeof(ThingDef).GetField("fillPercent", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
             bodySize = typeof(RaceProperties).GetField("baseBodySize", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
             Check(fillPercent != null && bodySize != null, "fixture found mutable fill and pawn-size fields");
@@ -128,9 +124,8 @@ namespace SearchlightLightingHarness
             Queue("overlap", PowerRestartTicks, CheckLampOverlap);
             Queue("torch only", PowerRestartTicks, SetTorchBaseline);
             Queue("torch overlap", PowerRestartTicks, CheckTorchOverlap);
-            Queue("mode switch", PowerRestartTicks, SwitchMode);
-            Queue("mode restore", PowerRestartTicks, RestorePreciseMode);
-            Queue("mode restore check", PowerRestartTicks, CheckModeRestore);
+            Queue("torch removal", PowerRestartTicks, RemoveTorch);
+            Queue("torch removal check", 16, CheckTorchRemoved);
             Queue("cleanup", 16, Cleanup);
             Schedule(PowerRestartTicks);
         }
@@ -142,7 +137,10 @@ namespace SearchlightLightingHarness
             Check(IsLit(bare) && Ground(Target) > 0f, "directly reached receiver pawn is lit");
             IntVec3 support = East(40, 1), outside = East(40, 7);
             if (requireCe) Check(IsLit(ColorAt(support)) && IsDark(ColorAt(outside)), "CE lights only the in-beam 3x3 support cells");
-            else Check(IsDark(ColorAt(support)) && Ground(support) < 0.001f, "vanilla precise mode leaves empty ground dark");
+            else Check(IsDark(ColorAt(support)) && Ground(support) < 0.001f,
+                $"without CE the beam leaves empty ground dark: observed {Describe(support)}; things={string.Join(",", support.GetThingList(map).Select(thing => thing.ThingID))}; " +
+                $"pawns={string.Join(",", map.mapPawns.AllPawnsSpawned.Select(pawn => pawn.ThingID + "@" + (pawn.Position - origin)))}; " +
+                $"glowers={string.Join(",", map.listerThings.AllThings.Where(thing => thing.TryGetComp<CompGlower>() != null && thing.Position.DistanceTo(support) < 15f).Select(thing => thing.ThingID + "@" + (thing.Position - origin)))}");
             Check(IsDark(ColorAt(outside)), "ground outside the directly reached pawn footprint is dark");
             Record($"baseline; target={bare}; support={ColorAt(support)}; outside={ColorAt(outside)}");
             Flick(lamp, false);
@@ -365,30 +363,15 @@ namespace SearchlightLightingHarness
             torchOnly = ColorAt(Target);
             Check(IsLit(torchOnly), "vanilla torch lights the receiver with the beam off");
             Flick(lamp, true);
-            WaitForPower = true;
         }
 
-        private bool WaitForPower;
-        private void SwitchMode()
+        private void RemoveTorch()
         {
-            if (WaitForPower)
-            {
-                var combined = ColorAt(Target);
-                CheckMaxColor(combined, torchOnly, shadowed, "torch contribution survives pawn attenuation by max composition");
-                torch.Destroy(DestroyMode.Vanish);
-                WaitForPower = false;
-            }
-            Current.Game.GetComponent<SearchlightLightingGame>().SetMode(SearchlightLightingMode.LegacyEndpoint);
-            Check(lamp.SpotCell.IsValid, "legacy mode restores the endpoint provider");
+            CheckMaxColor(ColorAt(Target), torchOnly, shadowed, "torch contribution survives pawn attenuation by max composition");
+            torch.Destroy(DestroyMode.Vanish);
         }
 
-        private void RestorePreciseMode()
-        {
-            Current.Game.GetComponent<SearchlightLightingGame>().SetMode(SearchlightLightingMode.PreciseField);
-            Check(!lamp.SpotCell.IsValid, "precise mode removes the legacy endpoint provider");
-        }
-
-        private void CheckModeRestore() => CheckTransmission(PawnTransmission(blocker), "precise pawn field returns after a mode switch");
+        private void CheckTorchRemoved() => CheckTransmission(PawnTransmission(blocker), "the shadowed beam light remains after the torch is gone");
 
         private void Cleanup()
         {

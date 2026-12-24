@@ -52,7 +52,7 @@ namespace SearchlightLightingHarness
 
         public LightingCheck(Game game)
         {
-            if (GenCommandLine.TryGetCommandLineArg("ds-lighting-mode", out _))
+            if (GenCommandLine.CommandLineArgPassed("ds-lighting-gameplay"))
                 return;
             GenCommandLine.TryGetCommandLineArg("ds-lighting-output", out output);
             GenCommandLine.TryGetCommandLineArg("ds-lighting-phase", out runPhase);
@@ -147,7 +147,7 @@ namespace SearchlightLightingHarness
                 map.weatherManager.curWeatherAge = (int)WeatherManager.TransitionTicks;
             }
             Find.TickManager.CurTimeSpeed = TimeSpeed.Normal;
-            SetHour(map, 1);
+            SetHour(map, 0);
             Find.CameraDriver.SetRootPosAndSize((probe + new IntVec3(0, 0, -8)).ToVector3Shifted(), 20f);
             Check(map.mapDrawer.SectionAt(probe) != map.mapDrawer.SectionAt(Neighbor), "probe and adjacent cell span sections");
             Record($"probe={probe}; adjacent={Neighbor}; far={Far}; torch={TorchCell}; overlap={Overlap}");
@@ -240,7 +240,7 @@ namespace SearchlightLightingHarness
                     Measure(map, "daylight-and-field", probe);
                     CheckDaylight(map);
                     CheckLitProbe(map);
-                    SetHour(map, 1);
+                    SetHour(map, 0);
                     break;
                 case 9:
                     Measure(map, "before-save", probe);
@@ -313,7 +313,10 @@ namespace SearchlightLightingHarness
             Check(Near(map.glowGrid.GroundGlowAt(probe, ignoreCavePlants: true, ignoreSky: true), 0.5f),
                 "cave-plant-excluding gameplay query also sees the field");
             var raw = map.glowGrid.VisualGlowAt(probe);
-            Check(raw.r == FullIntensity && raw.g == FullIntensity && raw.b == FullIntensity, "probe retains the exact field RGB");
+            Check(raw.r == FullIntensity && raw.g == FullIntensity && raw.b == FullIntensity,
+                $"probe retains the exact field RGB; observed {raw}; weather={map.weatherManager.curWeather.defName}; glowers=" +
+                string.Join(",", map.listerThings.AllThings.Where(thing => thing.TryGetComp<CompGlower>() != null &&
+                    thing.Position.DistanceTo(probe) < 15f).Select(thing => thing.ThingID + "@" + (thing.Position - probe))));
             Check(Mesh(map, probe) != darkMesh, "live ground overlay mesh shows the field");
         }
 

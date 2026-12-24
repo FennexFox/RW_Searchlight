@@ -49,7 +49,7 @@ foreach ($file in Get-ChildItem -LiteralPath (Join-Path $root 'Defs') -Recurse -
         }
     }
 }
-foreach ($name in 'DS_SearchlightTurret','DS_SearchlightTower','DS_LightSpot') {
+foreach ($name in 'DS_SearchlightTurret','DS_SearchlightTower') {
     if (-not $defs.ContainsKey($name)) { throw "Missing $name" }
 }
 $about = [xml](Get-Content -LiteralPath (Join-Path $root 'About/About.xml') -Encoding utf8 -Raw)

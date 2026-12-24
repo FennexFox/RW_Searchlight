@@ -48,11 +48,9 @@ namespace DirectedSearchlights
         private bool hasSampleSnapshot;
         private bool hasPotentialBlockingLane;
         private readonly BeamShadowField shadows = new BeamShadowField();
-        private bool preciseShadows;
         private bool shadowsDirty;
         internal int ShadowInvalidationRebuildCount { get; private set; }
 
-        public IntVec3 CenterCell { get; private set; } = IntVec3.Invalid;
         internal int SampleRevision { get; private set; }
         // Changes whenever the drawn geometry has to be rebuilt.
         internal int VisualRevision { get; private set; }
@@ -71,11 +69,11 @@ namespace DirectedSearchlights
             visualSnapshotTransparency = IsVisualSnapshotCellTransparent;
         }
 
-        public void Update(Map newMap, IntVec3 newOrigin, float newHeading, float newRange, float newDiameter, bool preciseShadows)
-            => Update(newMap, newOrigin, newHeading, newRange, newDiameter, preciseShadows, null, default);
+        public void Update(Map newMap, IntVec3 newOrigin, float newHeading, float newRange, float newDiameter)
+            => Update(newMap, newOrigin, newHeading, newRange, newDiameter, null, default);
 
         internal void Update(Map newMap, IntVec3 newOrigin, float newHeading, float newRange, float newDiameter,
-            bool preciseShadows, Pawn pawnToTrack, Vector2 trackingOffset)
+            Pawn pawnToTrack, Vector2 trackingOffset)
         {
 #if OPTICS_PROFILER
             using OpticsProfiler.Scope updateScope = OpticsProfiler.Measure(OpticsProfileStage.Update);
@@ -85,12 +83,11 @@ namespace DirectedSearchlights
             newDiameter = Mathf.Clamp(newDiameter, 2f, 6f);
             int tick = Find.TickManager == null ? 0 : Find.TickManager.TicksGame;
 
-            Pawn nextTrackedPawn = preciseShadows ? pawnToTrack : null;
-            IntVec3 nextTrackedCell = nextTrackedPawn?.Position ?? IntVec3.Invalid;
-            Vector2 nextTrackingOffset = nextTrackedPawn == null ? default : trackingOffset;
-            bool trackingChanged = !ReferenceEquals(trackedPawn, nextTrackedPawn) || trackedPawnCell != nextTrackedCell ||
+            IntVec3 nextTrackedCell = pawnToTrack?.Position ?? IntVec3.Invalid;
+            Vector2 nextTrackingOffset = pawnToTrack == null ? default : trackingOffset;
+            bool trackingChanged = !ReferenceEquals(trackedPawn, pawnToTrack) || trackedPawnCell != nextTrackedCell ||
                 !trackedPawnOffset.Equals(nextTrackingOffset);
-            trackedPawn = nextTrackedPawn;
+            trackedPawn = pawnToTrack;
             trackedPawnCell = nextTrackedCell;
             trackedPawnOffset = nextTrackingOffset;
             // Debouncing a tracked pose can leave its fractional focus outside
@@ -98,7 +95,7 @@ namespace DirectedSearchlights
             bool sameAim = trackedPawn != null
                 ? heading == newHeading && range == newRange
                 : Mathf.Abs(Mathf.DeltaAngle(heading, newHeading)) < 0.01f && Mathf.Abs(range - newRange) < 0.01f;
-            if (!shadowsDirty && this.preciseShadows == preciseShadows && map == newMap && origin == newOrigin
+            if (!shadowsDirty && map == newMap && origin == newOrigin
                 && sameAim && Mathf.Abs(diameter - newDiameter) < 0.01f
                 && (tick == lastRebuildTick || (tick + origin.x * 7 + origin.z) % 15 != 0))
             {
@@ -117,7 +114,6 @@ namespace DirectedSearchlights
             range = newRange;
             diameter = newDiameter;
             lastRebuildTick = tick;
-            this.preciseShadows = preciseShadows;
             bool forceSampleRefresh = shadowsDirty || trackingChanged;
             if (shadowsDirty) ShadowInvalidationRebuildCount++;
             shadowsDirty = false;
@@ -126,7 +122,7 @@ namespace DirectedSearchlights
 
         internal bool InvalidateShadows(IntVec3 cell)
         {
-            if (!preciseShadows || !shadows.CouldAffect(cell)) return false;
+            if (!shadows.CouldAffect(cell)) return false;
             shadowsDirty = true;
             return true;
         }
@@ -278,7 +274,6 @@ namespace DirectedSearchlights
             using OpticsProfiler.Scope rebuildScope = OpticsProfiler.Measure(OpticsProfileStage.Rebuild);
 #endif
             hasReachedBounds = false;
-            CenterCell = IntVec3.Invalid;
             pose = default;
             relevantBlockers.Clear();
             nextOpaqueCells.Clear();
@@ -291,8 +286,7 @@ namespace DirectedSearchlights
             }
 
             pose = new BeamPose(origin.x, origin.z, heading, range, diameter);
-            float bodyLength = pose.BodyLength;
-            if (bodyLength <= 0f)
+            if (pose.BodyLength <= 0f)
             {
                 PublishOptics(forceSampleRefresh);
                 return;
@@ -306,10 +300,6 @@ namespace DirectedSearchlights
             int maxX = Mathf.CeilToInt(visualMaxX) + 1;
             int minZ = Mathf.FloorToInt(visualMinZ) - 1;
             int maxZ = Mathf.CeilToInt(visualMaxZ) + 1;
-            IntVec3 centerLast;
-            pose.GetLaneRay(0f, out float centerOffsetX, out float centerOffsetZ, out float centerRayX, out float centerRayZ);
-            Trace(origin, centerRayX, centerRayZ, bodyLength, out centerLast, centerOffsetX, centerOffsetZ);
-            if (centerLast != origin && centerLast.InBounds(map)) CenterCell = centerLast;
             reachedBounds = CellRect.FromLimits(minX, minZ, maxX, maxZ);
             hasReachedBounds = true;
 
@@ -372,7 +362,7 @@ namespace DirectedSearchlights
 
         private void PublishOptics(bool forceSampleRefresh)
         {
-            bool changed = shadows.Refresh(map, pose, preciseShadows) ||
+            bool changed = shadows.Refresh(map, pose) ||
                 !hasSampleSnapshot || !ReferenceEquals(sampledMap, map) ||
                 !SameSamplePose(sampledPose, pose) || previousRelevantBlockers.Count != relevantBlockers.Count;
             if (!changed)
@@ -412,16 +402,6 @@ namespace DirectedSearchlights
         {
             angle %= 360f;
             return angle < 0f ? angle + 360f : angle;
-        }
-
-        private float Trace(IntVec3 from, float dx, float dz, float limit, out IntVec3 last,
-            float offsetX = 0f, float offsetZ = 0f)
-        {
-            int x, z;
-            float distance = BeamGrid.Trace(from.x, from.z, dx, dz, limit,
-                currentMapTransparency, out x, out z, offsetX, offsetZ);
-            last = new IntVec3(x, 0, z);
-            return distance;
         }
 
         private bool IsCurrentMapCellTransparent(int x, int z) => Transparent(map, x, z);

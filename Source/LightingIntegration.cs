@@ -31,7 +31,7 @@ namespace DirectedSearchlights
             catch (Exception exception)
             {
                 Log.Error("[Directed Searchlights] Could not patch GlowGrid on RimWorld " + VersionControl.CurrentVersionString +
-                    ". Searchlights only light the end of the beam. " + exception);
+                    ". Searchlight beams are drawn but light nothing. " + exception);
             }
         }
 

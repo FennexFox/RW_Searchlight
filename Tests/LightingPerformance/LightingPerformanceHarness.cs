@@ -77,6 +77,7 @@ namespace SearchlightLightingPerformanceHarness
                     captureEndBoundary = false;
                     LightingPerformanceCheck.CaptureMeasurementEnd();
                 }
+                LightingPerformanceCheck.CheckSampleTick();
             }
         }
     }
@@ -197,9 +198,7 @@ namespace SearchlightLightingPerformanceHarness
         private static int gc0Before, gc1Before, gc2Before;
         private static long gcBytesAfter;
         private static int gc0After, gc1After, gc2After;
-        private static object lightingGame;
-        private static MethodInfo setMode;
-        private static PropertyInfo currentMode;
+        private static Dictionary<int, byte> publishedCells;
         private static object lightingMap;
         private static object searchlightMap;
         private static Type lightingMapType;
@@ -344,16 +343,15 @@ namespace SearchlightLightingPerformanceHarness
             GameDataSaveLoader.SaveGame("lighting-performance-baseline");
             Write("baseline-save; file=" + GenFilePaths.FilePathForSavedGame("lighting-performance-baseline") +
                 "; worldSeed=" + ReadWorldSeed() + "; startingTile=" + map.Tile);
-            lightingGame = Current.Game.GetComponent<SearchlightLightingGame>();
-            if (lightingGame == null) throw new InvalidOperationException("SearchlightLightingGame component is missing.");
-            Type api = lightingGame.GetType();
-            setMode = api.GetMethod("SetMode", AnyInstance);
-            currentMode = api.GetProperty("CurrentMode", AnyInstance);
-            if (setMode == null || currentMode == null) throw new MissingMemberException(api.FullName, "CurrentMode/SetMode");
+            SelectPawnLighting();
             lightingMapType = typeof(Building_Searchlight).Assembly.GetType("DirectedSearchlights.BeamLightingMap", true);
             integrationType = typeof(Building_Searchlight).Assembly.GetType("DirectedSearchlights.LightingIntegration", true);
             measureFlush = integrationType.GetProperty("MeasureFlush", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
             flushTicks = integrationType.GetMethod("FlushTicks", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            BindingFlags anyStatic = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+            if (!(bool)integrationType.GetProperty("Available", anyStatic).GetValue(null))
+                throw new InvalidOperationException("The glow grid could not be patched; lit lamps would publish nothing.");
+            publishedCells = (Dictionary<int, byte>)integrationType.GetMethod("CellMaximums", anyStatic).Invoke(null, new object[] { map });
             lightingMap = GetLightingDiagnostics();
             searchlightMap = GetSearchlightMapDiagnostics();
             if (lightingMap != null) SetDiagnosticCollection(true);
@@ -362,6 +360,17 @@ namespace SearchlightLightingPerformanceHarness
             TickProbe.End();
             BuildCase();
             StartMode(0);
+        }
+
+        // A build passed with -ModPath may offer a choice of lighting modes. Measure its pawn lighting.
+        private static void SelectPawnLighting()
+        {
+            object component = Current.Game.GetComponent<SearchlightLightingGame>();
+            MethodInfo setMode = component?.GetType().GetMethod("SetMode", AnyInstance);
+            if (setMode == null) return;
+            object mode = Enum.Parse(setMode.GetParameters().Single().ParameterType, "PreciseField");
+            setMode.Invoke(component, new[] { mode });
+            Write("lighting-mode; mode=" + mode);
         }
 
         private static IntVec3 FindOpenFixture(Map currentMap)
@@ -803,9 +812,7 @@ namespace SearchlightLightingPerformanceHarness
         private static void StartMode(int index)
         {
             modeIndex = index;
-            Type enumType = setMode.GetParameters().Single().ParameterType;
-            object mode = Enum.Parse(enumType, ModeName(modeIndex));
-            setMode.Invoke(lightingGame, new[] { mode });
+            foreach (Building_Searchlight lamp in Lamps) lamp.GetComp<CompPowerTrader>().PowerOn = LampsOn(modeIndex);
             if (workloads[workloadIndex] == Workload.CrossingRotating)
             {
                 foreach (Building_Searchlight lamp in Lamps)
@@ -819,16 +826,35 @@ namespace SearchlightLightingPerformanceHarness
             }
             if (lightingMap == null) lightingMap = GetLightingDiagnostics();
             if (lightingMap != null) SetDiagnosticCollection(true);
-            Write("mode-set; mode=" + currentMode.GetValue(lightingGame));
+            Write("mode-set; mode=" + ModeName(modeIndex));
             phase = Phase.Warmup;
             phaseTick = Find.TickManager.TicksGame;
         }
 
-        private static string ModeName(int order)
+        // The first repeat measures the lamps off first; each following repeat reverses the order.
+        private static bool LampsOn(int order) => (order == 0) == ((repeatIndex & 1) != 0);
+
+        private static string ModeName(int order) => LampsOn(order) ? "LampsOn" : "LampsOff";
+
+        // A switched-off lamp holds no lock, whichever target the fixture gave it.
+        private static Pawn ExpectedLock(Pawn target) => LampsOn(modeIndex) ? target : null;
+
+        // Runs after the tick has been timed, so it adds nothing to the measurement.
+        internal static void CheckSampleTick()
         {
-            bool preciseFirst = (repeatIndex & 1) != 0;
-            bool precise = order == 0 ? preciseFirst : !preciseFirst;
-            return precise ? "PreciseField" : "LegacyEndpoint";
+            if (phase != Phase.Sample && phase != Phase.FinishSample) return;
+            bool on = LampsOn(modeIndex);
+            for (int i = 0; i < Lamps.Count; i++)
+                if (Lamps[i].IsOperating != on || (!on && Lamps[i].LockedTarget != null))
+                {
+                    Fail(new InvalidOperationException("Lamp state changed during a " + ModeName(modeIndex) + " sample; tick=" +
+                        Find.TickManager.TicksGame + "; lamp=" + Lamps[i].Position + "; operating=" + Lamps[i].IsOperating +
+                        "; locked=" + (Lamps[i].LockedTarget != null)));
+                    return;
+                }
+            if (!on && publishedCells.Count != 0)
+                Fail(new InvalidOperationException("Switched-off lamps left published light; tick=" + Find.TickManager.TicksGame +
+                    "; cells=" + publishedCells.Count));
         }
 
         private static void BeginSample()
@@ -873,8 +899,8 @@ namespace SearchlightLightingPerformanceHarness
         private static void FinishSample()
         {
             long[] raw = TickProbe.End();
-            if (Lamps.Any(lamp => !lamp.IsOperating))
-                throw new InvalidOperationException("A measured lamp stopped operating before the sample finished.");
+            if (Lamps.Any(lamp => lamp.IsOperating != LampsOn(modeIndex)))
+                throw new InvalidOperationException("A measured lamp changed power state before the sample finished.");
             if (raw.Length != sampleTicks) throw new InvalidOperationException("Expected " + sampleTicks + " measured ticks; captured " + raw.Length + ".");
             double[] ms = raw.Select(t => t * 1000.0 / Stopwatch.Frequency).OrderBy(x => x).ToArray();
             long[] stageEnd = ReadCounters();
@@ -923,12 +949,12 @@ namespace SearchlightLightingPerformanceHarness
                 OpticsProfileFields());
             int minimumRotationChanges = Math.Max(1, sampleTicks / 60);
             if ((workloads[workloadIndex] == Workload.Rotating || workloads[workloadIndex] == Workload.CrossingRotating) && Lamps.Count > 0 &&
-                rotationChanges - rotationChangesAtSampleStart < minimumRotationChanges)
+                LampsOn(modeIndex) && rotationChanges - rotationChangesAtSampleStart < minimumRotationChanges)
                 throw new InvalidOperationException("Rotating fixture changed heading too few times: " + (rotationChanges - rotationChangesAtSampleStart));
             if (workloads[workloadIndex] == Workload.MovingTarget && Lamps.Count > 0 &&
                 (walker == null || !walker.Spawned || walkerTransitions - walkerTransitionsAtSampleStart < 2 ||
                     walkerPathViolations != walkerPathViolationsAtSampleStart || !IsWalkerOnCorridor(walker.Position) ||
-                    Lamps.Any(l => l.LockedTarget != walker)))
+                    Lamps.Any(l => l.LockedTarget != ExpectedLock(walker))))
                 throw new InvalidOperationException("Moving target did not move and remain tracked; start=" + walkerStartCell +
                     "; end=" + (walker == null ? "null" : walker.Position.ToString()) + "; transitions=" + (walkerTransitions - walkerTransitionsAtSampleStart) +
                     "; pathViolations=" + (walkerPathViolations - walkerPathViolationsAtSampleStart) + "; goal=" + walkerDestination +
@@ -936,15 +962,17 @@ namespace SearchlightLightingPerformanceHarness
             if (IsCrossingWorkload(workloads[workloadIndex]) && Lamps.Count > 0 &&
                 (crossingPawns.Count != Lamps.Count || pawnMoves < Math.Max(1, crossingPawns.Count * sampleTicks / 1200) ||
                     movingPawns < (sampleTicks < 1200 ? 1 : crossingPawns.Count) || crossingPawns.Any(p => !p.Spawned) ||
-                    (workloads[workloadIndex] == Workload.CrossingTracking && Lamps.Where((lamp, i) => lamp.LockedTarget != crossingPawns[i]).Any())))
+                    (workloads[workloadIndex] == Workload.CrossingTracking && Lamps.Where((lamp, i) => lamp.LockedTarget != ExpectedLock(crossingPawns[i])).Any())))
                 throw new InvalidOperationException("Seeded pawn crossings did not move through all lamp lanes or tracking locks were lost; moves=" +
                     pawnMoves + "; pawns=" + crossingPawns.Count + "; locks=" +
                     string.Join(" | ", Lamps.Select((l, i) => l.Position + ":" + (l.LockedTarget == null ? "none" : l.LockedTarget.thingIDNumber.ToString()) +
                         "/" + (i < crossingPawns.Count ? crossingPawns[i].thingIDNumber.ToString() : "missing"))));
             if (workloads[workloadIndex] == Workload.ToggledDoor && Lamps.Count > 0 &&
                 (doorToggleCycles - doorToggleCyclesAtSampleStart < 10 ||
-                    doorOpenLitSamples == doorOpenSamplesAtSampleStart || doorClosedDarkSamples == doorClosedSamplesAtSampleStart ||
-                    latestOpenGlow <= 0.01f || latestClosedGlow > 0.01f || !DoorReceiversHeld()))
+                    // Lit lamps must light the receiver through an open door; switched-off lamps must not.
+                    (doorOpenLitSamples != doorOpenSamplesAtSampleStart) != LampsOn(modeIndex) ||
+                    (latestOpenGlow > 0.01f) != LampsOn(modeIndex) ||
+                    doorClosedDarkSamples == doorClosedSamplesAtSampleStart || latestClosedGlow > 0.01f || !DoorReceiversHeld()))
                 throw new InvalidOperationException("Door fixture failed behind-door illumination check; cycles=" +
                     (doorToggleCycles - doorToggleCyclesAtSampleStart) + "; openGlow=" + latestOpenGlow +
                     "; closedGlow=" + latestClosedGlow + "; heldReceivers=" + DoorReceiversHeld());
@@ -1040,7 +1068,7 @@ namespace SearchlightLightingPerformanceHarness
                     throw new InvalidOperationException("Moving target left the map during the benchmark; " + MovingTargetState());
                 if (phase == Phase.Sample)
                     foreach (Building_Searchlight lamp in Lamps)
-                        if (lamp.LockedTarget != walker)
+                        if (lamp.LockedTarget != ExpectedLock(walker))
                             throw new InvalidOperationException("Moving target tracking was interrupted during sampling; " + MovingTargetState());
 
                 walker.pather.PatherTick();
@@ -1137,17 +1165,17 @@ namespace SearchlightLightingPerformanceHarness
 
         private static void ValidateCase()
         {
-            if (Lamps.Count != counts[countIndex] || Lamps.Any(l => !l.IsOperating))
+            if (Lamps.Count != counts[countIndex] || Lamps.Any(l => l.IsOperating != LampsOn(modeIndex)))
                 throw new InvalidOperationException("Lamp fixture did not reach the requested powered state.");
             ValidateCoverFixture();
             if (workloads[workloadIndex] == Workload.MovingTarget && Lamps.Count > 0 &&
                 (walker == null || !walker.Spawned || walkerTransitions < 1 || walkerPathViolations != 0 ||
-                    !IsWalkerOnCorridor(walker.Position) || Lamps.Any(l => l.LockedTarget != walker)))
+                    !IsWalkerOnCorridor(walker.Position) || Lamps.Any(l => l.LockedTarget != ExpectedLock(walker))))
                 throw new InvalidOperationException("Moving target fixture did not move and acquire every lamp; transitions=" +
                     walkerTransitions + "; pathViolations=" + walkerPathViolations + "; " + MovingTargetState());
             if (IsCrossingWorkload(workloads[workloadIndex]) && Lamps.Count > 0 &&
                 (crossingPawns.Count != Lamps.Count || crossingPawns.Any(p => !p.Spawned) ||
-                    (workloads[workloadIndex] == Workload.CrossingTracking && Lamps.Where((lamp, i) => lamp.LockedTarget != crossingPawns[i]).Any())))
+                    (workloads[workloadIndex] == Workload.CrossingTracking && Lamps.Where((lamp, i) => lamp.LockedTarget != ExpectedLock(crossingPawns[i])).Any())))
                 throw new InvalidOperationException("Seeded pawn crossings did not move through all lamp lanes or tracking locks were lost; moves=" +
                     crossingMoves + "; pawns=" + crossingPawns.Count + "; locks=" +
                     string.Join(" | ", Lamps.Select((l, i) => l.Position + ":" + (l.LockedTarget == null ? "none" : l.LockedTarget.thingIDNumber.ToString()) +
@@ -1181,7 +1209,7 @@ namespace SearchlightLightingPerformanceHarness
                 Building_Searchlight lamp = Lamps[i];
                 IntVec3 expected = lamp.Position + new IntVec3(60, 0, 0);
                 if (pawn == null || !pawn.Spawned || pawn.Position != receiverPawnCells[i] || receiverPawnCells[i] != expected ||
-                    lamp.LockedTarget != pawn || !BeamField.Clear(map, lamp.Position, pawn.Position))
+                    lamp.LockedTarget != ExpectedLock(pawn) || !BeamField.Clear(map, lamp.Position, pawn.Position))
                     throw new InvalidOperationException("A held receiver or its manual lock changed: lamp=" + lamp.Position +
                         "; receiver=" + (pawn == null ? "null" : pawn.Position.ToString()) + "; expected=" + expected +
                         "; locked=" + (lamp.LockedTarget == null ? "none" : lamp.LockedTarget.thingIDNumber.ToString()));

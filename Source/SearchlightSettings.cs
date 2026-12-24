@@ -22,14 +22,9 @@ namespace DirectedSearchlights
         {
             var listing = new Listing_Standard();
             listing.Begin(bounds);
-            var game = Current.Game?.GetComponent<SearchlightLightingGame>();
-            if (game != null)
+            if (!LightingIntegration.Available)
             {
-                var mode = game.CurrentMode;
-                if (!LightingIntegration.Available) listing.Label("DS_PreciseUnavailable".Translate());
-                else if (listing.ButtonTextLabeled("DS_LightingMode".Translate(), ("DS_" + mode).Translate()))
-                    game.SetMode(mode == SearchlightLightingMode.PreciseField
-                        ? SearchlightLightingMode.LegacyEndpoint : SearchlightLightingMode.PreciseField);
+                listing.Label("DS_LightingUnavailable".Translate());
                 listing.Gap();
             }
             listing.Label("DS_BeamDiameter".Translate(diameter.ToString("0.0")));

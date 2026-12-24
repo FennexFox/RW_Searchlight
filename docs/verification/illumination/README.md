@@ -146,7 +146,9 @@ target and crossing the local solar horizon each restored baseline glow at
 zero watts. AO assembly MVIDs were `c1ddaa8b-9700-4168-9ac9-98b129428746`
 on 1.6 and `75b5b40c-5c2c-4834-9446-a4f834c436cb` on 1.7.
 
-Reproduction from the mod directory, with `$game` set to the selected game:
+Reproduction from the mod directory, with `$game` set to the selected game. The
+runner switches are those of the version measured here. Later versions have one
+lighting mode and no `-PreciseLighting` switch.
 
 ```powershell
 ./build.ps1 -RimWorldPath $game

@@ -48,6 +48,7 @@ namespace SearchlightScenarioHarness
             nightOnlyAim = origin + new IntVec3(12, 0, 0);
             turret.SetMode(SearchlightMode.Fixed);
             turret.SetAimCell(nightOnlyAim);
+            probe = SpawnProbe(nightOnlyAim);
             nightOnlyPower = turret.GetComp<CompPowerTrader>();
             nightOnlyGeneratorPower = nightOnlyGenerator.TryGetComp<CompPowerTrader>();
             normalPowerOutput = -nightOnlyPower.Props.PowerConsumption;
@@ -73,6 +74,9 @@ namespace SearchlightScenarioHarness
                 normalPowerOutput = -nightOnlyPower.Props.PowerConsumption;
                 nightOnlyPowerReadyTick = -1;
                 nightOnlyAim = turret.Position + new IntVec3(12, 0, 0);
+                probe = nightOnlyAim.GetFirstPawn(map);
+                Check(probe != null, "save/load preserves the probe pawn on the aim cell");
+                HoldProbe(probe);
                 nightOnlyPhase = NightOnlyPhase.ReloadedDaytime;
                 Find.TickManager.CurTimeSpeed = TimeSpeed.Superfast;
                 Next(NightOnlyStep);
@@ -174,9 +178,9 @@ namespace SearchlightScenarioHarness
                     Write("night-only network ready; context=" + context + "; waitTicks=" + age +
                         "; configuredWatts=" + -normalPowerOutput);
                 }
-                if (!waitForConfiguredSpot || (turret.SpotCell == nightOnlyAim && GroundGlow(nightOnlyAim) > 0.01f))
+                if (!waitForConfiguredSpot || Lit(nightOnlyAim))
                     return true;
-                Check(age < 2400, context + " lights its configured spot within the same local hour");
+                Check(age < 2400, context + " lights its configured aim within the same local hour");
                 return false;
             }
             Check(age < 2400, context + " energizes through RimWorld's network within one local hour");
@@ -202,7 +206,8 @@ namespace SearchlightScenarioHarness
         {
             string context = " at local hour " + GenLocalDate.HourOfDay(Find.CurrentMap);
             Check(turret.IsOperating == operating, "Night Only operation" + context);
-            Check(turret.SpotCell == (operating ? nightOnlyAim : IntVec3.Invalid), "Night Only spot" + context);
+            Check(operating ? turret.AimRange == 12f && Published(nightOnlyAim) > 0 : PublishedLight().Count == 0,
+                "Night Only published light" + context);
             Check((GroundGlow(nightOnlyAim) > 0.01f) == operating, "Night Only ground glow" + context);
         }
 

@@ -16,18 +16,16 @@ namespace SearchlightScenarioHarness
         private static int solarWindow = -1;
         private static int scansAtSampleStart;
         private static bool differsFromFixedSchedule;
-        private static bool preciseLightingRequested;
-        private static bool preciseSunriseClearChecked;
-        private static int preciseStandbyStage;
-        private static readonly Dictionary<int, Color32> preciseBaselineGlow = new Dictionary<int, Color32>();
-        private static readonly List<int> precisePreviousFieldCells = new List<int>();
+        private static bool sunriseClearChecked;
+        private static bool standbyStarted;
+        private static readonly Dictionary<int, Color32> baselineGlow = new Dictionary<int, Color32>();
+        private static readonly List<int> previousFieldCells = new List<int>();
         private static MethodInfo climateTick;
         private static MethodInfo sampleTile;
         private static FieldInfo solarElevation;
 
         private static void BeginSolar()
         {
-            preciseLightingRequested = GenCommandLine.CommandLineArgPassed("ds-scenario-precise-lighting");
             const string solarNamespace = "AtmosphereOverhaul.Simulation.Global.";
             Type solar = Type.GetType(solarNamespace + "GlobalSolarUtility, AtmosphereOverhaul", true);
             climateTick = solar.GetMethod("ClimateTickFromVanillaAbsTick");
@@ -62,38 +60,21 @@ namespace SearchlightScenarioHarness
             }
             Check(horizonTicks[1] > 0, "found distinct AO sunset and sunrise windows on this map");
 
-            Thing generator = null;
-            if (preciseLightingRequested)
-            {
-                SearchlightLightingGame lighting = Current.Game.GetComponent<SearchlightLightingGame>();
-                Check(lighting != null, "game owns a SearchlightLightingGame component");
-                lighting.SetMode(SearchlightLightingMode.PreciseField);
-                Check(lighting.CurrentMode == SearchlightLightingMode.PreciseField,
-                    "precise per-cell lighting mode is active");
-                generator = ThingMaker.MakeThing(DefDatabase<ThingDef>.GetNamed("VanometricPowerCell"));
-                generator.SetFaction(Faction.OfPlayer);
-                GenSpawn.Spawn(generator, origin + new IntVec3(-1, 0, 0), Find.CurrentMap);
-                CapturePreciseBaseline();
-                Write("precise-lighting mode=" + lighting.CurrentMode + "; powered glow source is in baseline");
-            }
-            else Current.Game.GetComponent<SearchlightLightingGame>().SetMode(SearchlightLightingMode.LegacyEndpoint);
+            Thing generator = ThingMaker.MakeThing(DefDatabase<ThingDef>.GetNamed("VanometricPowerCell"));
+            generator.SetFaction(Faction.OfPlayer);
+            GenSpawn.Spawn(generator, origin + new IntVec3(-1, 0, 0), Find.CurrentMap);
+            CaptureGlowBaseline();
+            Write("powered glow source is in baseline");
 
             turret = SpawnLamp("DS_SearchlightTurret", origin);
             turret.SetFaction(Faction.OfPlayer);
             turret.SetMode(SearchlightMode.Automatic);
             turret.SetAlertMode(DetectionAlertMode.Off);
             SpawnTarget(origin + new IntVec3(12, 0, 0));
-            if (preciseLightingRequested) turret.SetAimCell(target.Position);
-            if (!preciseLightingRequested)
-            {
-                generator = ThingMaker.MakeThing(DefDatabase<ThingDef>.GetNamed("VanometricPowerCell"));
-                generator.SetFaction(Faction.OfPlayer);
-                GenSpawn.Spawn(generator, origin + new IntVec3(-1, 0, 0), Find.CurrentMap);
-            }
+            turret.SetAimCell(target.Position);
             nightOnlyPower = turret.GetComp<CompPowerTrader>();
             nightOnlyGeneratorPower = generator.TryGetComp<CompPowerTrader>();
-            if (preciseLightingRequested) PowerModeCommand(turret, "DS_AlwaysOn");
-            else PowerModeCommand(turret, "DS_AlwaysOn").action();
+            PowerModeCommand(turret, "DS_AlwaysOn");
             Next(SolarStep);
         }
 
@@ -113,60 +94,60 @@ namespace SearchlightScenarioHarness
             return (float)solarElevation.GetValue(args[2]);
         }
 
-        private static void CapturePreciseBaseline()
+        private static void CaptureGlowBaseline()
         {
             Map map = Find.CurrentMap;
             map.glowGrid.GlowGridUpdate_First();
-            preciseBaselineGlow.Clear();
+            baselineGlow.Clear();
             for (int z = -6; z <= 6; z++)
             for (int x = -1; x <= 16; x++)
             {
                 IntVec3 cell = origin + new IntVec3(x, 0, z);
                 if (!cell.InBounds(map)) continue;
                 int index = map.cellIndices.CellToIndex(cell);
-                preciseBaselineGlow[index] = map.glowGrid.VisualGlowAt(index);
+                baselineGlow[index] = map.glowGrid.VisualGlowAt(index);
             }
-            Check(preciseBaselineGlow.Count > 0, "precise field probe region is on the map");
-            Write("precise-baseline; cells=" + preciseBaselineGlow.Count);
+            Check(baselineGlow.Count > 0, "beam field probe region is on the map");
+            Write("glow-baseline; cells=" + baselineGlow.Count);
         }
 
-        private static void CapturePreciseField()
+        private static void CaptureBeamField()
         {
             Map map = Find.CurrentMap;
-            precisePreviousFieldCells.Clear();
-            foreach (KeyValuePair<int, Color32> baseline in preciseBaselineGlow)
+            previousFieldCells.Clear();
+            foreach (KeyValuePair<int, Color32> baseline in baselineGlow)
             {
                 Color32 current = map.glowGrid.VisualGlowAt(baseline.Key);
                 if (SameGlow(current, baseline.Value)) continue;
-                precisePreviousFieldCells.Add(baseline.Key);
+                previousFieldCells.Add(baseline.Key);
             }
 
             int targetIndex = map.cellIndices.CellToIndex(target.Position);
-            Check(precisePreviousFieldCells.Contains(targetIndex) && GroundGlow(target.Position) > 0.01f,
-                "the active precise beam lights the target cell");
+            Check(previousFieldCells.Contains(targetIndex) && Lit(target.Position),
+                "the active beam lights the target cell");
 
             for (int x = 4; x <= 10; x++)
             {
                 IntVec3 cell = origin + new IntVec3(x, 0, 0);
                 int index = map.cellIndices.CellToIndex(cell);
                 Check(cell.GetFirstPawn(map) == null &&
-                    SameGlow(map.glowGrid.VisualGlowAt(index), preciseBaselineGlow[index]),
-                    "the precise beam leaves the empty intermediate cell at baseline: " + cell);
+                    SameGlow(map.glowGrid.VisualGlowAt(index), baselineGlow[index]),
+                    "the beam leaves the empty intermediate cell at baseline: " + cell);
             }
         }
 
-        private static void CheckPreciseFieldCleared(string context)
+        private static void CheckBeamFieldCleared(string context)
         {
             Map map = Find.CurrentMap;
             int remaining = 0;
-            foreach (KeyValuePair<int, Color32> baseline in preciseBaselineGlow)
+            foreach (KeyValuePair<int, Color32> baseline in baselineGlow)
             {
                 if (!SameGlow(map.glowGrid.VisualGlowAt(baseline.Key), baseline.Value)) remaining++;
             }
 
-            Check(remaining == 0,
+            Check(remaining == 0 && PublishedLight().Count == 0,
                 context + " restores every previously sampled cell (remaining=" + remaining +
-                ", priorCells=" + precisePreviousFieldCells.Count + ")");
+                ", published=" + PublishedLight().Count + ", priorCells=" + previousFieldCells.Count + ")");
         }
 
         private static bool SameGlow(Color32 first, Color32 second)
@@ -178,19 +159,17 @@ namespace SearchlightScenarioHarness
         {
             if (solarWindow < 0)
             {
-                if (preciseLightingRequested && preciseStandbyStage == 1)
+                if (standbyStarted)
                 {
                     if (age < 2) return;
                     Check(Power(turret) && !turret.IsOperating && PowerOutputIs(0f),
                         "Activate on detection enters powered 0 W standby after its last target is removed");
-                    Check(!turret.SpotCell.IsValid, "Activate on detection removes the endpoint spot in standby");
-                    CheckPreciseFieldCleared("Activate on detection standby");
+                    CheckBeamFieldCleared("Activate on detection standby");
                     SpawnTarget(origin + new IntVec3(12, 0, 0));
                     PowerModeCommand(turret, "DS_EnemyOnly").action();
                     PowerModeCommand(turret, "DS_AlwaysOn").action();
                     PowerModeCommand(turret, "DS_NightOnly");
-                    preciseStandbyStage = 2;
-                    Write("precise-enemy-standby PASS; priorCells=" + precisePreviousFieldCells.Count +
+                    Write("solar-enemy-standby PASS; priorCells=" + previousFieldCells.Count +
                         "; draw=" + nightOnlyPower.PowerOutput);
                     StartSolarWindow(0);
                     return;
@@ -200,38 +179,29 @@ namespace SearchlightScenarioHarness
                 Check(age < 2400, "AO fixture connects to the power network");
                 if (!nightOnlyPower.PowerOn || nightOnlyPower.PowerNet == null) return;
                 CheckPowerNetworkWired();
-                if (preciseLightingRequested && preciseStandbyStage == 0)
-                {
-                    Check(turret.LockedTarget == target && turret.IsOperating,
-                        "Always on beam is aimed at the hostile before the standby transition");
-                    Check(nightOnlyPower.PowerOutput == -nightOnlyPower.Props.PowerConsumption,
-                        "Always on beam draws its configured watts before standby");
-                    CapturePreciseField();
-                    Check(!turret.SpotCell.IsValid,
-                        "precise field mode does not retain the legacy endpoint glower");
-                    PowerModeCommand(turret, "DS_AlwaysOn").action();
-                    PowerModeCommand(turret, "DS_NightOnly").action();
-                    PowerModeCommand(turret, "DS_EnemyOnly");
-                    target.DeSpawn();
-                    target = null;
-                    preciseStandbyStage = 1;
-                    Next(SolarStep);
-                    return;
-                }
-                StartSolarWindow(0);
+                Check(turret.LockedTarget == target && turret.IsOperating,
+                    "Always on beam is aimed at the hostile before the standby transition");
+                Check(nightOnlyPower.PowerOutput == -nightOnlyPower.Props.PowerConsumption,
+                    "Always on beam draws its configured watts before standby");
+                CaptureBeamField();
+                PowerModeCommand(turret, "DS_AlwaysOn").action();
+                PowerModeCommand(turret, "DS_NightOnly").action();
+                PowerModeCommand(turret, "DS_EnemyOnly");
+                target.DeSpawn();
+                target = null;
+                standbyStarted = true;
+                Next(SolarStep);
                 return;
             }
 
-            if (preciseLightingRequested && solarWindow == 1 &&
-                age == HorizonLead - 2)
+            if (solarWindow == 1 && age == HorizonLead - 2)
             {
                 Check(ElevationAt(Find.TickManager.TicksAbs) <= 0f && turret.IsOperating &&
                     turret.LockedTarget == target,
                     "Night Only still tracks the in-range enemy immediately before AO sunrise");
-                CapturePreciseField();
+                CaptureBeamField();
             }
-            if (preciseLightingRequested && solarWindow == 1 &&
-                age >= HorizonLead + 2 && !preciseSunriseClearChecked)
+            if (solarWindow == 1 && age >= HorizonLead + 2 && !sunriseClearChecked)
             {
                 Check(ElevationAt(Find.TickManager.TicksAbs) > 0f,
                     "AO solar elevation has crossed sunrise");
@@ -239,11 +209,11 @@ namespace SearchlightScenarioHarness
                     "hostile remains in range across AO sunrise");
                 Check(Power(turret) && !turret.IsOperating && PowerOutputIs(0f),
                     "Night Only draws zero watts on the first update after AO sunrise");
-                Check(!turret.SpotCell.IsValid && turret.LockedTarget == null,
-                    "Night Only stops aim and removes its endpoint on the first update after AO sunrise");
-                CheckPreciseFieldCleared("first update after AO sunrise");
-                preciseSunriseClearChecked = true;
-                Write("precise-sunrise-clear PASS; priorCells=" + precisePreviousFieldCells.Count +
+                Check(turret.LockedTarget == null,
+                    "Night Only stops aim on the first update after AO sunrise");
+                CheckBeamFieldCleared("first update after AO sunrise");
+                sunriseClearChecked = true;
+                Write("sunrise-clear PASS; priorCells=" + previousFieldCells.Count +
                     "; watts=" + -nightOnlyPower.PowerOutput);
             }
             // The map ticks naturally across the horizon. Allow time for scans, aiming and glow-grid updates.
@@ -258,26 +228,18 @@ namespace SearchlightScenarioHarness
             differsFromFixedSchedule |= night != (hour < 6 || hour >= 18);
             Write($"AO {(solarWindow == 0 ? "sunset" : "sunrise")} {(after ? "after" : "before")}; " +
                 $"hour={hour}; elevationRadians={elevation:F6}; scans={scans}; watts={-nightOnlyPower.PowerOutput}; " +
-                $"spot={turret.SpotCell}; target={target.Position}; artificialGlow={glow}");
+                $"light={Published(target.Position)}; target={target.Position}; artificialGlow={glow}");
             Check(night == (elevation <= 0f), "window straddles AO's solar horizon");
             Check((night ? scans > 0 : scans == 0) && turret.LockedTarget == (night ? target : null),
                 "Night only gates scanning and target lock at the horizon");
             Check(nightOnlyPower.PowerOn && nightOnlyPower.PowerOutput == (night ? -nightOnlyPower.Props.PowerConsumption : 0f),
                 "Night only gates power draw on the supplied network");
-            if (preciseLightingRequested)
-            {
-                Check(turret.IsOperating == night && !turret.SpotCell.IsValid &&
-                    (glow > 0.01f) == night,
-                    "Night Only gates the precise beam field and target ground glow");
-                if (night) CapturePreciseField();
-                if (solarWindow == 1 && after)
-                    Check(preciseSunriseClearChecked, "precise field cleared on the first update after sunrise");
-            }
-            else
-            {
-                Check(turret.IsOperating == night && turret.SpotCell == (night ? target.Position : IntVec3.Invalid) &&
-                    (glow > 0.01f) == night, "Night only gates the endpoint and its artificial ground glow");
-            }
+            Check(turret.IsOperating == night &&
+                (night ? Published(target.Position) > 0 : PublishedLight().Count == 0) && (glow > 0.01f) == night,
+                "Night Only gates the beam light and target ground glow");
+            if (night) CaptureBeamField();
+            if (solarWindow == 1 && after)
+                Check(sunriseClearChecked, "beam light cleared on the first update after sunrise");
             if (!after) return;
             if (solarWindow == 0) StartSolarWindow(1);
             else

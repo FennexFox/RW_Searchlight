@@ -5,7 +5,7 @@ using Verse;
 namespace DirectedSearchlights
 {
     // Watches the things on one map that can cast a shadow, and tells the lamps whose
-    // beam a change can affect. SearchlightMap runs it only in precise lighting.
+    // beam a change can affect.
     internal sealed class ShadowCasters
     {
         private readonly Map map;
@@ -15,7 +15,7 @@ namespace DirectedSearchlights
         private readonly HashSet<Building_Searchlight> invalidatedThisTick = new HashSet<Building_Searchlight>();
         private int invalidatedTick = int.MinValue;
 
-        internal bool Tracking { get; private set; }
+        private bool tracking;
         internal long ShadowInvalidationNotifications { get; private set; }
         internal long ShadowInvalidatedLampCount { get; private set; }
 
@@ -28,9 +28,9 @@ namespace DirectedSearchlights
         // Tracks everything already on the map. Spawns and removals are reported afterwards.
         internal void Start()
         {
-            if (Tracking) return;
+            if (tracking) return;
             foreach (Thing thing in map.listerThings.AllThings) Track(thing);
-            Tracking = true;
+            tracking = true;
         }
 
         internal void Stop()
@@ -38,7 +38,7 @@ namespace DirectedSearchlights
             rects.Clear();
             pawns.Clear();
             invalidatedThisTick.Clear();
-            Tracking = false;
+            tracking = false;
         }
 
         internal void ThingAdded(Thing thing)

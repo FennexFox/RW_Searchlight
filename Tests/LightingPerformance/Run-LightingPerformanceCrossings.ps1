@@ -24,7 +24,7 @@ $assembly = Get-SearchlightAssemblyPath $mod
 $expectedMvid = Get-AssemblyMvid $assembly -AllowProfiler:($PSBoundParameters.ContainsKey('ModPath'))
 $workloads = @('CrossingStationary', 'CrossingRotating', 'CrossingTracking')
 # Each isolated process starts at repeat 1, so the harness uses this fixed mode order on all five launches.
-$fixedModeOrder = 'LegacyEndpoint, PreciseField'
+$fixedModeOrder = 'LampsOff, LampsOn'
 
 if ($DryRun) {
     for ($run = 1; $run -le 5; $run++) {
@@ -108,7 +108,7 @@ for ($run = 1; $run -le 5; $run++) {
                 if ($pair.Count -eq 2) { $fields[$pair[0]] = $pair[1] }
             }
             if ($fields.lamps -eq [string]$Count -and $fields.repeat -eq '1' -and
-                $fields.ticks -eq [string]$SampleTicks -and $fields.mode -in @('LegacyEndpoint', 'PreciseField') -and
+                $fields.ticks -eq [string]$SampleTicks -and $fields.mode -in @('LampsOff', 'LampsOn') -and
                 $fields.workload -in $workloads -and [int]$fields.pawnCrossingMoves -gt 0 -and
                 [int]$fields.movingPawns -eq $Count) { $validRows++ }
         }

@@ -14,13 +14,12 @@ namespace SearchlightVisualHarness
     public sealed class CaptureCheck : GameComponent
     {
         private readonly string output;
-        private readonly bool preciseLighting;
         private readonly bool renderedPerformance;
         private PreciseVisualFixture preciseFixture;
         private RenderedFrameFixture renderedFixture;
         private Building_Searchlight lamp;
         private IntVec3 origin;
-        private int stage;
+        private bool finished;
         private int frameToCapture;
         private string screenshotPath;
         private Building_Searchlight[] sentries;
@@ -30,7 +29,6 @@ namespace SearchlightVisualHarness
         public CaptureCheck(Game game)
         {
             GenCommandLine.TryGetCommandLineArg("ds-visual-output", out output);
-            preciseLighting = GenCommandLine.CommandLineArgPassed("ds-visual-precise");
             renderedPerformance = GenCommandLine.CommandLineArgPassed("ds-visual-rendered");
             if (!string.IsNullOrEmpty(output))
                 Record("assemblyMvid=" + typeof(Building_Searchlight).Assembly.ManifestModule.ModuleVersionId.ToString("D"));
@@ -38,7 +36,7 @@ namespace SearchlightVisualHarness
 
         public override void GameComponentUpdate()
         {
-            if (output == null || stage == 5 || (Find.CurrentMap == null && renderedFixture == null)) return;
+            if (output == null || finished || (Find.CurrentMap == null && renderedFixture == null)) return;
             try
             {
                 if (lamp == null)
@@ -66,35 +64,17 @@ namespace SearchlightVisualHarness
                     if (Time.frameCount == frameToCapture)
                         ScreenCapture.CaptureScreenshot(screenshotPath);
                     if (File.Exists(screenshotPath) && new FileInfo(screenshotPath).Length > 0)
-                        Advance();
+                        Exit("PASS");
                     return;
                 }
 
-                var map = Find.CurrentMap;
-                if (stage == 4)
+                if (Find.TickManager.TicksGame - raidTick >= 100)
                 {
-                    if (Find.TickManager.TicksGame - raidTick >= 100)
-                    {
-                        var locks = sentries.Select(s => s.LockedTarget).ToArray();
-                        if (locks.Any(p => !hostiles.Contains(p)) || locks.Distinct().Count() != hostiles.Length)
-                            throw new InvalidOperationException("Expected three separate hostile locks.");
-                        Record("Spread target IDs: " + string.Join(", ", locks.Select(p => p.thingIDNumber)));
-                        Frame("coordination.png", 9, 13f);
-                    }
-                    return;
-                }
-                int range = stage == 0 ? 18 : 60;
-                if (GenLocalDate.HourOfDay(map) != 1 || map.skyManager.CurSkyGlow > 0.15f ||
-                    !lamp.IsOperating || !lamp.SpotCell.IsValid || Math.Abs(lamp.AimRange - range) > 0.01f)
-                    return;
-
-                int spotDistance = lamp.SpotCell.x - origin.x;
-                switch (stage)
-                {
-                    case 0 when spotDistance == 18: Frame("18-tiles.png", 9, 10f); break;
-                    case 1 when spotDistance == 60: Frame("60-tiles.png", 30, 27f); break;
-                    case 2 when spotDistance == 60: Frame("60-tiles-tip.png", 57, 8f); break;
-                    case 3 when spotDistance > 24 && spotDistance < 30: Frame("wall.png", 24, 16f); break;
+                    var locks = sentries.Select(s => s.LockedTarget).ToArray();
+                    if (locks.Any(p => !hostiles.Contains(p)) || locks.Distinct().Count() != hostiles.Length)
+                        throw new InvalidOperationException("Expected three separate hostile locks.");
+                    Record("Spread target IDs: " + string.Join(", ", locks.Select(p => p.thingIDNumber)));
+                    FrameCoordination();
                 }
             }
             catch (Exception ex)
@@ -113,10 +93,10 @@ namespace SearchlightVisualHarness
                 var cell = origin + new IntVec3(x, 0, z);
                 if (!cell.InBounds(map)) continue;
                 map.roofGrid.SetRoof(cell, null);
-                if (preciseLighting && cell.Fogged(map)) map.fogGrid.Unfog(cell);
+                if (cell.Fogged(map)) map.fogGrid.Unfog(cell);
                 foreach (Thing thing in cell.GetThingList(map).ToList())
-                    if ((preciseLighting && (thing is Pawn || thing.def.category == ThingCategory.Item ||
-                        thing.def.category == ThingCategory.Building)) || thing is Plant || thing.def.passability == Traversability.Impassable ||
+                    if (thing is Pawn || thing.def.category == ThingCategory.Item ||
+                        thing.def.category == ThingCategory.Building || thing is Plant || thing.def.passability == Traversability.Impassable ||
                         thing.TryGetComp<CompGlower>() != null)
                         thing.Destroy(DestroyMode.Vanish);
             }
@@ -135,9 +115,7 @@ namespace SearchlightVisualHarness
             if (renderedPerformance)
                 renderedFixture = new RenderedFrameFixture(map, lamp, origin,
                     GenCommandLine.CommandLineArgPassed("ds-visual-eager-baseline"), Record, Exit);
-            else if (preciseLighting)
-                preciseFixture = new PreciseVisualFixture(map, lamp, origin, output, Record, Exit);
-            else Current.Game.GetComponent<SearchlightLightingGame>().SetMode(SearchlightLightingMode.LegacyEndpoint);
+            else preciseFixture = new PreciseVisualFixture(map, lamp, origin, output, Record, SetUpDetectionScene);
         }
 
         private void CheckObstacleCache(Map map)
@@ -146,10 +124,11 @@ namespace SearchlightVisualHarness
             var counter = typeof(BeamField).GetProperty("ObstacleScanCount", BindingFlags.Instance | BindingFlags.NonPublic);
             void Check(float heading, int expectedScans, int expectedDistance)
             {
-                beam.Update(map, origin, heading, 18f, 4f, false);
+                beam.Update(map, origin, heading, 18f, 4f);
                 int scans = (int)counter.GetValue(beam);
-                if (scans != expectedScans || beam.CenterCell.x - origin.x != expectedDistance)
-                    throw new InvalidOperationException($"Obstacle cache at heading {heading}: scans={scans}, endpoint={beam.CenterCell}");
+                int reached = ReachedCentre(beam);
+                if (scans != expectedScans || reached != expectedDistance)
+                    throw new InvalidOperationException($"Obstacle cache at heading {heading}: scans={scans}, reached={reached}");
             }
             Check(90f, 1, 18);
             var steel = GenSpawn.Spawn(ThingDefOf.Steel, origin + new IntVec3(4, 0, 12), map);
@@ -164,39 +143,42 @@ namespace SearchlightVisualHarness
             Record("Obstacle cache: item spawn/removal reused the footprint; wall spawn/removal refreshed it.");
         }
 
-        private void Frame(string name, int center, float zoom)
+        // The last cell of the unbroken run, east of the lamp, that the beam's light sampler reaches.
+        internal static int ReachedCentre(BeamField beam)
         {
+            var sample = typeof(BeamField).GetMethod("TrySampleIntensity", BindingFlags.Instance | BindingFlags.NonPublic);
+            var arguments = new object[] { 0f, 0f, (byte)0, null };
+            int reached = 0;
+            while (true)
+            {
+                arguments[0] = (float)(reached + 1);
+                if (!(bool)sample.Invoke(beam, arguments)) return reached;
+                reached++;
+            }
+        }
+
+        private void FrameCoordination()
+        {
+            const string name = "coordination.png";
             Find.TickManager.CurTimeSpeed = TimeSpeed.Paused;
-            Find.CameraDriver.SetRootPosAndSize((origin + new IntVec3(center, 0, 0)).ToVector3Shifted(), zoom);
+            Find.CameraDriver.SetRootPosAndSize((origin + new IntVec3(9, 0, 0)).ToVector3Shifted(), 13f);
             frameToCapture = Time.frameCount + 8;
             screenshotPath = Path.Combine(output, name);
             var map = Find.CurrentMap;
-            var glow = map.glowGrid.GroundGlowAt(lamp.SpotCell, ignoreSky: true);
-            Record($"{name}; aim={lamp.AimRange}; spot={lamp.SpotCell.x - origin.x}; skyGlow={map.skyManager.CurSkyGlow}; groundGlow={glow}");
-        }
-
-        private void Advance()
-        {
-            screenshotPath = null;
-            stage++;
-            if (stage == 5)
+            foreach (var sentry in sentries)
             {
-                Exit("PASS");
-                return;
+                var cell = sentry.LockedTarget.Position;
+                float glow = map.glowGrid.GroundGlowAt(cell, ignoreSky: true);
+                Record($"{name}; aim={sentry.AimRange}; target={cell - origin}; skyGlow={map.skyManager.CurSkyGlow}; groundGlow={glow}");
+                if (Math.Abs(glow - 0.5f) > 0.015f)
+                    throw new InvalidOperationException($"Expected the locked target at {cell} to be lit at the beam focus, got {glow}.");
             }
-            if (stage == 1)
-                lamp.SetAimCell(origin + new IntVec3(60, 0, 0));
-            if (stage == 3)
-                for (int z = -2; z <= 2; z++)
-                    GenSpawn.Spawn(ThingMaker.MakeThing(ThingDefOf.Wall, ThingDefOf.Steel),
-                        origin + new IntVec3(30, 0, z), Find.CurrentMap);
-            if (stage == 4) SetUpDetectionScene();
-            Find.TickManager.CurTimeSpeed = TimeSpeed.Superfast;
         }
 
         private void SetUpDetectionScene()
         {
             var map = Find.CurrentMap;
+            preciseFixture = null;
             sentries = new Building_Searchlight[3];
             hostiles = new Pawn[3];
             for (int i = 0; i < 3; i++)
@@ -216,6 +198,7 @@ namespace SearchlightVisualHarness
             }
             raidTick = Find.TickManager.TicksGame;
             Find.UIRoot.screenshotMode.Active = false;
+            Find.TickManager.CurTimeSpeed = TimeSpeed.Superfast;
         }
 
         private void Record(string line)
@@ -226,7 +209,7 @@ namespace SearchlightVisualHarness
 
         private void Exit(string result)
         {
-            stage = 5;
+            finished = true;
             Record(result);
             Application.Quit();
         }

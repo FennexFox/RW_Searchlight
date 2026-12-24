@@ -204,7 +204,7 @@ namespace SearchlightCoordinationHarness
             {
                 RequireNotIlluminated(tower, blocked.Position,
                     "a tower detects a blocked pawn without illuminating it");
-                if (preciseLightingRequested) Write("blocked cell is dark; " + DescribeLightSources(blocked.Position));
+                Write("blocked cell is dark; " + DescribeLightSources(blocked.Position));
                 After(BatchWindow - 2, () =>
                 {
                     ExpectAlerts(2, 3, 1, 0);

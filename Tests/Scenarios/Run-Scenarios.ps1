@@ -1,8 +1,7 @@
 param(
     [int]$TimeoutSeconds = 420,
     [string]$RimWorldPath = $env:RIMWORLD_DIR,
-    [switch]$AtmosphereOverhaul,
-    [switch]$PreciseLighting
+    [switch]$AtmosphereOverhaul
 )
 $ErrorActionPreference = 'Stop'
 $scenarioDir = (Resolve-Path -LiteralPath $PSScriptRoot).Path
@@ -32,7 +31,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Scenario harness build failed' }
 
 $mods = @('brrainz.harmony', 'ludeon.rimworld', 'DirectedSearchlights.Searchlight', 'searchlight.scenarioharness')
 $phases = @('fresh', 'current')
-if ($AtmosphereOverhaul -or $PreciseLighting) {
+if ($AtmosphereOverhaul) {
     $mods = @('brrainz.harmony', 'ludeon.rimworld', 'acutus.AtmosphereOverhaul.release', 'DirectedSearchlights.Searchlight', 'searchlight.scenarioharness')
     $phases = @('solar')
 }
@@ -56,7 +55,6 @@ try {
         $log = Join-Path $profile "$phase-console.log"
         $argLine = '-savedatafolder="' + $profile + '" -ds-scenario-phase=' + $phase +
             ' -ds-scenario-result="' + $result + '"'
-        if ($PreciseLighting) { $argLine += ' -ds-scenario-precise-lighting' }
         if ($phase -ne 'current') { $argLine = '-quicktest ' + $argLine }
         Write-Output "$phase log: $log"
         $resultLineCount = if (Test-Path -LiteralPath $result) { @(Get-Content -LiteralPath $result).Count } else { 0 }

@@ -2,14 +2,12 @@
 
 ## Current status
 
-The mod supports RimWorld 1.7. It requires Harmony. New games start with
-**Pawns in beam** lighting. Saves without a lighting mode use **Endpoint only**.
+The mod supports RimWorld 1.7. It requires Harmony. A beam lights the pawns it
+reaches.
 
-- The [issue #9 result](verification/issue-9/result/README.md) holds the latest
-  full performance run, the latest Combat Extended checks and the comparison with
-  the build before it.
-- The [1.7.5041 record](verification/issue-4/5041/README.md) holds the
-  default-mode checks and earlier Combat Extended checks.
+- The [issue #10 result](verification/issue-10/README.md) holds the latest full
+  performance run, the latest Combat Extended checks and the comparison with the
+  build before it.
 - The performance limits are defined in the
   [performance harness guide](../Tests/LightingPerformance/README.md).
 - Combat Extended was tested with a 17.0 development snapshot. Repeat the CE
@@ -31,7 +29,8 @@ verification records.
 
 | Record | Contents |
 | --- | --- |
-| [Issue #9 result](verification/issue-9/result/README.md) | Current full performance run, CE checks, and a direct comparison of light, targets and saves with the previous build |
+| [Issue #10 result](verification/issue-10/README.md) | Removal of the endpoint mode: loading of older saves, CE checks, comparison with the previous build and the current full performance run |
+| [Issue #9 result](verification/issue-9/result/README.md) | Last full run measured against endpoint lighting, CE checks, and a direct comparison of light, targets and saves with the previous build |
 | [Issue #9 baseline](verification/issue-9/baseline/README.md) | Full performance run taken before issue #9 |
 | [Issue #4 on 1.7.5041](verification/issue-4/5041/README.md) | Earlier full run, CE checks and default-mode checks |
 | [Issue #4 on 1.7.5028](verification/issue-4/5028/README.md) | Profiling and the optimizations tried |

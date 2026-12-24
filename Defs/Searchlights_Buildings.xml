@@ -111,26 +111,4 @@
       <li>Electricity</li>
     </researchPrerequisites>
   </ThingDef>
-
-  <!-- Transient light source used by the searchlights. Ethereal avoids the
-       missing thing-ID behavior of Mote defs; isSaveable=false keeps this
-       transient endpoint light out of map saves. -->
-  <ThingDef>
-    <defName>DS_LightSpot</defName>
-    <label>searchlight illumination</label>
-    <thingClass>ThingWithComps</thingClass>
-    <category>Ethereal</category>
-    <tickerType>Never</tickerType>
-    <drawerType>None</drawerType>
-    <useHitPoints>false</useHitPoints>
-    <isSaveable>false</isSaveable>
-    <selectable>false</selectable>
-    <hideInspect>true</hideInspect>
-    <comps>
-      <li Class="CompProperties_Glower">
-        <glowRadius>3</glowRadius>
-        <glowColor>(245,225,185,0)</glowColor>
-      </li>
-    </comps>
-  </ThingDef>
 </Defs>
