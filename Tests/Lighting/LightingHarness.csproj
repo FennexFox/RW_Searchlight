@@ -14,7 +14,12 @@
     <Compile Include="../PauseRecorder.cs" />
     <Reference Include="../../Assemblies/DirectedSearchlights.dll" Private="false" />
   </ItemGroup>
+  <PropertyGroup Condition="'$(HarmonyAssemblyPath)' == ''">
+    <HarmonyAssemblyPath>$(RimWorldDir)/Mods/Harmony/Current/Assemblies/0Harmony.dll</HarmonyAssemblyPath>
+    <HarmonyAssemblyPath Condition="!Exists('$(HarmonyAssemblyPath)')">$(RimWorldDir)/../../workshop/content/294100/2009463077/1.7/Assemblies/0Harmony.dll</HarmonyAssemblyPath>
+  </PropertyGroup>
   <ItemGroup>
+    <Reference Include="$(HarmonyAssemblyPath)" Private="false" />
     <Reference Include="$(RimWorldDir)/Assembly-CSharp.dll;$(RimWorldDir)/UnityStubs.dll;$(RimWorldDir)/Waylith.UnityCompat.dll;$(RimWorldDir)/Waylith.dll" Private="false" />
   </ItemGroup>
 </Project>

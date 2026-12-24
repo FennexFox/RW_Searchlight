@@ -29,13 +29,14 @@ namespace SearchlightScenarioHarness
         private static Pawn nearerHighId;
         private static Pawn farther;
         private static Thing trackingWall;
-        private static IntVec3 lastSpot;
+        private static IntVec3 lastLitCell;
 
         private static void BeginTracking()
         {
             turret = SpawnLamp("DS_SearchlightTurret", origin);
             turret.SetMode(SearchlightMode.Fixed);
             turret.SetAimCell(East(15));
+            probe = SpawnProbe(East(15));
             for (int x = 58; x <= 61; x++)
                 Find.CurrentMap.terrainGrid.SetTerrain(East(x), TerrainDefOf.Soil);
             SpawnTarget(East(60));
@@ -52,8 +53,8 @@ namespace SearchlightScenarioHarness
             {
                 case TrackingPhase.FixedAtFifteen:
                     if (age < 90) break;
-                    Check(turret.AimRange == 15f && turret.SpotCell == East(15), "fixed endpoint starts at 15 cells");
-                    Check(GroundGlow(target.Position) <= 0.01f, "60-cell pawn starts dark");
+                    Check(turret.AimRange == 15f && Lit(probe.Position), "fixed aim lights a pawn at 15 cells");
+                    Check(Dark(target.Position), "60-cell pawn starts dark");
                     turret.SelectManualTarget(target);
                     Check(turret.LockedTarget == null, "fixed mode rejects manual targeting");
                     turret.SetMode(SearchlightMode.Automatic);
@@ -67,7 +68,8 @@ namespace SearchlightScenarioHarness
                 case TrackingPhase.RetractToFifteen:
                     CheckTiltStep(15f);
                     if (turret.AimRange != 15f) break;
-                    Check(rangeSteps == 3 && turret.SpotCell == East(15), "inward tilt reaches the exact aim cell in three ticks");
+                    Check(rangeSteps == 3 && Lit(probe.Position) && Dark(target.Position),
+                        "inward tilt reaches the exact aim cell in three ticks and leaves the 60-cell pawn dark");
                     Write("inward-tilt PASS; from=60; to=15; movingTicks=" + rangeSteps);
                     turret.SetAimCell(origin + new IntVec3(0, 0, 60));
                     NextTracking(TrackingPhase.FixedNorth);
@@ -99,32 +101,30 @@ namespace SearchlightScenarioHarness
                 case TrackingPhase.ManualLock:
                     if (age < 35) break;
                     Check(tower.LockedTarget == target, "valid manual selection persists across automatic acquisition polls");
-                    lastSpot = tower.SpotCell;
-                    Check(lastSpot.IsValid && GroundGlow(lastSpot) > 0.01f, "tower emits light before power loss");
+                    lastLitCell = probe.Position;
+                    Check(Lit(lastLitCell), "tower emits light before power loss");
+                    Check(Dark(target.Position), "wall keeps the tower's light off the occluded pawn");
                     tower.GetComp<CompPowerTrader>().PowerOn = false;
                     NextTracking(TrackingPhase.LosePower);
                     break;
                 case TrackingPhase.LosePower:
                     if (age < 2) break;
                     Check(tower.GetComp<CompFlickable>().SwitchIsOn, "loss of power leaves the switch on");
-                    Check(!tower.IsOperating && tower.LockedTarget == null && !tower.SpotCell.IsValid,
-                        "power loss clears the lock and endpoint");
-                    if (!SpotCleared("power loss")) break;
+                    Check(!tower.IsOperating && tower.LockedTarget == null, "power loss clears the lock");
+                    if (!LightCleared("power loss")) break;
                     tower.GetComp<CompPowerTrader>().PowerOn = true;
                     NextTracking(TrackingPhase.RestorePower);
                     break;
                 case TrackingPhase.RestorePower:
                     if (age < 35) break;
-                    Check(tower.IsOperating && tower.LockedTarget == target && tower.SpotCell.IsValid,
+                    Check(tower.IsOperating && tower.LockedTarget == target && Lit(lastLitCell),
                         "restoring power resumes tracking and illumination");
-                    lastSpot = tower.SpotCell;
-                    Check(GroundGlow(lastSpot) > 0.01f, "restored endpoint emits game light");
                     tower.Destroy(DestroyMode.Vanish);
                     NextTracking(TrackingPhase.DestroyLamp);
                     break;
                 case TrackingPhase.DestroyLamp:
                     if (age < 2) break;
-                    if (!SpotCleared("destroying the powered lamp")) break;
+                    if (!LightCleared("destroying the powered lamp")) break;
                     Write("power-and-destruction PASS; switch remained on during power loss");
                     EndTracking();
                     break;
@@ -136,10 +136,9 @@ namespace SearchlightScenarioHarness
             CheckTiltStep(60f);
             if (turret.LockedTarget == null) return;
             Check(turret.LockedTarget == target, "automatic mode acquires the 60-cell pawn");
-            if (turret.AimRange <= 56f)
+            if (turret.AimRange < 59.99f)
             {
-                Check(turret.SpotCell != target.Position && GroundGlow(target.Position) <= 0.01f,
-                    "target remains dark while the endpoint is outside adjacent glow range");
+                Check(Dark(target.Position), "target remains dark while the beam is short of it");
                 darkSamples++;
             }
             if (turret.AimRange < 59.99f) return;
@@ -147,7 +146,8 @@ namespace SearchlightScenarioHarness
             // Automatic patrol may turn away before its staggered acquisition scan.
             // At full range the head can still be panning back toward the pawn.
             if (Mathf.Abs(Mathf.DeltaAngle(turret.AimHeading, 90f)) > 0.01f) return;
-            if (!TargetLit("range settled at 60")) return;
+            // The glow grid can update after the current batch of simulation ticks.
+            if (!Lit(target.Position)) return;
             Write("outward-tilt PASS; from=15; to=60; movingTicks=" + rangeSteps + "; intermediateDarkTicks=" + darkSamples);
             turret.SetMode(SearchlightMode.Fixed);
             turret.SetAimCell(East(15));
@@ -172,7 +172,7 @@ namespace SearchlightScenarioHarness
         {
             Check(Mathf.Abs(Mathf.DeltaAngle(turret.AimHeading, 0f)) < 0.01f && turret.AimRange == 60f,
                 "rotation starts north at full range");
-            Check(GroundGlow(target.Position) <= 0.01f, "east pawn starts dark when the beam faces north");
+            Check(Dark(target.Position), "east pawn starts dark when the beam faces north");
             turret.SetMode(SearchlightMode.Sweep);
             turret.SetAimCell(East(15));
             Pawn outsideArc = GenerateHostile();
@@ -197,16 +197,13 @@ namespace SearchlightScenarioHarness
             previousHeading = turret.AimHeading;
             float halfAngle = Mathf.Atan2(2f, 60f) * Mathf.Rad2Deg;
             if (remaining > halfAngle + 0.001f)
-                Check(turret.SpotCell != target.Position, "endpoint does not jump to a locked pawn outside the beam");
-            // Near alignment, the adjacent endpoint can already cast radial glow on the pawn.
-            if (remaining > 6f)
             {
-                Check(GroundGlow(target.Position) <= 0.01f, "pawn stays dark beyond the endpoint's radial glow");
+                Check(Dark(target.Position), "a locked pawn stays dark while it is outside the beam");
                 darkSamples++;
             }
             if (remaining > 0.01f) return;
             Check(darkSamples >= 30, "rotation includes many intermediate dark ticks");
-            if (!TargetLit("rotation settled east")) return;
+            if (!Lit(target.Position)) return;
             Write("smooth-rotation PASS; from=0; to=90; intermediateDarkTicks=" + darkSamples);
             WalkToNextCell();
         }
@@ -232,7 +229,7 @@ namespace SearchlightScenarioHarness
             {
                 if (turret.LockedTarget != null) return;
                 Check(subcellAimSamples > 0, "pawn movement produced interpolated aim samples");
-                Check(turret.SpotCell != target.Position, "61-cell pawn cannot become the endpoint");
+                Check(Dark(target.Position), "61-cell pawn stays dark");
                 Write("moving-boundary PASS; same spawned pawn walked 60->59->58->59->60->61; subcellAimSamples=" + subcellAimSamples);
                 NextTracking(TrackingPhase.ResumeSweep);
                 return;
@@ -240,7 +237,7 @@ namespace SearchlightScenarioHarness
 
             Check(turret.LockedTarget == target, "walking pawn at " + distance + " cells remains locked");
             if (turret.AimRange != distance) return;
-            if (!TargetLit("walking pawn at " + distance)) return;
+            if (!Lit(target.Position)) return;
             walkStep++;
             WalkToNextCell();
         }
@@ -262,10 +259,8 @@ namespace SearchlightScenarioHarness
             Check(Mathf.Abs(Mathf.DeltaAngle(expectedHeading, turret.AimHeading)) < 0.25f &&
                 Mathf.Abs(expectedRange - turret.AimRange) < 0.15f,
                 "moving pawn aim follows its interpolated subcell position");
-            if (Mathf.Abs(turret.AimRange - Mathf.Round(turret.AimRange)) < 0.4f &&
-                Mathf.Abs(Mathf.DeltaAngle(turret.AimHeading, 90f)) < 0.01f)
-                Check(turret.SpotCell == East(Mathf.RoundToInt(turret.AimRange)),
-                    "the glower follows the reached aim cell while the pawn crosses a cell boundary");
+            if (dx <= 60f && Mathf.Abs(Mathf.DeltaAngle(turret.AimHeading, 90f)) < 0.01f)
+                Check(Lit(target.Position), "the light follows the pawn while it crosses a cell boundary");
             subcellAimSamples++;
         }
 
@@ -276,11 +271,13 @@ namespace SearchlightScenarioHarness
                 "losing the moving pawn returns to the configured sweep and range");
             Write("resume-sweep PASS; offset=" + offset + "; range=" + turret.AimRange);
             target.DeSpawn();
+            probe.DeSpawn();
             turret.Destroy(DestroyMode.Vanish);
             lamps.Clear();
             tower = SpawnLamp("DS_SearchlightTower", origin);
             trackingWall = GenSpawn.Spawn(ThingMaker.MakeThing(ThingDefOf.Wall, ThingDefOf.Steel), East(6), Find.CurrentMap);
             SpawnTarget(East(14));
+            probe = SpawnProbe(East(4));
             Check(!BeamField.Clear(Find.CurrentMap, origin, target.Position), "tower's first target is occluded");
             NextTracking(TrackingPhase.AcquireOccluded);
         }
@@ -321,30 +318,20 @@ namespace SearchlightScenarioHarness
         private static void EndTracking()
         {
             Find.CurrentMap.roofGrid.SetRoof(nearerLowId.Position, null);
-            foreach (Pawn pawn in new[] { target, nearerLowId, nearerHighId, farther }) pawn.DeSpawn();
+            foreach (Pawn pawn in new[] { target, nearerLowId, nearerHighId, farther, probe }) pawn.DeSpawn();
             target = nearerLowId = nearerHighId = farther = null;
             trackingWall.Destroy(DestroyMode.Vanish);
             lamps.Clear();
             BeginPerformance();
         }
 
-        private static bool TargetLit(string context)
+        private static bool LightCleared(string context)
         {
-            Check(turret.SpotCell == target.Position, context + ": spot is on the pawn's current cell");
-            Check(target.Position.GetThingList(Find.CurrentMap).Any(t => t.def.defName == "DS_LightSpot"),
-                context + ": the actual glower is on the pawn's current cell");
-            // The glow grid can update after the current batch of simulation ticks.
-            return GroundGlow(target.Position) > 0.01f;
-        }
-
-        private static bool SpotCleared(string context)
-        {
-            Check(!Find.CurrentMap.listerThings.AllThings.Any(t => t.def.defName == "DS_LightSpot"), context + " removes the spawned glower");
-            return GroundGlow(lastSpot) <= 0.01f;
+            Check(PublishedLight().Count == 0, context + " removes the published light");
+            return GroundGlow(lastLitCell) <= 0.01f;
         }
 
         private static IntVec3 East(int cells) => origin + new IntVec3(cells, 0, 0);
-        private static float GroundGlow(IntVec3 cell) => Find.CurrentMap.glowGrid.GroundGlowAt(cell, ignoreSky: true);
 
         private static void NextTracking(TrackingPhase next)
         {

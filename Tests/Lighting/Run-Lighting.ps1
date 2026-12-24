@@ -1,16 +1,20 @@
 [CmdletBinding()]
 param(
     [ValidateSet('vanilla','ce')][string]$Case = 'vanilla',
-    [ValidateSet('legacy','precise')][string]$Mode,
+    [switch]$Gameplay,
     [switch]$Lifecycle,
+    [switch]$PatchFailure,
     [switch]$PawnShadows,
+    # With -Gameplay, load this save from an earlier version instead of making a new one.
+    [string]$EarlierSave,
     [ValidateRange(1, 3600)][int]$TimeoutSeconds = 240,
     [string]$RimWorldPath = $env:RIMWORLD_DIR
 )
 $ErrorActionPreference = 'Stop'
-if (($Mode -and $Lifecycle) -or ($PawnShadows -and ($Mode -or $Lifecycle))) {
-    throw 'Pawn shadows, lighting mode, and lifecycle fixtures run separately.'
+if (@($Gameplay, $Lifecycle, $PatchFailure, $PawnShadows | Where-Object { $_ }).Count -gt 1) {
+    throw 'Gameplay, lifecycle, patch failure and pawn shadow fixtures run separately.'
 }
+if ($EarlierSave -and !$Gameplay) { throw '-EarlierSave needs -Gameplay.' }
 if (!$RimWorldPath) { $RimWorldPath = Join-Path $PSScriptRoot '../../../..' }
 $game = (Resolve-Path -LiteralPath $RimWorldPath).Path
 $mod = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
@@ -24,7 +28,7 @@ if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Game executable miss
 $expectedMvid = Get-AssemblyMvid (Join-Path $mod 'Assemblies/DirectedSearchlights.dll')
 
 $fixtureId = [guid]::NewGuid().ToString('N')
-$variant = if ($PawnShadows) { "$Case-pawn-shadows" } elseif ($Lifecycle) { "$Case-lifecycle" } elseif ($Mode) { "$Case-$Mode" } else { $Case }
+$variant = if ($PawnShadows) { "$Case-pawn-shadows" } elseif ($Lifecycle) { "$Case-lifecycle" } elseif ($PatchFailure) { "$Case-patch-failure" } elseif ($Gameplay) { "$Case-gameplay" } else { $Case }
 $profile = Join-Path $env:TEMP "SearchlightLighting-$variant-$fixtureId"
 $config = Join-Path $profile 'Config'
 $harness = Join-Path $profile 'HarnessMod'
@@ -65,11 +69,13 @@ if ($LASTEXITCODE -ne 0) { throw 'Lighting harness build failed. Build the match
 
 function Invoke-LightingGame([string]$Phase) {
     $result = Join-Path $profile "$Phase-results.txt"
-    $fixtureArgs = if ($PawnShadows) { 'ds-pawn-shadow' } elseif ($Lifecycle) { 'ds-lifecycle' } else { 'ds-lighting' }
+    $fixtureArgs = if ($PawnShadows) { 'ds-pawn-shadow' } elseif ($Lifecycle -or $PatchFailure) { 'ds-lifecycle' } else { 'ds-lighting' }
     $arguments = '-savedatafolder="' + $profile + '" -' + $fixtureArgs + '-output="' + $result + '" -' + $fixtureArgs + '-phase=' + $Phase
     if ($Phase -eq 'fresh') { $arguments += ' -quicktest' }
     if ($Case -eq 'ce') { $arguments += ' -ds-lighting-require-ce' }
-    if ($Mode) { $arguments += ' -ds-lighting-mode=' + $Mode }
+    if ($Gameplay) { $arguments += ' -ds-lighting-gameplay' }
+    if ($EarlierSave) { $arguments += ' -ds-lighting-earlier-version' }
+    if ($PatchFailure -and $Phase -eq 'fresh') { $arguments += ' -ds-lifecycle-fail-patch' }
     $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
     $process = Start-Process -FilePath $exe -ArgumentList $arguments -WorkingDirectory $game -WindowStyle Hidden `
         -PassThru -RedirectStandardOutput (Join-Path $profile "$Phase-console.log") `
@@ -100,22 +106,37 @@ try {
     $checkoutJunction = Add-SearchlightCheckoutToGame $game $mod "SearchlightLightingMod-$fixtureId"
     New-Item -ItemType Junction -Path $link -Target $harness | Out-Null
     $harnessJunction = @{ Path = $link; Target = $harness }
+    $autostart = Join-Path $saves 'autostart.rws'
+    if ($EarlierSave) {
+        Copy-Item -LiteralPath $EarlierSave -Destination $autostart
+        Invoke-LightingGame 'reload'
+        return
+    }
     Invoke-LightingGame 'fresh'
     if ($PawnShadows) { return }
-    $autostart = Join-Path $saves 'autostart.rws'
     if ($Lifecycle) {
-        $migrationSave = New-Object System.Xml.XmlDocument
-        $migrationSave.PreserveWhitespace = $true
-        $migrationSave.Load((Join-Path $saves 'searchlight-lighting-lifecycle.rws'))
-        $modeComponents = $migrationSave.SelectNodes("//game/components/li[@Class='DirectedSearchlights.SearchlightLightingGame']")
-        if ($modeComponents.Count -ne 1) { throw "Expected one lighting mode component in the isolated fixture. Profile: $profile" }
-        $modeComponent = $modeComponents.Item(0)
-        [void]$modeComponent.ParentNode.RemoveChild($modeComponent)
-        $migrationSave.Save($autostart)
+        # Earlier versions saved the lighting mode in this component. Endpoint mode was
+        # the default and left it empty. The oldest saves do not have the component.
+        foreach ($savedMode in 'none', 'endpoint', 'pawn') {
+            $save = New-Object System.Xml.XmlDocument
+            $save.PreserveWhitespace = $true
+            $save.Load((Join-Path $saves 'searchlight-lighting-lifecycle.rws'))
+            $components = $save.SelectNodes("//game/components/li[@Class='DirectedSearchlights.SearchlightLightingGame']")
+            if ($components.Count -ne 1 -or $components.Item(0).HasChildNodes) { throw "Expected one empty lighting component in the isolated fixture. Profile: $profile" }
+            $component = $components.Item(0)
+            if ($savedMode -eq 'none') { [void]$component.ParentNode.RemoveChild($component) }
+            elseif ($savedMode -eq 'pawn') {
+                $value = $save.CreateElement('searchlightLightingMode')
+                $value.InnerText = 'PreciseField'
+                [void]$component.AppendChild($value)
+            }
+            $save.Save($autostart)
+            Invoke-LightingGame "reload-$savedMode"
+        }
+        return
     }
-    else {
-        Copy-Item -LiteralPath (Join-Path $saves 'searchlight-lighting.rws') -Destination $autostart
-    }
+    $saveName = if ($PatchFailure) { 'searchlight-lighting-lifecycle' } else { 'searchlight-lighting' }
+    Copy-Item -LiteralPath (Join-Path $saves "$saveName.rws") -Destination $autostart
     Invoke-LightingGame 'reload'
 }
 finally {

@@ -1,5 +1,4 @@
 param(
-    [switch]$PreciseLighting,
     [switch]$CombatExtended,
     [switch]$RenderedPerformance,
     [switch]$EagerBaseline,
@@ -8,8 +7,6 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if ($EagerBaseline -and !$RenderedPerformance) { throw '-EagerBaseline requires -RenderedPerformance.' }
-if ($CombatExtended) { $PreciseLighting = $true }
-if ($RenderedPerformance) { $PreciseLighting = $true }
 $game = (Resolve-Path -LiteralPath $RimWorldPath).Path
 $mod = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 . (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')
@@ -22,7 +19,7 @@ if (!(Test-Path -LiteralPath $exe -PathType Leaf) -or
 $gameVersion = '1.7'
 $profileKind = if ($RenderedPerformance) {
     if ($EagerBaseline) { 'SearchlightVisual-rendered-baseline-' } else { 'SearchlightVisual-rendered-' }
-} elseif ($PreciseLighting) { 'SearchlightVisual-precise-' } else { 'SearchlightVisual-' }
+} else { 'SearchlightVisual-' }
 $profile = Join-Path $env:TEMP ($profileKind + [guid]::NewGuid().ToString('N'))
 $config = Join-Path $profile 'Config'
 $harness = Join-Path $profile 'HarnessMod'
@@ -65,7 +62,6 @@ try {
     $createdHarnessJunction = $true
     Write-Output "Profile: $profile"
     $argLine = '-quicktest -savedatafolder="' + $profile + '" -ds-visual-output="' + $profile + '"'
-    if ($PreciseLighting) { $argLine += ' -ds-visual-precise' }
     if ($CombatExtended) { $argLine += ' -ds-visual-ce' }
     if ($RenderedPerformance) {
         $argLine += ' -ds-visual-rendered -ds-optics-profile'
@@ -88,13 +84,15 @@ try {
         $resultText -notmatch ('assemblyMvid=' + [regex]::Escape($expectedMvid) + '(?:\s|;)')) {
         throw "Visual harness failed with exit code $($process.ExitCode). Profile: $profile"
     }
-    if ($PreciseLighting -and !$RenderedPerformance) {
+    if (!$RenderedPerformance) {
         foreach ($scene in '18-tiles','60-tiles','60-tiles-tip','partial-wall','full-wall','empty-lane','pawn-shadow') {
             foreach ($suffix in '', '-mask') {
                 $capture = Get-Item -LiteralPath (Join-Path $profile "$scene$suffix.png")
-                if ($capture.Length -le 0) { throw "Empty precise-lighting capture: $capture" }
+                if ($capture.Length -le 0) { throw "Empty capture: $capture" }
             }
         }
+        $capture = Get-Item -LiteralPath (Join-Path $profile 'coordination.png')
+        if ($capture.Length -le 0) { throw "Empty capture: $capture" }
     }
 }
 finally {

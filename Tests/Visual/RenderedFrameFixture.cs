@@ -116,15 +116,10 @@ namespace SearchlightVisualHarness
 
             lamp.SetMode(SearchlightMode.Fixed);
             lamp.SetAimCell(East(60));
-            Current.Game.GetComponent<SearchlightLightingGame>().SetMode(SearchlightLightingMode.PreciseField);
-            Check(Current.Game.GetComponent<SearchlightLightingGame>().CurrentMode == SearchlightLightingMode.PreciseField,
-                "precise lighting mode enabled");
-            Check(!lamp.SpotCell.IsValid, "precise mode has no endpoint glower");
-
             profiler.Reset();
             phase = Phase.WaitForInitialBeam;
             phaseStartedFrame = Time.frameCount;
-            record("rendered-fixture; lighting=precise; mode=" + (eagerBaseline ? "eager-baseline" : "lazy-build") +
+            record("rendered-fixture; mode=" + (eagerBaseline ? "eager-baseline" : "lazy-build") +
                 "; diagnostics=OpticsProfiler");
         }
 
@@ -169,14 +164,14 @@ namespace SearchlightVisualHarness
                     "; currentHome=" + (Find.CurrentMap == map) + "; currentNull=" + (Find.CurrentMap == null) +
                     "; paused=" + Find.TickManager.Paused + "; readyTick=" + readyTick +
                     "; aim=" + lamp.AimRange.ToString("F2") + "; heading=" + lamp.AimHeading.ToString("F2") +
-                    "; center=" + beam.CenterCell + "; requestedNoncurrent=" + noncurrentAimRange +
+                    "; reached=" + CaptureCheck.ReachedCentre(beam) + "; requestedNoncurrent=" + noncurrentAimRange +
                     "; mapCount=" + Find.Maps.Count + ".");
         }
 
         private void UpdateInitialBeam()
         {
             if (!lamp.IsOperating || Math.Abs(lamp.AimRange - 60f) > 0.2f ||
-                Math.Abs(Mathf.DeltaAngle(lamp.AimHeading, 90f)) > 0.2f || !beam.CenterCell.IsValid) return;
+                Math.Abs(Mathf.DeltaAngle(lamp.AimHeading, 90f)) > 0.2f || CaptureCheck.ReachedCentre(beam) != 60) return;
             Check(!beam.VisibleIn(Find.CameraDriver.CurrentViewRect), "initial beam is offscreen");
             readyTick = Find.TickManager.TicksGame + TickSettle;
             StartPhase(Phase.WaitForUnshadowed);
@@ -187,7 +182,7 @@ namespace SearchlightVisualHarness
             if (Find.TickManager.TicksGame < readyTick) return;
             unshadowedIntensity = GroundGlow(map, receiver.Position);
             record("receiver-baseline; aim=" + lamp.AimRange.ToString("F2") + "; heading=" +
-                lamp.AimHeading.ToString("F2") + "; center=" + beam.CenterCell + "; receiver=" +
+                lamp.AimHeading.ToString("F2") + "; reached=" + CaptureCheck.ReachedCentre(beam) + "; receiver=" +
                 receiver.Position + "; ground=" + unshadowedIntensity.ToString("F5") +
                 "; rgb=" + map.glowGrid.VisualGlowAt(receiver.Position));
             Check(unshadowedIntensity > 0f, "receiver receives precise beam light without a blocker");
@@ -208,7 +203,6 @@ namespace SearchlightVisualHarness
             Check(shadowedWithoutDraw > 0f, "receiver remains lit through a partial pawn shadow");
             Check(shadowedWithoutDraw < unshadowedIntensity - IntensityTolerance,
                 "blocker attenuates receiver gameplay glow");
-            Check(!lamp.SpotCell.IsValid, "partial-shadow scene still uses precise per-cell lighting");
 
             Snapshot current = profiler.Capture();
             Check(current.DrawCalls == phaseStartedSnapshot.DrawCalls,
@@ -238,7 +232,7 @@ namespace SearchlightVisualHarness
             float shadowedWithDraw = GroundGlow(map, receiver.Position);
             Check(Math.Abs(shadowedWithDraw - shadowedWithoutDraw) <= IntensityTolerance,
                 "actual receiver gameplay intensity is identical before and after Draw");
-            Check(beam.CenterCell.IsValid, "visible draw uses the current beam pose");
+            Check(CaptureCheck.ReachedCentre(beam) == 60, "visible draw uses the current beam pose");
             record("draw-intensity; withoutDraw=" + shadowedWithoutDraw.ToString("F4") +
                 "; withDraw=" + shadowedWithDraw.ToString("F4") + "; delta=" +
                 Math.Abs(shadowedWithDraw - shadowedWithoutDraw).ToString("F5") +
@@ -253,7 +247,8 @@ namespace SearchlightVisualHarness
         {
             if (!lamp.IsOperating || Math.Abs(lamp.AimRange - requestedAimRange) > 0.2f ||
                 Math.Abs(Mathf.DeltaAngle(lamp.AimHeading, 90f)) > 0.2f ||
-                !beam.CenterCell.IsValid || !beam.VisibleIn(Find.CameraDriver.CurrentViewRect)) return;
+                CaptureCheck.ReachedCentre(beam) != requestedAimRange ||
+                !beam.VisibleIn(Find.CameraDriver.CurrentViewRect)) return;
             Snapshot current = profiler.Capture();
             if (current.DrawCalls <= phaseStartedSnapshot.DrawCalls) return;
             StartTimingCase();
@@ -350,7 +345,8 @@ namespace SearchlightVisualHarness
 
         private void UpdateOffscreenAim()
         {
-            if (!lamp.IsOperating || Math.Abs(lamp.AimRange - requestedAimRange) > 0.2f || !beam.CenterCell.IsValid) return;
+            if (!lamp.IsOperating || Math.Abs(lamp.AimRange - requestedAimRange) > 0.2f ||
+                CaptureCheck.ReachedCentre(beam) != requestedAimRange) return;
             Check(!beam.VisibleIn(Find.CameraDriver.CurrentViewRect), "offscreen aim update stayed outside the view");
             Snapshot current = profiler.Capture();
             Check(current.DrawCalls == phaseStartedSnapshot.DrawCalls, "offscreen aim update issued no mesh draw");
@@ -378,7 +374,8 @@ namespace SearchlightVisualHarness
         {
             if (Find.CurrentMap != null || !Find.Maps.Contains(map) || !lamp.IsOperating ||
                 Math.Abs(lamp.AimRange - noncurrentAimRange) > 0.2f ||
-                Math.Abs(Mathf.DeltaAngle(lamp.AimHeading, 90f)) > 0.2f || !beam.CenterCell.IsValid) return;
+                Math.Abs(Mathf.DeltaAngle(lamp.AimHeading, 90f)) > 0.2f ||
+                CaptureCheck.ReachedCentre(beam) != noncurrentAimRange) return;
 
             Check(Find.CurrentMap == null && Find.Maps.Contains(map),
                 "loaded searchlight map stayed noncurrent while its aim updated");
@@ -417,7 +414,8 @@ namespace SearchlightVisualHarness
 
         private void UpdatePausedAim()
         {
-            if (Math.Abs(lamp.AimRange - requestedAimRange) > 0.2f || !beam.CenterCell.IsValid ||
+            if (Math.Abs(lamp.AimRange - requestedAimRange) > 0.2f ||
+                CaptureCheck.ReachedCentre(beam) != requestedAimRange ||
                 !beam.VisibleIn(Find.CameraDriver.CurrentViewRect)) return;
             Snapshot current = profiler.Capture();
             if (current.DrawCalls <= phaseStartedSnapshot.DrawCalls || current.MeshUploads <= phaseStartedSnapshot.MeshUploads) return;
@@ -456,7 +454,8 @@ namespace SearchlightVisualHarness
                 "paused reentry built exactly one fresh beam mesh");
             Check(current.MeshUploads - phaseStartedSnapshot.MeshUploads == 1,
                 "paused reentry uploaded exactly one fresh beam mesh");
-            Check(beam.CenterCell.IsValid && beam.VisibleIn(Find.CameraDriver.CurrentViewRect),
+            Check(CaptureCheck.ReachedCentre(beam) == requestedAimRange &&
+                beam.VisibleIn(Find.CameraDriver.CurrentViewRect),
                 "paused reentry uses visible current geometry");
             record("paused-reentry; aim=" + lamp.AimRange + "; buildDelta=" +
                 (current.MeshBuilds - phaseStartedSnapshot.MeshBuilds) + "; uploadDelta=" +
@@ -471,7 +470,7 @@ namespace SearchlightVisualHarness
 
         private void UpdatePowerOff()
         {
-            if (beam.CenterCell.IsValid || beam.VisibleIn(Find.CameraDriver.CurrentViewRect)) return;
+            if (CaptureCheck.ReachedCentre(beam) != 0 || beam.VisibleIn(Find.CameraDriver.CurrentViewRect)) return;
             Check(!lamp.IsOperating, "powered-off searchlight stopped operating");
             phaseStartedSnapshot = profiler.Capture();
             phase = Phase.HoldPoweredOff;
@@ -500,7 +499,8 @@ namespace SearchlightVisualHarness
 
         private void UpdateRestartFreshMesh()
         {
-            if (Math.Abs(lamp.AimRange - requestedAimRange) > 0.2f || !beam.CenterCell.IsValid ||
+            if (Math.Abs(lamp.AimRange - requestedAimRange) > 0.2f ||
+                CaptureCheck.ReachedCentre(beam) != requestedAimRange ||
                 !beam.VisibleIn(Find.CameraDriver.CurrentViewRect)) return;
             Snapshot current = profiler.Capture();
             if (current.MeshUploads <= phaseStartedSnapshot.MeshUploads) return;
@@ -508,8 +508,8 @@ namespace SearchlightVisualHarness
                 "restart built exactly one fresh beam mesh");
             Check(current.MeshUploads - phaseStartedSnapshot.MeshUploads == 1,
                 "restart uploaded exactly one fresh beam mesh");
-            Check(beam.CenterCell.IsValid, "restart restored valid beam geometry");
-            record("restart; aim=" + lamp.AimRange + "; center=" + beam.CenterCell +
+            Check(CaptureCheck.ReachedCentre(beam) == requestedAimRange, "restart restored valid beam geometry");
+            record("restart; aim=" + lamp.AimRange + "; reached=" + CaptureCheck.ReachedCentre(beam) +
                 "; buildDelta=" + (current.MeshBuilds - phaseStartedSnapshot.MeshBuilds) +
                 "; uploadDelta=" + (current.MeshUploads - phaseStartedSnapshot.MeshUploads));
             Finish();

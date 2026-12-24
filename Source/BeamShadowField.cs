@@ -49,7 +49,7 @@ namespace DirectedSearchlights
         internal bool CouldAffect(IntVec3 cell)
             => CouldAffect(cell.x - pose.OriginX, cell.z - pose.OriginZ);
 
-        internal bool Refresh(Map map, BeamPose newPose, bool enabled)
+        internal bool Refresh(Map map, BeamPose newPose)
         {
 #if OPTICS_PROFILER
             OpticsProfiler.Add(OpticsProfileCounter.ShadowRefreshCalls);
@@ -57,7 +57,7 @@ namespace DirectedSearchlights
 #endif
             pose = newPose;
             nextCells.Clear();
-            if (enabled && pose.IsValid) Capture(map);
+            if (pose.IsValid) Capture(map);
             bool changed = nextCells.Count != cells.Count;
             for (int i = 0; !changed && i < cells.Count; i++)
                 changed = !cells[i].Equals(nextCells[i]);

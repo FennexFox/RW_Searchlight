@@ -1,8 +1,5 @@
 <LanguageData>
   <DS_BeamDiameter>Beam diameter at the aiming distance: {0} tiles</DS_BeamDiameter>
   <DS_DefaultAlertMode>Detection alerts for new searchlights</DS_DefaultAlertMode>
-  <DS_LightingMode>Lighting in this save</DS_LightingMode>
-  <DS_LegacyEndpoint>Endpoint only</DS_LegacyEndpoint>
-  <DS_PreciseField>Pawns in beam</DS_PreciseField>
-  <DS_PreciseUnavailable>Endpoint lighting is active. Pawn lighting is unavailable on this installation. See the game log for details.</DS_PreciseUnavailable>
+  <DS_LightingUnavailable>Searchlights cannot light the ground or pawns on this installation. Their beams are still drawn. See the game log for details.</DS_LightingUnavailable>
 </LanguageData>

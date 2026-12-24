@@ -27,9 +27,10 @@ namespace SearchlightVisualHarness
         private readonly IntVec3 origin;
         private readonly string output;
         private readonly Action<string> record;
-        private readonly Action<string> finish;
+        private readonly Action done;
         private readonly VisualLightMask mask;
         private readonly List<Thing> fixtureWalls = new();
+        private readonly List<Pawn> probePawns = new();
         private readonly bool requireCe = GenCommandLine.CommandLineArgPassed("ds-visual-ce");
         private float unshadowedCombatGlow;
         private int unshadowedMeshLevel;
@@ -43,23 +44,20 @@ namespace SearchlightVisualHarness
         private int Range => scene == 0 ? 18 : 60;
 
         internal PreciseVisualFixture(Map map, Building_Searchlight lamp, IntVec3 origin, string output,
-            Action<string> record, Action<string> finish)
+            Action<string> record, Action done)
         {
             this.map = map;
             this.lamp = lamp;
             this.origin = origin;
             this.output = output;
             this.record = record;
-            this.finish = finish;
+            this.done = done;
             mask = map.GetComponent<VisualLightMask>();
             meshField = rendererField?.FieldType.GetField("mesh", InstanceFields);
             Check(beamField != null && meshField != null && sampleLight != null && mask != null,
                 "visual fixture found the beam mesh and its authoritative cell sampler");
             Check(Math.Abs(SearchlightSettings.Diameter - 4f) < 0.01f, "visual fixture runs with the default four-cell diameter");
-            var mode = Current.Game.GetComponent<SearchlightLightingGame>();
-            mode.SetMode(SearchlightLightingMode.PreciseField);
-            Check(mode.CurrentMode == SearchlightLightingMode.PreciseField, "precise mode enabled");
-            record("lighting=precise; Harmony=" + ModLister.GetModWithIdentifier("brrainz.harmony")?.ModVersion);
+            record("Harmony=" + ModLister.GetModWithIdentifier("brrainz.harmony")?.ModVersion);
             Check(AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name == "CombatExtended") == requireCe,
                 "visual fixture loaded the requested game profile");
             readyTick = Tick + 55;
@@ -111,7 +109,8 @@ namespace SearchlightVisualHarness
             scene++;
             if (scene == Names.Length)
             {
-                finish("PASS");
+                foreach (Pawn pawn in probePawns) pawn.Destroy();
+                done();
                 return;
             }
 
@@ -134,6 +133,7 @@ namespace SearchlightVisualHarness
             pawn.ageTracker.AgeBiologicalTicks = 30L * GenDate.TicksPerYear;
             GenSpawn.Spawn(pawn, East(distance), map);
             pawn.jobs.StartJob(JobMaker.MakeJob(JobDefOf.Wait), JobCondition.InterruptForced);
+            probePawns.Add(pawn);
             record($"probe pawn={pawn.ThingID}; cell={pawn.Position}; bodySize={pawn.BodySize}");
         }
 
@@ -145,9 +145,9 @@ namespace SearchlightVisualHarness
 
         private void VerifyScene()
         {
-            Check(!lamp.SpotCell.IsValid && !map.listerThings.AllThings.Any(thing => thing.def.defName == "DS_LightSpot"),
-                "precise capture has no legacy endpoint glower");
             var beam = (BeamField)beamField.GetValue(lamp);
+            int reached = CaptureCheck.ReachedCentre(beam);
+            Check(reached == (scene == 4 ? 29 : Range), $"{Names[scene]} beam centre reaches cell {reached}");
             sampleLight.Invoke(beam, new object[] { samples });
             var mesh = (Mesh)meshField.GetValue(rendererField.GetValue(lamp));
             Check(mesh != null, "beam mesh uploaded before visual readback");

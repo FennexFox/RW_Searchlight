@@ -13,7 +13,6 @@ namespace DirectedSearchlights
         private readonly List<Building_Searchlight> lights = new List<Building_Searchlight>();
         private readonly TargetCoordinator targets;
         private readonly DetectionAlerts alerts;
-        private SearchlightLightingGame lightingGame;
         private BeamLightingMap lighting;
         private bool restoring;
         private readonly bool usesAtmosphereOverhaul;
@@ -51,21 +50,9 @@ namespace DirectedSearchlights
         }
 
         internal int ReservationCount => targets.ReservationCount;
-        internal bool PreciseLighting => (lightingGame ??= Current.Game.GetComponent<SearchlightLightingGame>())?.CurrentMode
-            == SearchlightLightingMode.PreciseField;
         internal BeamLightingMap Lighting => lighting ??= new BeamLightingMap(map);
         internal void WithdrawField(Building_Searchlight light) => lighting?.Withdraw(light);
 
-        internal void WithdrawLighting()
-        {
-            lighting?.Clear();
-            foreach (Building_Searchlight light in lights) light.RemoveSpot();
-        }
-
-        internal void RestoreLighting()
-        {
-            foreach (Building_Searchlight light in lights) light.RefreshBeamAndSpot();
-        }
         internal int ReservationsFor(Pawn pawn) => targets.ReservationsFor(pawn);
         internal int CandidateSnapshotBuildCount => targets.CandidateSnapshotBuildCount;
         internal int CandidateEvaluationCount => targets.CandidateEvaluationCount;
@@ -91,31 +78,18 @@ namespace DirectedSearchlights
         private void ThingAdded(Thing thing)
         {
             EdificeChanged(thing);
-            if (PreciseLighting) shadowCasters.ThingAdded(thing);
+            shadowCasters.ThingAdded(thing);
         }
 
         private void ThingRemoved(Thing thing)
         {
             EdificeChanged(thing);
-            if (PreciseLighting) shadowCasters.ThingRemoved(thing);
+            shadowCasters.ThingRemoved(thing);
         }
 
         private void EdificeChanged(Thing thing)
         {
             if (thing is Building && thing.def.IsEdifice()) edificeRevision++;
-        }
-
-        internal void SetPreciseShadowTracking(bool enabled)
-        {
-            lastShadowPollTick = int.MinValue;
-            shadowCasters.Stop();
-            if (enabled) StartShadowTracking();
-        }
-
-        private void StartShadowTracking()
-        {
-            EnsureThingCallbacks();
-            shadowCasters.Start();
         }
 
         public void Register(Building_Searchlight light) => Register(light, false);
@@ -137,7 +111,8 @@ namespace DirectedSearchlights
 
         public override void FinalizeInit()
         {
-            if (PreciseLighting) StartShadowTracking();
+            EnsureThingCallbacks();
+            shadowCasters.Start();
             if (!restoring) return;
             int tick = Find.TickManager.TicksGame;
             foreach (Building_Searchlight light in lights) targets.Reconcile(light, tick);
@@ -160,12 +135,7 @@ namespace DirectedSearchlights
             if (lastShadowPollTick != tick)
             {
                 lastShadowPollTick = tick;
-                if (PreciseLighting)
-                {
-                    StartShadowTracking();
-                    shadowCasters.PollPawns();
-                }
-                else if (shadowCasters.Tracking) SetPreciseShadowTracking(false);
+                shadowCasters.PollPawns();
             }
             targets.Tick(tick, lights);
         }
@@ -190,7 +160,7 @@ namespace DirectedSearchlights
 
         public override void MapRemoved()
         {
-            WithdrawLighting();
+            lighting?.Clear();
             LightingIntegration.ForgetMap(map);
             if (obstacleCallbacks != null)
             {

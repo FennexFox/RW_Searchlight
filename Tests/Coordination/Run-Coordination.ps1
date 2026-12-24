@@ -2,7 +2,6 @@
 param(
     [string]$RimWorldPath = $env:RIMWORLD_DIR,
     [string]$LegacySave,
-    [switch]$PreciseLighting,
     [ValidateRange(1, 3600)][int]$TimeoutSeconds = 420
 )
 $ErrorActionPreference = 'Stop'
@@ -14,7 +13,6 @@ $version = Get-Content -LiteralPath (Join-Path $game 'Version.txt') -TotalCount 
 if ($version -notmatch '^1\.7\.') { throw "Expected RimWorld 1.7, found $version" }
 $gameVersion = '1.7'
 if ($LegacySave) { $LegacySave = (Resolve-Path -LiteralPath $LegacySave).Path }
-$runPreciseLighting = $PreciseLighting -and !$LegacySave
 $exe = Join-Path $game 'RimWorld.exe'
 if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Game executable missing: $exe" }
 $expectedMvid = Get-AssemblyMvid (Join-Path $mod 'Assemblies/DirectedSearchlights.dll')
@@ -56,7 +54,6 @@ if ($LASTEXITCODE -ne 0) { throw 'Coordination harness build failed. Build the m
 function Invoke-CoordinationGame([string]$Phase) {
     $result = Join-Path $profile "$Phase-results.txt"
     $arguments = '-savedatafolder="' + $profile + '" -ds-coordination-phase=' + $Phase
-    if ($runPreciseLighting -and $Phase -ne 'legacy') { $arguments += ' -ds-coordination-precise-lighting' }
     if ($Phase -eq 'fresh') { $arguments += ' -quicktest' }
     $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
     $process = Start-Process -FilePath $exe -ArgumentList $arguments -WorkingDirectory $game -WindowStyle Hidden `

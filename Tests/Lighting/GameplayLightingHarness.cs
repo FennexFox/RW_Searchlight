@@ -11,6 +11,16 @@ using Verse.AI;
 
 namespace SearchlightLightingHarness
 {
+    // Installed mods that are not active can log errors at startup, before any save is loaded.
+    [StaticConstructorOnStartup]
+    internal static class StartupLog
+    {
+        private static readonly HashSet<LogMessage> Messages = new HashSet<LogMessage>(Log.Messages);
+
+        internal static List<LogMessage> LaterErrors() =>
+            Log.Messages.Where(message => message.type == LogMessageType.Error && !Messages.Contains(message)).ToList();
+    }
+
     public sealed class GameplayLightingCheck : GameComponent
     {
         private const string SaveName = "searchlight-lighting";
@@ -18,17 +28,18 @@ namespace SearchlightLightingHarness
         private const int PowerRestartTicks = 220;
         private readonly string output;
         private readonly string runPhase;
-        private readonly bool precise;
         private readonly bool requireCe;
+        private readonly bool earlierVersion;
         private readonly Queue<(string name, int ticks, Action action, Func<bool> ready)> steps = new();
 
         private readonly PauseRecorder pauseRecorder = new PauseRecorder();
         private Map map;
-        private SearchlightLightingGame lighting;
         private IntVec3 origin;
         private Building_Searchlight lamp;
         private Building_Door door;
         private Building wall;
+        private Pawn receiver;
+        private Pawn bystander;
         private Pawn tracked;
         private Job diagonalWalk;
         private Pawn ceShooter;
@@ -58,23 +69,16 @@ namespace SearchlightLightingHarness
         private int lastWalkCellChangeTick;
         private Vector3 previousWalkOffset;
 
-        private SearchlightLightingMode RequestedMode => precise
-            ? SearchlightLightingMode.PreciseField
-            : SearchlightLightingMode.LegacyEndpoint;
-
-        private IntVec3 TorchCell => East(22, -8);
         private static int Tick => Find.TickManager.TicksGame;
 
         public GameplayLightingCheck(Game game)
         {
-            if (GenCommandLine.CommandLineArgPassed("ds-pawn-shadow-output"))
+            if (!GenCommandLine.CommandLineArgPassed("ds-lighting-gameplay"))
                 return;
-            if (!GenCommandLine.TryGetCommandLineArg("ds-lighting-mode", out string mode))
-                return;
-            precise = mode == "precise";
             GenCommandLine.TryGetCommandLineArg("ds-lighting-output", out output);
             GenCommandLine.TryGetCommandLineArg("ds-lighting-phase", out runPhase);
             requireCe = GenCommandLine.CommandLineArgPassed("ds-lighting-require-ce");
+            earlierVersion = GenCommandLine.CommandLineArgPassed("ds-lighting-earlier-version");
         }
 
         public override void ExposeData()
@@ -135,7 +139,7 @@ namespace SearchlightLightingHarness
         {
             map = currentMap;
             var assembly = typeof(Building_Searchlight).Assembly;
-            Record($"game={VersionControl.CurrentVersionString}; phase={runPhase}; mode={RequestedMode}; assemblyMvid={assembly.ManifestModule.ModuleVersionId:D}");
+            Record($"game={VersionControl.CurrentVersionString}; phase={runPhase}; earlierVersion={earlierVersion}; assemblyMvid={assembly.ManifestModule.ModuleVersionId:D}");
             var harmony = ModLister.GetModWithIdentifier("brrainz.harmony");
             Record("Harmony modVersion=" + harmony?.ModVersion);
             var ce = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == "CombatExtended");
@@ -148,8 +152,6 @@ namespace SearchlightLightingHarness
                 ceLightingShift = ce.GetType("CombatExtended.CE_Utility", throwOnError: true).GetMethod("GetLightingShift");
                 Record("CE modVersion=" + ModLister.GetModWithIdentifier("ceteam.combatextended")?.ModVersion);
             }
-            lighting = Current.Game.GetComponent<SearchlightLightingGame>();
-            Check(lighting != null, "game has a searchlight lighting mode component");
             Check(fixtureSaved == (runPhase == "reload"), "runner opened the expected fresh or saved gameplay fixture");
             if (fixtureSaved)
             {
@@ -159,11 +161,9 @@ namespace SearchlightLightingHarness
             }
             else
             {
-                Check(lighting.CurrentMode == SearchlightLightingMode.PreciseField, "new game starts in precise mode");
-                lighting.SetMode(RequestedMode);
-                Check(lighting.CurrentMode == RequestedMode, "requested gameplay lighting mode is active");
                 origin = map.Center + new IntVec3(-45, 0, 0);
                 ClearArea(new CellRect(origin.x - 13, origin.z - 15, 96, 52));
+                IsolateYard();
                 map.weatherManager.TransitionTo(WeatherDefOf.Clear);
                 map.weatherManager.curWeatherAge = (int)WeatherManager.TransitionTicks;
                 SetHour(1);
@@ -173,21 +173,20 @@ namespace SearchlightLightingHarness
                 {
                     Check(map.skyManager.CurSkyGlow < 0.02f, "night fixture has low sky glow");
                     ExpectDark(East(15), "mid-beam baseline");
-                    ExpectDark(East(30), "endpoint baseline");
+                    ExpectDark(East(30), "aim cell baseline");
                     darkMidMesh = LightingCheck.Mesh(map, East(15));
                     lamp = SpawnLamp(origin);
+                    receiver = SpawnPawn(East(5), Faction.OfPlayer);
+                    bystander = SpawnPawn(East(2, 5), Faction.OfPlayer);
+                    Hold(receiver);
+                    Hold(bystander);
                 }, ticks: PowerRestartTicks);
-                // Precise mode now publishes only pawn-local samples. Its former
-                // full-beam coverage and overlap suite is covered by PawnShadowHarness.
-                if (!precise)
-                {
-                    ScheduleCoverage();
-                    ScheduleBlockers();
-                }
+                ScheduleCoverage();
+                ScheduleBlockers();
                 ScheduleTracking();
-                if (requireCe && !precise)
+                if (requireCe)
                     ScheduleCe();
-                ScheduleModeAndSave();
+                ScheduleDaylightAndSave();
             }
             Find.TickManager.CurTimeSpeed = TimeSpeed.Fast;
             Schedule(30);
@@ -202,29 +201,35 @@ namespace SearchlightLightingHarness
                 {
                     SetDiameter(width);
                     lamp.SetAimCell(East(range));
+                    MoveTo(receiver, East(range));
+                    MoveTo(bystander, East(range / 2, 5));
                 }, ticks: 55);
                 Queue($"coverage-{range}x{width}", () =>
                 {
                     Check(AimSettled(range),
                         $"powered turret settled at requested range and east heading: expected range={range}, {LampState(lamp)}");
-                    ExpectLit(East(range), "aim center");
+                    ExpectLit(East(range), "pawn at the aim center");
                     IntVec3 mid = East(range / 2);
-                    ExpectProvider(lamp, SearchlightLightingMode.LegacyEndpoint);
-                    Check(lamp.SpotCell == East(range), "legacy spot reached the aim cell");
-                    if (range >= 10)
-                        ExpectDark(mid, "legacy mid-beam comparison");
+                    ExpectDark(mid, "empty mid-beam cell");
+                    ExpectDark(bystander.Position, "pawn beside the beam");
                     Record($"coverage; range={range}; width={width}; center={Describe(East(range))}; mid={Describe(mid)}; outside={Describe(East(range / 2, 5))}; past={Describe(East(range + 1))}");
-                }, ready: () => AimSettled(range) && lamp.SpotCell.IsValid);
+                }, ready: () => AimSettled(range));
             }
             Queue("back-to-default-width", () =>
             {
                 SetDiameter(4);
                 lamp.SetAimCell(East(30));
+                MoveTo(receiver, East(30));
             });
-            Queue("gameplay-mesh", () =>
+            Queue("empty-ground-mesh", () =>
             {
-                bool meshChanged = LightingCheck.Mesh(map, East(15)) != darkMidMesh;
-                Check(!meshChanged, "legacy endpoint lighting leaves the real mid-beam mesh unchanged");
+                Check(LightingCheck.Mesh(map, East(15)) == darkMidMesh, "the beam leaves the mesh of empty ground unchanged");
+                MoveTo(receiver, East(15));
+            });
+            Queue("pawn-mesh", () =>
+            {
+                ExpectLit(East(15), "pawn halfway along the beam");
+                Check(LightingCheck.Mesh(map, East(15)) != darkMidMesh, "a pawn in the beam lights the ground mesh");
                 Record("mid-beam-mesh=" + LightingCheck.Mesh(map, East(15)));
             });
         }
@@ -235,13 +240,23 @@ namespace SearchlightLightingHarness
             {
                 lamp.SetAimCell(East(60));
                 wall = SpawnWall(East(30));
+                MoveTo(bystander, East(29));
+                MoveTo(receiver, East(45));
             });
             Queue("wall-clipping", () =>
             {
-                ExpectDark(East(45), "behind wall");
-                ExpectDark(East(60), "far target behind wall");
-                Check(lamp.SpotCell == East(29), "legacy spot stops before wall");
+                Check(AimSettled(60), "the lamp still aims past the wall");
+                ExpectLit(East(29), "pawn just before the wall");
+                ExpectDark(East(45), "pawn behind the wall");
+                MoveTo(receiver, East(60));
+                MoveTo(bystander, East(31));
+            });
+            Queue("wall-clipping-far", () =>
+            {
+                ExpectDark(East(31), "pawn just behind the wall");
+                ExpectDark(East(60), "far pawn behind the wall");
                 Record($"wall; before={Describe(East(29))}; blocker={Describe(East(30))}; behind={Describe(East(31))}");
+                MoveTo(bystander, East(31, 12));
                 wall.Destroy();
             });
             Queue("wall-demolition", () =>
@@ -261,6 +276,8 @@ namespace SearchlightLightingHarness
                 Check(door.Open, "door became open");
                 ExpectLit(East(60), "open door transmits the beam");
                 door.Destroy();
+                receiver.Destroy();
+                bystander.Destroy();
             });
         }
 
@@ -271,7 +288,6 @@ namespace SearchlightLightingHarness
                 SetDiameter(6);
                 lamp.SetMode(SearchlightMode.Fixed);
                 lamp.SetAimCell(East(0, 30));
-                IsolateTrackingYard();
                 PawnKindDef kind = DefDatabase<PawnKindDef>.GetNamed("Pirate", false) ?? PawnKindDefOf.Colonist;
                 var request = new PawnGenerationRequest(kind, Faction.OfAncientsHostile,
                     developmentalStages: DevelopmentalStage.Adult, mustBeCapableOfViolence: true);
@@ -297,17 +313,15 @@ namespace SearchlightLightingHarness
                 Record($"turning; intermediateDarkTicks={intermediateDarkTicks}; target={Describe(tracked.Position)}");
                 BeginDiagonalWalk(East(36, 6));
             });
-            if (precise)
-                Queue("tracking-inward", () =>
-                {
-                    VerifyDiagonalWalk("outward");
-                    BeginDiagonalWalk(East(30));
-                });
+            Queue("tracking-inward", () =>
+            {
+                VerifyDiagonalWalk("outward");
+                BeginDiagonalWalk(East(30));
+            });
             Queue("tracking-settled", () =>
             {
-                VerifyDiagonalWalk(precise ? "inward" : "outward");
-                if (precise)
-                    Check(occupiedCenterBeyondFocusTicks > 0, "the inward walk illuminated an occupied cell beyond the fractional focus");
+                VerifyDiagonalWalk("inward");
+                Check(occupiedCenterBeyondFocusTicks > 0, "the inward walk illuminated an occupied cell beyond the fractional focus");
                 tracked.DeSpawn();
                 GenSpawn.Spawn(tracked, East(30), map);
                 Hold(tracked);
@@ -351,12 +365,9 @@ namespace SearchlightLightingHarness
             Check(diagonalTicks > 0, "pawn walked diagonally with subcell aim samples");
             Check(lamp.LockedTarget == tracked, "tracking lock persisted throughout the diagonal walk");
             ExpectLit(tracked.Position, "settled target is lit after the diagonal walk");
-            if (precise)
-            {
-                ExpectDark(walkStart, "vacated starting cell loses its pawn sample");
-                if (!requireCe)
-                    Check(clearedVacatedCells > 0, "vacated cells lost their light during the walk");
-            }
+            ExpectDark(walkStart, "vacated starting cell loses its pawn sample");
+            if (!requireCe)
+                Check(clearedVacatedCells > 0, "vacated cells lost their light during the walk");
             Record($"walking; direction={direction}; interpolatedTicks={diagonalTicks}; " +
                 $"occupiedCenterBeyondFocusTicks={occupiedCenterBeyondFocusTicks}; " +
                 $"clearedVacatedCells={clearedVacatedCells}; finalCell={tracked.Position}; " +
@@ -398,17 +409,14 @@ namespace SearchlightLightingHarness
                 $"aim follows the fractional diagonal pawn position, tick={Tick}, cell={tracked.Position}, " +
                 $"next={path.nextCell}, progress={progress:F3}, aim={lamp.AimHeading:F4},{lamp.AimRange:F4}, " +
                 $"previousOffset={priorOffset}, currentOffset={offset}");
-            if (precise)
+            ExpectLit(tracked.Position, "fractionally reached pawn lights its occupied cell");
+            if (tracked.Position.DistanceToSquared(lamp.Position) > lamp.AimRange * lamp.AimRange + 0.001f)
+                occupiedCenterBeyondFocusTicks++;
+            if (!requireCe && vacatedWalkCell.IsValid && Tick > lastWalkCellChangeTick + 1)
             {
-                ExpectLit(tracked.Position, "fractionally reached pawn lights its occupied cell");
-                if (tracked.Position.DistanceToSquared(lamp.Position) > lamp.AimRange * lamp.AimRange + 0.001f)
-                    occupiedCenterBeyondFocusTicks++;
-                if (!requireCe && vacatedWalkCell.IsValid && Tick > lastWalkCellChangeTick + 1)
-                {
-                    ExpectDark(vacatedWalkCell, "the previous occupied cell loses its light after the tile transition");
-                    clearedVacatedCells++;
-                    vacatedWalkCell = IntVec3.Invalid;
-                }
+                ExpectDark(vacatedWalkCell, "the previous occupied cell loses its light after the tile transition");
+                clearedVacatedCells++;
+                vacatedWalkCell = IntVec3.Invalid;
             }
             IntVec3 mid = lamp.Position + new IntVec3(Mathf.RoundToInt(offset.x * 0.55f), 0, Mathf.RoundToInt(offset.z * 0.55f));
             ExpectDark(mid, "pawn-only lighting keeps the empty mid-beam cell dark");
@@ -434,7 +442,7 @@ namespace SearchlightLightingHarness
                 $"job={tracked.CurJobDef}, moving={tracked.pather.Moving}, lampOperating={lamp.IsOperating}, lock={lamp.LockedTarget}");
         }
 
-        private void IsolateTrackingYard()
+        private void IsolateYard()
         {
             // The quicktest colony arrives with weapons and wildlife is randomized.
             // Keep its colonists safely out of the way while the real hostile pawn walks.
@@ -449,40 +457,32 @@ namespace SearchlightLightingHarness
                 pawn.drafter.FireAtWill = false;
                 Hold(pawn);
             }
-            Record($"tracking yard isolated; parkedColonists={i}");
+            Record($"yard isolated; parkedColonists={i}");
         }
 
         private void ScheduleCe()
         {
             Queue("ce-fixture", () =>
             {
+                // The drafted target would fight the hostile pawn standing in the same cell.
+                tracked.DeSpawn();
                 ceShooter = SpawnPawn(East(-9), Faction.OfPlayer);
                 ceTarget = SpawnPawn(CeTargets()[0], Faction.OfPlayer);
                 ceShooter.apparel.DestroyAll();
                 Hold(ceShooter);
                 Hold(ceTarget);
             });
-            Queue("ce-unaided-on", () =>
+            QueueCeSamples("unaided-on", ceUnaidedOn, () => Flick(lamp, false));
+            QueueCeSamples("unaided-off", ceUnaidedOff, () =>
             {
-                SampleCe("unaided-on", ceUnaidedOn);
-                Flick(lamp, false);
-            });
-            Queue("ce-unaided-off", () =>
-            {
-                SampleCe("unaided-off", ceUnaidedOff);
                 var def = DefDatabase<ThingDef>.GetNamed("CE_Apparel_AdvancedNightVision");
                 ceShooter.apparel.Wear((Apparel)ThingMaker.MakeThing(def), false);
                 Check(ceShooter.apparel.WornApparel.Any(apparel => apparel.def == def), "CE shooter actually equipped the goggles");
             });
-            Queue("ce-goggles-off", () =>
+            QueueCeSamples("goggles-off", ceGogglesOff, () => Flick(lamp, true), PowerRestartTicks);
+            var equippedOn = new (float glow, float shift)[4];
+            QueueCeSamples("goggles-on", equippedOn, () =>
             {
-                SampleCe("goggles-off", ceGogglesOff);
-                Flick(lamp, true);
-            }, ticks: PowerRestartTicks);
-            Queue("ce-goggles-on", () =>
-            {
-                var equippedOn = new (float glow, float shift)[4];
-                SampleCe("goggles-on", equippedOn);
                 Check(ceUnaidedOn[0].glow > ceUnaidedOff[0].glow &&
                     ceUnaidedOn[0].shift < ceUnaidedOff[0].shift, "CE uses lit center for the same unaided shooter and target");
                 Check(ceUnaidedOn[1].glow > ceUnaidedOff[1].glow &&
@@ -496,69 +496,67 @@ namespace SearchlightLightingHarness
                     Check(efficiencyFactor < 1f && Near(equippedOn[i].shift, ceUnaidedOn[i].shift * efficiencyFactor),
                         "CE applied the same night-vision factor once with the light on or off");
                 }
+                ceTarget.Destroy();
+                ceShooter.Destroy();
+                GenSpawn.Spawn(tracked, East(30), map);
+                Hold(tracked);
             });
         }
 
-        private IntVec3[] CeTargets() => new[] { East(30), East(30, 2), East(30, 5), East(30, 3) };
+        // The beam ends in an arc at the aim distance of 30, so its edge is only reached nearer than that.
+        private IntVec3[] CeTargets() => new[] { East(28), East(28, 2), East(28, 5), East(28, 3) };
 
-        private void SampleCe(string label, (float glow, float shift)[] samples)
+        // Light follows the target on the next tick, so each position is sampled in its own step.
+        private void QueueCeSamples(string label, (float glow, float shift)[] samples, Action then, int ticksAfter = 40)
         {
             var positions = CeTargets();
             for (int i = 0; i < positions.Length; i++)
             {
-                if (ceTarget.Position != positions[i])
+                int probe = i;
+                bool last = i == positions.Length - 1;
+                Queue($"ce-{label}-{probe}", () =>
                 {
-                    ceTarget.DeSpawn();
-                    GenSpawn.Spawn(ceTarget, positions[i], map);
-                    Hold(ceTarget);
-                }
-                float glow = (float)ceCombatGlow.Invoke(ceTracker, new object[] { ceShooter.Position, ceTarget.Position });
-                float shift = (float)ceLightingShift.Invoke(null, new object[] { ceShooter, glow });
-                samples[i] = (glow, shift);
-                Record($"ce={label}; probe={i}; shooter={ceShooter.thingIDNumber}; target={ceTarget.thingIDNumber}; cell={ceTarget.Position}; gameplay={Describe(ceTarget.Position)}; combatGlow={glow:F4}; lightingShift={shift:F4}");
+                    Check(ceTarget.Position == positions[probe], "CE target stayed at the sampled position");
+                    float glow = (float)ceCombatGlow.Invoke(ceTracker, new object[] { ceShooter.Position, ceTarget.Position });
+                    float shift = (float)ceLightingShift.Invoke(null, new object[] { ceShooter, glow });
+                    samples[probe] = (glow, shift);
+                    Record($"ce={label}; probe={probe}; shooter={ceShooter.thingIDNumber}; target={ceTarget.thingIDNumber}; cell={ceTarget.Position}; gameplay={Describe(ceTarget.Position)}; combatGlow={glow:F4}; lightingShift={shift:F4}");
+                    MoveTo(ceTarget, positions[last ? 0 : probe + 1]);
+                    if (last) then();
+                }, ticks: last ? ticksAfter : 10);
             }
         }
 
-        private void ScheduleModeAndSave()
+        private void ScheduleDaylightAndSave()
         {
-            Queue("alternate-mode", () =>
+            Queue("night-aim", () =>
             {
                 SetDiameter(4);
                 lamp.SetMode(SearchlightMode.Fixed);
                 lamp.SetAimCell(East(30));
-                lighting.SetMode(precise ? SearchlightLightingMode.LegacyEndpoint : SearchlightLightingMode.PreciseField);
             });
-            Queue("alternate-provider-live", () =>
+            Queue("noon", () =>
             {
-                var alternate = precise ? SearchlightLightingMode.LegacyEndpoint : SearchlightLightingMode.PreciseField;
-                Check(lighting.CurrentMode == alternate, "transaction switched to the alternate mode");
-                ExpectProvider(lamp, alternate);
-                ExpectLit(East(30), "alternate provider lights the endpoint");
-                ExpectDark(East(15), "empty mid-beam cell remains dark in both endpoint and pawn-local modes");
-                Record($"alternateMode={alternate}; endpoint={Describe(East(30))}; mid={Describe(East(15))}");
-                lighting.SetMode(RequestedMode);
+                ExpectLit(East(30), "held pawn is lit at night");
                 SetHour(12);
             });
-            Queue("daylight-with-restored-provider", () =>
+            Queue("daylight", () =>
             {
                 float sky = map.skyManager.CurSkyGlow;
-                Check(sky > 0.55f && Near(map.glowGrid.GroundGlowAt(East(15)), sky), "active provider preserves natural daylight");
-                Check(lighting.CurrentMode == RequestedMode, "transaction restored requested mode");
-                ExpectProvider(lamp, RequestedMode);
-                ExpectLit(East(30), "selected provider keeps the held pawn cell lit at noon");
-                ExpectDark(East(15), "selected provider leaves empty mid-beam ground dark at noon");
+                Check(sky > 0.55f && Near(map.glowGrid.GroundGlowAt(East(15)), sky), "the beam preserves natural daylight");
+                ExpectLit(East(30), "held pawn cell stays lit at noon");
+                ExpectDark(East(15), "empty mid-beam ground stays dark at noon");
                 SetHour(1);
             });
             Queue("save", () =>
             {
                 Check(map.skyManager.CurSkyGlow < 0.02f, "fixture returned to night");
                 Check(lamp.IsOperating && lamp.AimRange == 30f, "saving an active fixed-aim searchlight");
-                ExpectProvider(lamp, RequestedMode);
-                ExpectLit(East(30), "saving the live provider");
+                ExpectLit(East(30), "saving a lit pawn");
                 ExpectDark(East(15), "saving does not create illumination on empty mid-beam ground");
                 expectedSavedLight = ColorAt(East(30)).r;
                 fixtureSaved = true;
-                Record($"save; mode={RequestedMode}; endpoint={Describe(East(30))}; mid={Describe(East(15))}");
+                Record($"save; pawn={Describe(East(30))}; mid={Describe(East(15))}");
                 GameDataSaveLoader.SaveGame(SaveName);
                 Check(new FileInfo(GenFilePaths.FilePathForSavedGame(SaveName)).Length > 0, "saved gameplay fixture");
                 Finish("PASS " + runPhase);
@@ -567,18 +565,20 @@ namespace SearchlightLightingHarness
 
         private void VerifyReload()
         {
-            Check(lighting.CurrentMode == RequestedMode, "saved lighting mode reloaded without reapplying it");
             Check(lamp != null && lamp.Spawned && lamp.Position == origin && lamp.IsOperating &&
                 lamp.CurrentMode == SearchlightMode.Fixed && lamp.AimRange == 30f, "saved lamp resumed powered fixed aim");
-            ExpectProvider(lamp, RequestedMode);
-            ExpectLit(East(30), "saved provider rebuilt light at the held pawn's beam cell");
-            ExpectDark(East(15), "saved sparse provider leaves empty mid-beam ground dark");
-            Check(ColorAt(East(30)).r == expectedSavedLight, "pawn-local or endpoint glow rebuilt after reload");
-            Record($"reload; mode={lighting.CurrentMode}; endpoint={Describe(East(30))}; mid={Describe(East(15))}");
+            Check(East(30).GetFirstPawn(map) != null, "held pawn persisted at the aim cell");
+            CheckNoLoadErrors(Record);
+            ExpectLit(East(30), "light at the held pawn returned after loading");
+            ExpectDark(East(15), "empty mid-beam ground is dark after loading");
+            // An earlier version may have saved the brightness of its endpoint light.
+            if (!earlierVersion)
+                Check(ColorAt(East(30)).r == expectedSavedLight, "pawn light has the saved brightness after loading");
+            Record($"reload; pawn={Describe(East(30))}; mid={Describe(East(15))}");
             lamp.Destroy();
             Queue("reload-despawn", () =>
             {
-                ExpectDark(East(30), "despawning the loaded lamp removes its endpoint illumination");
+                ExpectDark(East(30), "despawning the loaded lamp removes the pawn light");
                 ExpectDark(East(15), "despawning the loaded lamp leaves empty mid-beam ground dark");
                 Finish("PASS " + runPhase);
             });
@@ -636,6 +636,25 @@ namespace SearchlightLightingHarness
             hold.expiryInterval = 500000;
             hold.playerForced = true;
             pawn.jobs.StartJob(hold, JobCondition.InterruptForced);
+        }
+
+        private void MoveTo(Pawn pawn, IntVec3 cell)
+        {
+            if (pawn.Position == cell) return;
+            pawn.DeSpawn();
+            GenSpawn.Spawn(pawn, cell, map);
+            if (pawn.drafter != null) pawn.drafter.Drafted = true;
+            Hold(pawn);
+        }
+
+        internal static void CheckNoLoadErrors(Action<string> record)
+        {
+            var errors = StartupLog.LaterErrors();
+            foreach (var error in errors) record("logged error: " + error.text);
+            // The random test map can hold things whose own loading logs an error, such as an insect hive.
+            Check(!errors.Any(error => new[] { error.text, error.StackTrace }.Any(text => text != null &&
+                    (text.IndexOf("searchlight", StringComparison.OrdinalIgnoreCase) >= 0 || text.Contains("DS_")))),
+                "the save loaded without errors about searchlights");
         }
 
         private void ClearArea(CellRect bounds)
@@ -703,14 +722,6 @@ namespace SearchlightLightingHarness
         }
 
         private void PointCamera() => Find.CameraDriver.SetRootPosAndSize(East(25).ToVector3Shifted(), 30f);
-
-        private void ExpectProvider(Building_Searchlight source, SearchlightLightingMode mode)
-        {
-            bool usesSpots = mode == SearchlightLightingMode.LegacyEndpoint;
-            Check(source.SpotCell.IsValid == usesSpots, "lamp has the expected endpoint-provider state");
-            int spots = map.listerThings.AllThings.Count(thing => thing.def.defName == "DS_LightSpot");
-            Check(spots == (usesSpots ? 1 : 0), $"game has the expected number of endpoint lights, actual={spots}");
-        }
 
         private static void Flick(Building_Searchlight source, bool on) =>
             source.GetComp<CompFlickable>().SwitchIsOn = on;

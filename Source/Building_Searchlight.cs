@@ -40,7 +40,6 @@ namespace DirectedSearchlights
         private Pawn lockedTarget;
         private Pawn fixedEnemy;
         private int lockSinceTick = -1;
-        private Thing lightSpot;
         private BeamField beam;
         private BeamRenderer beamRenderer;
         private SearchlightMap searchlights;
@@ -61,7 +60,6 @@ namespace DirectedSearchlights
         public float AimRange => aimRange;
         public float SweepAngle => SweepHalfAngle * 2f;
         public float SweepHeading => fixedHeading;
-        public IntVec3 SpotCell => lightSpot != null && lightSpot.Spawned ? lightSpot.Position : IntVec3.Invalid;
         public bool IsOperating => CanScan && !InEnemyStandby;
         private bool CanScan => Spawned && power != null && power.PowerOn &&
             (flick == null || flick.SwitchIsOn) && !InDaytimeStandby && (!RequiresOpenSky || !Position.Roofed(Map));
@@ -104,13 +102,13 @@ namespace DirectedSearchlights
                 beamRenderer = new BeamRenderer(beam);
             }
             searchlights.Register(this, respawningAfterLoad);
-            if (!respawningAfterLoad) RefreshBeamAndSpot();
+            if (!respawningAfterLoad) RefreshBeam();
         }
 
         public override void PostMapInit()
         {
             base.PostMapInit();
-            RefreshBeamAndSpot();
+            RefreshBeam();
         }
 
         public override void DeSpawn(DestroyMode mode = DestroyMode.Vanish)
@@ -215,7 +213,7 @@ namespace DirectedSearchlights
 
             aimHeading = Mathf.Repeat(Mathf.MoveTowardsAngle(aimHeading, desiredHeading, TurnDegreesPerTick), 360f);
             aimRange = TiltTowardsRange(aimRange, desiredRange);
-            RefreshBeamAndSpot(trackedPawn, trackingOffset);
+            RefreshBeam(trackedPawn, trackingOffset);
         }
 
         private Pawn GetTrackedPawn()
@@ -337,58 +335,24 @@ namespace DirectedSearchlights
             return Mathf.Atan2(cell.x - Position.x, cell.z - Position.z) * Mathf.Rad2Deg;
         }
 
-        internal void RefreshBeamAndSpot()
+        private void RefreshBeam()
         {
             Pawn trackedPawn = GetTrackedPawn();
-            RefreshBeamAndSpot(trackedPawn, trackedPawn == null ? default : GetTrackingOffset(trackedPawn));
+            RefreshBeam(trackedPawn, trackedPawn == null ? default : GetTrackingOffset(trackedPawn));
         }
 
-        private void RefreshBeamAndSpot(Pawn trackedPawn, Vector2 trackingOffset)
+        private void RefreshBeam(Pawn trackedPawn, Vector2 trackingOffset)
         {
             if (!IsOperating || beam == null) { ClearVisuals(); return; }
-            bool preciseLighting = searchlights.PreciseLighting;
-            beam.Update(Map, Position, aimHeading, aimRange, SearchlightSettings.Diameter, preciseLighting,
-                trackedPawn, trackingOffset);
-            if (preciseLighting)
-            {
-                searchlights.Lighting.Publish(this, beam);
-                return;
-            }
-            IntVec3 cell = beam.CenterCell;
-            if (!cell.IsValid) { RemoveSpot(); return; }
-            if (lightSpot == null || lightSpot.Destroyed)
-                lightSpot = ThingMaker.MakeThing(DefDatabase<ThingDef>.GetNamed("DS_LightSpot"));
-            CompGlower glower = lightSpot.TryGetComp<CompGlower>();
-            // RimWorld 1.6 starts the glow flood at distance 100 (one cell), even
-            // at the source. Convert our physical radius to the grid's distance.
-            float radius = 1f + BeamGrid.SpotRadius(aimRange, SearchlightSettings.Diameter, Position.DistanceTo(cell));
-            if (lightSpot.Spawned)
-            {
-                if (lightSpot.Position == cell && Mathf.Abs(glower.GlowRadius - radius) < 0.02f) return;
-                Map.glowGrid.DeRegisterGlower(glower);
-                lightSpot.Position = cell;
-                glower.GlowRadius = radius;
-                Map.glowGrid.RegisterGlower(glower);
-            }
-            else
-            {
-                glower.GlowRadius = radius;
-                GenSpawn.Spawn(lightSpot, cell, Map, WipeMode.Vanish);
-            }
-        }
-
-        internal void RemoveSpot()
-        {
-            if (lightSpot != null && !lightSpot.Destroyed)
-                lightSpot.Destroy(DestroyMode.Vanish);
-            lightSpot = null;
+            beam.Update(Map, Position, aimHeading, aimRange, SearchlightSettings.Diameter, trackedPawn, trackingOffset);
+            // Without the glow grid patch the beam is still drawn, but nothing can read its light.
+            if (LightingIntegration.Available) searchlights.Lighting.Publish(this, beam);
         }
 
         private void ClearVisuals()
         {
             searchlights?.WithdrawField(this);
-            RemoveSpot();
-            beam?.Update(Map, Position, aimHeading, 0f, SearchlightSettings.Diameter, searchlights?.PreciseLighting ?? false);
+            beam?.Update(Map, Position, aimHeading, 0f, SearchlightSettings.Diameter);
         }
 
         internal void DrawBeam()
@@ -424,7 +388,7 @@ namespace DirectedSearchlights
             SetImmediateLock(CanScan ? pawn : null);
             lastAcquireTick = -1;
             UpdateScheduledPower();
-            RefreshBeamAndSpot();
+            RefreshBeam();
         }
 
         private bool CanDesignate(Pawn pawn) => mode != SearchlightMode.Fixed && ValidTarget(pawn);
@@ -438,7 +402,7 @@ namespace DirectedSearchlights
             if (next == SearchlightMode.Sweep) { sweepOffset = 0f; sweepDirection = 1; }
             lastAcquireTick = -1;
             UpdateScheduledPower();
-            RefreshBeamAndSpot();
+            RefreshBeam();
         }
 
         public void SetPolicy(AssignmentPolicy next)
@@ -539,7 +503,7 @@ namespace DirectedSearchlights
                     };
                     ReleaseInvalidTargets();
                     UpdateScheduledPower();
-                    RefreshBeamAndSpot();
+                    RefreshBeam();
                 }
             };
             foreach (Gizmo gizmo in CoordinationGizmos()) yield return gizmo;

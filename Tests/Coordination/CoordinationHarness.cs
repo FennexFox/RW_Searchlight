@@ -27,7 +27,6 @@ namespace SearchlightCoordinationHarness
         private readonly List<Thing> fixtures = new List<Thing>();
         private readonly string phase;
         private readonly string resultPath;
-        private readonly bool preciseLightingRequested;
         private readonly PauseRecorder pauseRecorder = new PauseRecorder();
         private Map home;
         private IntVec3 origin;
@@ -43,11 +42,9 @@ namespace SearchlightCoordinationHarness
         public CoordinationCheck(Game game)
         {
             GenCommandLine.TryGetCommandLineArg("ds-coordination-phase", out phase);
-            preciseLightingRequested = GenCommandLine.CommandLineArgPassed("ds-coordination-precise-lighting");
             if (phase != "fresh" && phase != "current") return;
             resultPath = Path.Combine(GenFilePaths.SaveDataFolderPath, phase + "-results.txt");
-            Write("harness created; assemblyMvid=" + typeof(Building_Searchlight).Assembly.ManifestModule.ModuleVersionId.ToString("D") +
-                "; preciseLightingRequested=" + preciseLightingRequested);
+            Write("harness created; assemblyMvid=" + typeof(Building_Searchlight).Assembly.ManifestModule.ModuleVersionId.ToString("D"));
         }
 
         public override void GameComponentUpdate()
@@ -60,26 +57,14 @@ namespace SearchlightCoordinationHarness
                     started = true;
                     home = Find.CurrentMap;
                     Find.TickManager.CurTimeSpeed = TimeSpeed.Superfast;
-                    SearchlightLightingGame lighting = Current.Game.GetComponent<SearchlightLightingGame>();
-                    Require(lighting != null, "game has a searchlight lighting mode component");
                     if (phase == "fresh")
                     {
-                        Require(lighting.CurrentMode == SearchlightLightingMode.PreciseField, "new game starts in precise lighting");
-                        if (!preciseLightingRequested) lighting.SetMode(SearchlightLightingMode.LegacyEndpoint);
-                        Write("fresh lighting mode=" + lighting.CurrentMode);
                         origin = home.Center - new IntVec3(30, 0, 0);
                         ClearArena(home, origin, 5, 67, 20);
                         Write("fresh map=" + home.Size + "; origin=" + origin);
                         BeginUniqueLocks();
                     }
-                    else
-                    {
-                        Require(lighting.CurrentMode == (preciseLightingRequested
-                            ? SearchlightLightingMode.PreciseField
-                            : SearchlightLightingMode.LegacyEndpoint), "current save restored its lighting mode without overriding it");
-                        Write("current lighting mode=" + lighting.CurrentMode);
-                        BeginCurrentReload();
-                    }
+                    else BeginCurrentReload();
                 }
                 pauseRecorder.Update(Write);
                 if (readyToSave)
@@ -143,11 +128,14 @@ namespace SearchlightCoordinationHarness
 
         private IntVec3 Cell(int x, int z) => origin + new IntVec3(x, 0, z);
 
-        private static IntVec3 ProgressCell(Pawn pawn)
+        private static bool AimsAtProgress(Building_Searchlight lamp, Pawn pawn)
         {
-            Vector3 position = Vector3.Lerp(pawn.Position.ToVector3Shifted(),
-                pawn.pather.nextCell.ToVector3Shifted(), pawn.pather.MovePercentage);
-            return new IntVec3(Mathf.FloorToInt(position.x), 0, Mathf.FloorToInt(position.z));
+            Vector3 offset = Vector3.Lerp(pawn.Position.ToVector3Shifted(),
+                pawn.pather.nextCell.ToVector3Shifted(), pawn.pather.MovePercentage) - lamp.Position.ToVector3Shifted();
+            float heading = lamp.AimHeading * Mathf.Deg2Rad;
+            Vector3 aim = new Vector3(Mathf.Sin(heading), 0f, Mathf.Cos(heading)) * lamp.AimRange;
+            // The lamp can tick before or after the pawn, so allow more than one tick of walking.
+            return (aim - offset).magnitude < 0.25f;
         }
 
         private Building_Searchlight Lamp(int x, int z, bool tower = false, Map map = null, IntVec3? at = null)
@@ -166,12 +154,6 @@ namespace SearchlightCoordinationHarness
 
         private void RequireIlluminated(Building_Searchlight lamp, IntVec3 cell, string message)
         {
-            if (!preciseLightingRequested)
-            {
-                Require(lamp.SpotCell == cell, message + "; endpoint=" + lamp.SpotCell + "; expected=" + cell);
-                return;
-            }
-
             int cellIndex = home.cellIndices.CellToIndex(cell);
             int lampIntensity = LampContribution(Network, lamp, cellIndex);
             float groundGlow = home.glowGrid.GroundGlowAt(cell, ignoreSky: true);
@@ -183,12 +165,6 @@ namespace SearchlightCoordinationHarness
 
         private void RequireNotIlluminated(Building_Searchlight lamp, IntVec3 cell, string message)
         {
-            if (!preciseLightingRequested)
-            {
-                Require(lamp.SpotCell != cell, message + "; endpoint=" + lamp.SpotCell + "; blocked=" + cell);
-                return;
-            }
-
             int cellIndex = home.cellIndices.CellToIndex(cell);
             int lampIntensity = LampContribution(Network, lamp, cellIndex);
             float groundGlow = home.glowGrid.GroundGlowAt(cell, ignoreSky: true);

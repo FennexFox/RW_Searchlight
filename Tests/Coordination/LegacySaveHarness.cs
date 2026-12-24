@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -57,6 +58,7 @@ namespace SearchlightCoordinationHarness
                 if (age == 10)
                 {
                     var sentry = lamps.First(l => l.IsOperating && l.LockedTarget == original);
+                    RequireLit(original);
                     newcomer.Position = original.Position;
                     sentry.SelectManualTarget(newcomer);
                     Require(sentry.LockedTarget == newcomer, "hostile outside coverage at load entered range and was acquired during the quiet window");
@@ -91,6 +93,18 @@ namespace SearchlightCoordinationHarness
                 }
             }
             catch (Exception ex) { Finish("FAIL " + ex); }
+        }
+
+        private static void RequireLit(Pawn pawn)
+        {
+            Map map = pawn.Map;
+            var published = (IDictionary)typeof(Building_Searchlight).Assembly
+                .GetType("DirectedSearchlights.LightingIntegration", true)
+                .GetMethod("CellMaximums", BindingFlags.Static | BindingFlags.NonPublic)
+                .Invoke(null, new object[] { map });
+            Require(published.Contains(map.cellIndices.CellToIndex(pawn.Position)) &&
+                map.glowGrid.GroundGlowAt(pawn.Position, ignoreSky: true) > 0.001f,
+                "the pawn an operating lamp locked before the migration receives its light");
         }
 
         private static Pawn SpawnHostile(IntVec3 cell, Map map)

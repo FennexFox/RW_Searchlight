@@ -4,7 +4,7 @@ param(
     [switch]$EnforceGate
 )
 $ErrorActionPreference = 'Stop'
-# Added whole-tick time allowed for ten precise-mode lamps over endpoint mode.
+# Added whole-tick time allowed for ten switched-on lamps over the same lamps switched off.
 # A 60 TPS tick has 16.67 ms, so these are about 0.6% and 1.2% of it.
 $medianLimitMs = 0.10
 $p95LimitMs = 0.20
@@ -49,29 +49,36 @@ function Get-Median([double[]]$Samples) {
     return ($sorted[$middle - 1] + $sorted[$middle]) / 2
 }
 $pairs = foreach ($group in ($rows | Group-Object Lamps,Workload,PawnCount,Repeat)) {
-    $legacy = @($group.Group | Where-Object Mode -eq 'LegacyEndpoint')
-    $precise = @($group.Group | Where-Object Mode -eq 'PreciseField')
-    if ($legacy.Count -ne 1 -or $precise.Count -ne 1 -or
-        $legacy[0].Ticks -ne $precise[0].Ticks -or $legacy[0].Median -le 0 -or $legacy[0].P95 -le 0) {
+    $off = @($group.Group | Where-Object Mode -eq 'LampsOff')
+    $on = @($group.Group | Where-Object Mode -eq 'LampsOn')
+    if ($off.Count -ne 1 -or $on.Count -ne 1 -or
+        $off[0].Ticks -ne $on[0].Ticks -or $off[0].Median -le 0 -or $off[0].P95 -le 0) {
         throw "Incomplete or invalid measurement pair: $($group.Name)"
     }
+    # Switched-off lamps against the same workload and repeat with no lamps. Both
+    # conditions are the same scene at zero lamps, so both samples count.
+    $noLamps = @($rows | Where-Object { $off[0].Lamps -gt 0 -and $_.Lamps -eq 0 -and $_.Workload -eq $off[0].Workload -and
+        $_.PawnCount -eq $off[0].PawnCount -and $_.Repeat -eq $off[0].Repeat })
     [pscustomobject]@{
-        Lamps = $legacy[0].Lamps
-        Workload = $legacy[0].Workload
-        PawnCount = $legacy[0].PawnCount
-        ReceiverCount = $legacy[0].ReceiverCount
-        BlockerCount = $legacy[0].BlockerCount
-        Ticks = $legacy[0].Ticks
-        MedianDeltaMs = $precise[0].Median - $legacy[0].Median
-        P95DeltaMs = $precise[0].P95 - $legacy[0].P95
-        MedianDelta = 100 * ($precise[0].Median / $legacy[0].Median - 1)
-        P95Delta = 100 * ($precise[0].P95 / $legacy[0].P95 - 1)
+        Lamps = $off[0].Lamps
+        Workload = $off[0].Workload
+        PawnCount = $off[0].PawnCount
+        ReceiverCount = $off[0].ReceiverCount
+        BlockerCount = $off[0].BlockerCount
+        Ticks = $off[0].Ticks
+        MedianDeltaMs = $on[0].Median - $off[0].Median
+        P95DeltaMs = $on[0].P95 - $off[0].P95
+        MedianDelta = 100 * ($on[0].Median / $off[0].Median - 1)
+        P95Delta = 100 * ($on[0].P95 / $off[0].P95 - 1)
+        OffMedianDeltaMs = if ($noLamps.Count) { $off[0].Median - (Get-Median $noLamps.Median) } else { $null }
+        OffP95DeltaMs = if ($noLamps.Count) { $off[0].P95 - (Get-Median $noLamps.P95) } else { $null }
     }
 }
 if (!$pairs) { throw "No paired tick samples in $ResultPath" }
 $summary = foreach ($group in ($pairs | Group-Object Lamps,Workload,PawnCount)) {
     $medianMs = Get-Median $group.Group.MedianDeltaMs
     $p95Ms = Get-Median $group.Group.P95DeltaMs
+    $offRows = @($group.Group | Where-Object { $null -ne $_.OffMedianDeltaMs })
     [pscustomobject]@{
         Lamps = $group.Group[0].Lamps
         Workload = $group.Group[0].Workload
@@ -85,6 +92,8 @@ $summary = foreach ($group in ($pairs | Group-Object Lamps,Workload,PawnCount)) 
         WithinBudget = $medianMs -lt $medianLimitMs -and $p95Ms -lt $p95LimitMs
         MedianDeltaPercent = [Math]::Round((Get-Median $group.Group.MedianDelta),2)
         P95DeltaPercent = [Math]::Round((Get-Median $group.Group.P95Delta),2)
+        OffVsNoLampsMedianMs = if ($offRows.Count) { [Math]::Round((Get-Median $offRows.OffMedianDeltaMs),4) } else { $null }
+        OffVsNoLampsP95Ms = if ($offRows.Count) { [Math]::Round((Get-Median $offRows.OffP95DeltaMs),4) } else { $null }
     }
 }
 # Explicit columns: the default table stops at ten and rounds to two decimals.
@@ -92,7 +101,9 @@ $summaryColumns = @('Lamps','Workload','PawnCount','ReceiverCount','BlockerCount
     @{ Name = 'MinimumTicks'; Expression = { [int]$_.MinimumTicks } }
     @{ Name = 'MedianDeltaMs'; Expression = { $_.MedianDeltaMs }; FormatString = '0.0000' }
     @{ Name = 'P95DeltaMs'; Expression = { $_.P95DeltaMs }; FormatString = '0.0000' }
-    'WithinBudget','MedianDeltaPercent','P95DeltaPercent')
+    'WithinBudget','MedianDeltaPercent','P95DeltaPercent'
+    @{ Name = 'OffVsNoLampsMedianMs'; Expression = { $_.OffVsNoLampsMedianMs }; FormatString = '0.0000' }
+    @{ Name = 'OffVsNoLampsP95Ms'; Expression = { $_.OffVsNoLampsP95Ms }; FormatString = '0.0000' })
 $summary | Sort-Object Lamps,Workload | Format-Table -Property $summaryColumns -AutoSize |
     Out-String -Width 240 | Write-Output
 # Lists every property, so no column is dropped, and keeps the precision the values were rounded to.

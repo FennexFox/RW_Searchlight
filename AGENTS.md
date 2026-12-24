@@ -4,7 +4,7 @@ These instructions apply throughout the RimWorld mod unless a nearer `AGENTS.md`
 
 ## Where to make changes
 
-- `Source/Building_Searchlight.cs` owns the lamp's operating state, aim, power draw, endpoint light and saved settings. Preserve existing Scribe keys and check defaults against both new buildings and older saves.
+- `Source/Building_Searchlight.cs` owns the lamp's operating state, aim, power draw and saved settings. Preserve existing Scribe keys and check defaults against both new buildings and older saves.
 - `Source/SearchlightMap.cs` owns per-map registration and drawing. `Source/ShadowCasters.cs` tracks things that can cast a shadow and marks affected beams. `Source/TargetCoordinator.cs` manages target assignment and reservations, and `Source/DetectionAlerts.cs` manages notifications. Check despawn, power loss and map removal when changing map-owned state.
 - `Source/BeamGrid.cs` contains geometry and grid traversal. `Source/BeamField.cs` owns one lamp's beam optics: pose, blockers, shadows, light samples and line of sight. Ticks update it. `Source/BeamRenderer.cs` reads that state and builds, uploads and draws the mesh. Create Unity meshes and textures only in its main-thread draw call.
 - Targeting, alerts and sweep code must not use `BeamRenderer`.
@@ -17,8 +17,8 @@ These instructions apply throughout the RimWorld mod unless a nearer `AGENTS.md`
 - A tower can detect an unroofed enemy behind cover. The beam still stops at walls and closed doors. Test target acquisition, beam clipping and actual ground illumination separately.
 - Tracking uses the pawn's progress between cells. Keep the existing pan and tilt limits when changing how aim is updated.
 - A powered light with **Activate on detection** can scan while its beam is off and its draw is zero. **Night only** also gates scanning. With Atmosphere Overhaul active, the schedule follows the local solar horizon.
-- Harmony is required. New games start in precise mode, and saves without a lighting mode use endpoint mode. Keep both modes working. `Source/LightingIntegration.cs` patches `GlowGrid` at startup. If a patched method changes, it logs an error and the game stays in endpoint mode.
-- Endpoint mode uses one vanilla glower at the reached endpoint. In precise mode the finite-lens sampler publishes only reached pawn cells (CE also samples their clipped 3×3 neighborhoods). Overlapping searchlights use the maximum. For ground illumination, sample `GroundGlowAt` with sky light excluded and allow the glow grid to refresh. Combat Extended samples neighboring cells for combat glow. See the [lighting verification record](docs/verification/illumination/README.md).
+- Harmony is required. `Source/LightingIntegration.cs` patches `GlowGrid` at startup. If a patched method changes, it logs an error, the beams are drawn without lighting anything, and the settings window says so.
+- The finite-lens sampler publishes only reached pawn cells (CE also samples their clipped 3×3 neighborhoods). Overlapping searchlights use the maximum. For ground illumination, sample `GroundGlowAt` with sky light excluded and allow the glow grid to refresh. Combat Extended samples neighboring cells for combat glow. See the [lighting verification record](docs/verification/illumination/README.md).
 
 ## Build and package
 
@@ -42,7 +42,7 @@ Set `$game` to the same RimWorld installation used for the build.
 | Tracking, standby, power or save/load | `Tests/Scenarios/Run-Scenarios.ps1 -RimWorldPath $game` |
 | Target sharing, reservations or alerts | `Tests/Coordination/Run-Coordination.ps1 -RimWorldPath $game` |
 | Rendered beam shape or clipping | `Tests/Visual/Run-Visual.ps1 -RimWorldPath $game` |
-| Per-cell illumination, migration and new-game default | `Tests/Lighting/Run-Lighting.ps1 -RimWorldPath $game` with `-Mode precise`, `-Mode legacy` and `-Lifecycle`; add `-PreciseLighting` to the coordination and visual runners |
+| Per-cell illumination, save/load and a failed `GlowGrid` patch | `Tests/Lighting/Run-Lighting.ps1 -RimWorldPath $game` alone and with `-Gameplay`, `-Lifecycle` and `-PatchFailure` |
 | Pawn attenuation, wall clipping and overlapping lights | `Tests/Lighting/Run-Lighting.ps1 -RimWorldPath $game -PawnShadows` |
 | Lighting performance | `Tests/LightingPerformance/Run-LightingPerformance.ps1 -RimWorldPath $game -Full`. [Limits](Tests/LightingPerformance/README.md) are in added ms per tick |
 | CE lighting or night vision | `Tests/Optics/Run-Optics.ps1 -RimWorldDir $game` with a compatible CE installation |

@@ -103,19 +103,20 @@ zoom: it remains based on the aim distance. With the default four-cell
 diameter, the beam is about two cells wide where it is blocked halfway along a
 60-cell aim.
 
-In Mod Settings, **Lighting in this save** selects how a searchlight illuminates
-the ground. New games start with **Pawns in beam**. Existing saves keep their setting,
-and saves from versions without this setting open with **Endpoint only**.
+The beam gives gameplay light to every spawned pawn it reaches, including
+animals and friendlies. The beam and shadows remain visible across the ground.
+In vanilla only the occupied pawn cell receives gameplay light. With Combat
+Extended, each reached pawn also samples the surrounding eight cells used by
+CE, clipped to the physical beam, range and cover. Contributions move with the
+pawns. Overlapping searchlights use the strongest contribution. Ground without
+a pawn stays dark for the game's light checks, even at the end of the beam.
 
-**Pawns in beam** gives gameplay light to every spawned pawn reached by the
-beam, including animals and friendlies. The beam and shadows remain visible
-across the ground. In vanilla only the occupied pawn cell receives gameplay
-light. With Combat Extended, each reached pawn also samples the surrounding
-eight cells used by CE, clipped to the physical beam, range and cover.
-Contributions move with the pawns. Overlapping searchlights use the strongest
-contribution. A save previously set to **Reached beam cells** uses this mode.
+If the mod cannot change the game's lighting on an installation, it logs an
+error and Mod Settings shows a message. Beams are then still drawn, but they
+light nothing. A save made that way gets its light back on an installation
+where the mod works.
 
-In **Pawns in beam**, cover casts a directional shadow on both the
+Cover casts a directional shadow on both the
 visible beam and the ground light used by the game. A stone chunk blocks 50%
 of the light behind it. Pawns with a positive cover value use it. Other pawns
 block 35% per unit of current body size, up to 90%. The cell occupied by the
@@ -123,19 +124,9 @@ first pawn still gets the incoming light. Two ordinary adults in successive
 cells leave about 42% of the original searchlight contribution behind them.
 In a shared cell only the strongest cover counts.
 
-In **Endpoint only**, actual illumination comes from a vanilla light source
-placed at the reached endpoint. Its physical radius is
-half the beam width at that point. With the default setting, the endpoint
-radius is about 2 cells at full range and about 1 cell when blocked halfway
-along a 60-cell aim. A minimum radius of 0.5 cells is used when the beam is
-blocked close to the building so the cell center is illuminated.
-
-In endpoint mode, intermediate cells outside the endpoint radius remain dark. The endpoint light can
-illuminate cells outside the visible beam near its endpoint because vanilla
-lighting spreads radially. Combat Extended (CE) combines vanilla lighting with
-the shooter's night-vision capability. The documented nighttime combat-glow
-cap of 0.5 was verified with CE 16.7.4.0 on RimWorld 1.6. On RimWorld 1.7 the
-lighting checks used a CE 17.0 development snapshot.
+Combat Extended (CE) combines this light with the shooter's night-vision
+capability. On RimWorld 1.7 the lighting checks used a CE 17.0 development
+snapshot.
 
 Power use is 150 W for the turret and 200 W for the tower. These are three and
 four times the researched vanilla floodlight's 50 W, respectively. The added
@@ -151,7 +142,7 @@ The overlay dims as its cross-section grows. A softened inverse-area curve
 multiplies opacity by `1 / (1 + (local diameter / 6)^2)`: at six cells across,
 half of the original opacity remains. This is an artistic approximation,
 not a lux simulation. Auto-zoom preserves the same attenuation for equal
-target widths at different ranges. This effect does not alter the endpoint
+target widths at different ranges. This effect does not alter the ground
 light or CE calculations.
 
 ## Build
@@ -209,7 +200,7 @@ and
 
 ## Verification
 
-The [1.7.5041 record](docs/verification/issue-4/5041/README.md) has the current
+The [latest record](docs/verification/issue-10/README.md) has the current
 performance and Combat Extended results. The [pawn lighting verification record](docs/verification/partial-shadows/README.md) includes night-time ground-light measurements and historical captures from RimWorld 1.6 and 1.7.
 
 The [coordination verification record](docs/verification/coordination/README.md)
@@ -218,13 +209,17 @@ commands. Earlier lighting and compatibility results are in the
 [MVP verification record](docs/verification/mvp-1.6/README.md). The
 [documentation index](docs/README.md) lists every plan and record.
 
-Both screenshots were captured at night in RimWorld 1.7.5013. Each turret is
-in Fixed mode with endpoint lighting, aimed 18 cells away with the default
-four-cell beam diameter.
+These screenshots were captured at night in RimWorld 1.7.5041, with the default
+four-cell beam diameter. In the first, a turret in Fixed mode aims 18 cells away.
 
-![A turret projects a widening beam to an illuminated spot 18 cells away at night](docs/verification/fixed-beam-1.7.5013.png)
+![A turret projects a widening beam 18 cells across the ground at night](docs/verification/issue-10/fixed-beam.jpg)
 
-In the second scene, a wall clips the upper edge of the beam. The lower part
-passes the corner, and the illuminated endpoint still measures 0.5 ground glow.
+In the second, a wall clips the upper edge of a beam aimed 60 cells away. The
+lower part passes the corner.
 
-![The beam's upper edge stops at a steel wall while the lower part continues past the corner to the aim point](docs/verification/partial-wall-1.7.5013.png)
+![The beam's upper edge stops at a steel wall while the lower part continues past the corner](docs/verification/issue-10/partial-wall.jpg)
+
+In the third, three turrets in Spread each light a different hostile. The ground
+glow at each hostile is 0.5.
+
+![Three turrets light three separate hostile pawns](docs/verification/issue-10/target-sharing.jpg)
