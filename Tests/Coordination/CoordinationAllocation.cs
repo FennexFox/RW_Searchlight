@@ -327,19 +327,20 @@ namespace SearchlightCoordinationHarness
                 pawns.Remove(walker);
                 walker.jobs.StartJob(JobMaker.MakeJob(JobDefOf.Goto, Cell(48, 8)), JobCondition.InterruptForced);
                 int BeamCount(string counter) => lamps.Sum(lamp => Count(Read(lamp, "beam"), counter));
-                int startPoses = BeamCount("Revision");
-                int startMeshes = BeamCount("MeshPoseCount");
+                int RendererCount(string counter) => lamps.Sum(lamp => Count(Read(lamp, "beamRenderer"), counter));
+                int startPoses = BeamCount("SampleRevision");
+                int startMeshes = RendererCount("MeshPoseCount");
                 int startScans = BeamCount("ObstacleScanCount");
-                int startTraces = BeamCount("VisualRayTraceCount");
+                int startTraces = RendererCount("VisualRayTraceCount");
                 IntVec3 startCell = walker.Position;
                 After(120, () =>
                 {
                     IntVec3 progressCell = ProgressCell(walker);
                     float moveProgress = walker.pather.MovePercentage;
-                    int poses = BeamCount("Revision") - startPoses;
-                    int meshes = BeamCount("MeshPoseCount") - startMeshes;
+                    int poses = BeamCount("SampleRevision") - startPoses;
+                    int meshes = RendererCount("MeshPoseCount") - startMeshes;
                     int scans = BeamCount("ObstacleScanCount") - startScans;
-                    int traces = BeamCount("VisualRayTraceCount") - startTraces;
+                    int traces = RendererCount("VisualRayTraceCount") - startTraces;
                     Write($"moving-perf; lamps=10; ticks=120; start={startCell}; end={walker.Position}; " +
                         $"next={walker.pather.nextCell}; progress={moveProgress:F3}; progressCell={progressCell}; " +
                         $"opticsUpdates={poses}; meshBuilds={meshes}; obstacleScans={scans}; visualRayTraces={traces}");

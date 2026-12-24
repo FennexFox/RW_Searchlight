@@ -973,18 +973,27 @@ namespace SearchlightLightingPerformanceHarness
             long total = 0;
             foreach (Building_Searchlight lamp in Lamps)
             {
-                object beam = ReadMember(lamp, "beam");
-                if (beam == null || beam is string) { supported = false; continue; }
-                object value = ReadMember(beam, name);
-                if (value == null || value is string) { supported = false; continue; }
+                // Builds before issue #9 keep the renderer's counters on the beam.
+                object value = ReadLampPart(lamp, "beam", name) ?? ReadLampPart(lamp, "beamRenderer", name);
+                if (value == null) { supported = false; continue; }
                 total += Convert.ToInt64(value);
             }
             return total;
         }
 
+        private static object ReadLampPart(Building_Searchlight lamp, string part, string name)
+        {
+            object owner = ReadMember(lamp, part);
+            object value = owner == null || owner is string ? null : ReadMember(owner, name);
+            return value is string ? null : value;
+        }
+
         private static long ReadOptionalCounter(object instance, string name, out bool supported)
         {
             object value = instance == null ? null : ReadMember(instance, name);
+            // Builds before issue #9 keep the shadow counters on SearchlightMap itself.
+            if (value is string && ReadMember(instance, "shadowCasters") is object casters && !(casters is string))
+                value = ReadMember(casters, name);
             supported = value != null && !(value is string);
             return supported ? Convert.ToInt64(value) : 0L;
         }

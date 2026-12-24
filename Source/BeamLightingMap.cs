@@ -8,8 +8,9 @@ using Verse;
 namespace DirectedSearchlights
 {
     /// <summary>
-    /// Keeps the maximum per-cell reveal from the beams on one map. Only cells
-    /// whose sampled intensity changed are recomputed.
+    /// Keeps each lamp's light samples on one map and publishes the per-cell maximum
+    /// to LightingIntegration, which holds the only copy of it. Only cells whose
+    /// sampled intensity changed are recomputed.
     /// </summary>
     internal sealed class BeamLightingMap
     {
@@ -18,7 +19,6 @@ namespace DirectedSearchlights
         private readonly Map map;
         private readonly Dictionary<Building_Searchlight, LampSample> lamps =
             new Dictionary<Building_Searchlight, LampSample>(LampReferenceComparer.Instance);
-        private readonly Dictionary<int, byte> aggregate = new Dictionary<int, byte>();
         private readonly List<int> changedCells = new List<int>();
         private readonly Dictionary<int, byte> pendingUpdates = new Dictionary<int, byte>();
 
@@ -112,8 +112,7 @@ namespace DirectedSearchlights
         {
             bool timed = diagnosticsEnabled;
             long started = timed ? Stopwatch.GetTimestamp() : 0L;
-            int clearedCells = aggregate.Count;
-            LightingIntegration.ClearMap(map);
+            int clearedCells = LightingIntegration.ClearMap(map);
             if (timed)
             {
                 invalidationCalls++;
@@ -122,7 +121,6 @@ namespace DirectedSearchlights
             }
 
             lamps.Clear();
-            aggregate.Clear();
             changedCells.Clear();
             pendingUpdates.Clear();
         }
@@ -144,6 +142,7 @@ namespace DirectedSearchlights
             }
 
             pendingUpdates.Clear();
+            Dictionary<int, byte> maximums = changedCells.Count == 0 ? null : LightingIntegration.CellMaximums(map);
 
             for (int i = 0; i < changedCells.Count; i++)
             {
@@ -152,8 +151,7 @@ namespace DirectedSearchlights
                 bool hasNew = newCells.TryGetValue(index, out byte newIntensity);
                 if (!hasNew) newIntensity = 0;
 
-                bool hasAggregate = aggregate.TryGetValue(index, out byte currentMaximum);
-                if (!hasAggregate) currentMaximum = 0;
+                maximums.TryGetValue(index, out byte currentMaximum);
                 byte maximum = currentMaximum;
 
                 if (newIntensity > currentMaximum)
@@ -170,8 +168,7 @@ namespace DirectedSearchlights
                     else maximum = FindMaximum(index, changed, newCells);
                 }
 
-                if (maximum != currentMaximum || (maximum == 0 && hasAggregate))
-                    pendingUpdates[index] = maximum;
+                if (maximum != currentMaximum) pendingUpdates[index] = maximum;
             }
 
             if (timed)
@@ -191,12 +188,6 @@ namespace DirectedSearchlights
                     invalidationCalls++;
                     invalidatedCells += pendingUpdates.Count;
                     invalidationTicks += Stopwatch.GetTimestamp() - started;
-                }
-
-                foreach (KeyValuePair<int, byte> update in pendingUpdates)
-                {
-                    if (update.Value == 0) aggregate.Remove(update.Key);
-                    else aggregate[update.Key] = update.Value;
                 }
             }
 

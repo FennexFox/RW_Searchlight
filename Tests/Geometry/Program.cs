@@ -21,25 +21,23 @@ static class Program
             out lastX, out lastZ);
     }
 
-    static HashSet<(int, int)> ScanCandidates(BeamPose pose)
+    static bool TryGetSampleRay(BeamPose pose, int cellX, int cellZ, out float lane, out float depth,
+        out float rayX, out float rayZ, out float rayLength, out float offsetX, out float offsetZ)
     {
-        var cells = new HashSet<(int, int)>();
-        for (int step = 0; step <= pose.ScanMajorSteps; step++)
-        {
-            pose.GetScanRowBounds(step, out bool xMajor, out int major, out int minMinor, out int maxMinor);
-            for (int minor = minMinor; minor <= maxMinor; minor++)
-                cells.Add(xMajor ? (major, minor) : (minor, major));
-        }
-        return cells;
+        rayX = rayZ = rayLength = offsetX = offsetZ = 0f;
+        float x = cellX - pose.OriginX, z = cellZ - pose.OriginZ;
+        return pose.TryGetLane(x, z, out lane, out depth) &&
+            pose.GetSampleRay(x, z, lane, out rayX, out rayZ, out rayLength, out offsetX, out offsetZ);
     }
 
-    static bool ScanContainsEveryCoveredCell(BeamPose pose, HashSet<(int, int)> candidates)
+    static HashSet<(int, int)> CoveredCells(BeamPose pose)
     {
-        int radius = pose.ScanMajorSteps;
+        var cells = new HashSet<(int, int)>();
+        int radius = (int)Math.Ceiling(pose.Range);
         for (int dx = -radius; dx <= radius; dx++)
         for (int dz = -radius; dz <= radius; dz++)
-            if (pose.TryGetLane(dx, dz, out _, out _) && !candidates.Contains((dx, dz))) return false;
-        return true;
+            if (pose.TryGetLane(dx, dz, out _, out _)) cells.Add((dx, dz));
+        return cells;
     }
 
     static bool VisualBoundsContainRenderedLanes(BeamPose pose, int laneSteps)
@@ -445,18 +443,18 @@ static class Program
             "range 60 beam clips at wall 30");
 
         var pose = new BeamPose(0, 0, 0f, 60f, 4f);
-        Check(pose.TryGetSampleRay(0, 60, out float centerLane, out float centerDepth,
+        Check(TryGetSampleRay(pose, 0, 60, out float centerLane, out float centerDepth,
                   out float centerRayX, out float centerRayZ, out float centerRayLength,
                   out float centerOffsetX, out float centerOffsetZ) &&
               Math.Abs(centerLane) < 0.0001f && Math.Abs(centerDepth - pose.BodyLength) < 0.001f &&
               Math.Abs(centerRayLength - pose.BodyLength) < 0.001f && centerRayX == 0f && centerRayZ == 1f,
             "finite lens samples the central ray to the 60-cell focus");
-        Check(!pose.TryGetSampleRay(0, 61, out _, out _, out _, out _, out _, out _, out _) &&
-              !pose.TryGetSampleRay(1, 60, out _, out _, out _, out _, out _, out _, out _),
+        Check(!TryGetSampleRay(pose, 0, 61, out _, out _, out _, out _, out _, out _, out _) &&
+              !TryGetSampleRay(pose, 1, 60, out _, out _, out _, out _, out _, out _, out _),
             "ground coverage stops at the radial aim range");
-        Check(pose.TryGetSampleRay(1, 30, out float midLane, out _, out _, out _, out _, out _, out _) &&
+        Check(TryGetSampleRay(pose, 1, 30, out float midLane, out _, out _, out _, out _, out _, out _) &&
               Math.Abs(midLane) < 1f &&
-              !pose.TryGetSampleRay(2, 30, out _, out _, out _, out _, out _, out _, out _),
+              !TryGetSampleRay(pose, 2, 30, out _, out _, out _, out _, out _, out _, out _),
             "finite aperture contains the near edge and excludes cells outside its lane");
         Check(Math.Abs(pose.WidthAtDepth(pose.BodyLength) - 4f) < 0.001f,
             "default focus width remains four cells");
@@ -474,7 +472,7 @@ static class Program
             "an open door or clear lane transmits through the target center");
 
         var diagonalPose = new BeamPose(0, 0, 45f, 60f, 4f);
-        Check(diagonalPose.TryGetSampleRay(2, 2, out float diagonalLane, out _,
+        Check(TryGetSampleRay(diagonalPose, 2, 2, out float diagonalLane, out _,
                   out float diagonalRayX, out float diagonalRayZ, out float diagonalRayLength,
                   out float diagonalOffsetX, out float diagonalOffsetZ) && Math.Abs(diagonalLane) < 0.0001f,
             "fractional heading uses the same central lane geometry");
@@ -500,37 +498,18 @@ static class Program
         Check(edge > 0 && edge < focusCenter,
             "the physical beam edge retains nonzero light intensity");
 
-        float[] scanHeadings = { 0f, 22.5f, 45f, 67.5f, 90f, 112.5f, 135f, 157.5f,
-            180f, 202.5f, 225f, 247.5f, 270f, 292.5f, 315f, 337.5f };
-        float[] scanRanges = { 2f, 5f, 10f, 30f, 60f };
-        float[] scanDiameters = { 2f, 4f, 6f };
-        for (int h = 0; h < scanHeadings.Length; h++)
-        for (int r = 0; r < scanRanges.Length; r++)
-        for (int d = 0; d < scanDiameters.Length; d++)
-        {
-            var scanPose = new BeamPose(0, 0, scanHeadings[h], scanRanges[r], scanDiameters[d]);
-            HashSet<(int, int)> candidates = ScanCandidates(scanPose);
-            Check(ScanContainsEveryCoveredCell(scanPose, candidates),
-                "dominant-axis scan bounds cover exhaustive footprint at heading " + scanHeadings[h] +
-                ", range " + scanRanges[r] + ", diameter " + scanDiameters[d]);
-        }
-        var diagonalScanPose = new BeamPose(0, 0, 45f, 60f, 6f);
-        int diagonalScanCount = ScanCandidates(diagonalScanPose).Count;
-        int diagonalSquareCount = (2 * diagonalScanPose.ScanMajorSteps + 1) *
-            (2 * diagonalScanPose.ScanMajorSteps + 1);
-        Check(diagonalScanCount < diagonalSquareCount / 4,
-            "dominant-axis scan avoids the large diagonal square bounding box");
+        float[] blockerDiameters = { 2f, 4f, 6f };
         float[] blockerHeadings = { 0f, 22.5f, 45f, 67.5f, 90f, 135f, 225f, 315f };
         float[] blockerRanges = { 5f, 30f, 60f };
         for (int h = 0; h < blockerHeadings.Length; h++)
         for (int r = 0; r < blockerRanges.Length; r++)
-        for (int d = 0; d < scanDiameters.Length; d++)
+        for (int d = 0; d < blockerDiameters.Length; d++)
         {
-            var blockerPose = new BeamPose(0, 0, blockerHeadings[h], blockerRanges[r], scanDiameters[d]);
-            HashSet<(int, int)> candidates = ScanCandidates(blockerPose);
+            var blockerPose = new BeamPose(0, 0, blockerHeadings[h], blockerRanges[r], blockerDiameters[d]);
+            HashSet<(int, int)> candidates = CoveredCells(blockerPose);
             Check(BlockerBoundsContainEverySampleRay(blockerPose, candidates),
                 "renderer clipping bound contains every sampled ray at heading " + blockerHeadings[h] +
-                ", range " + blockerRanges[r] + ", diameter " + scanDiameters[d]);
+                ", range " + blockerRanges[r] + ", diameter " + blockerDiameters[d]);
         }
 
         var convergentPose = new BeamPose(30, 30, 0f, 0.28f, 2f);

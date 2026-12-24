@@ -42,6 +42,7 @@ namespace DirectedSearchlights
         private int lockSinceTick = -1;
         private Thing lightSpot;
         private BeamField beam;
+        private BeamRenderer beamRenderer;
         private SearchlightMap searchlights;
         private CompPowerTrader power;
         private CompFlickable flick;
@@ -73,7 +74,6 @@ namespace DirectedSearchlights
         internal bool UsesFixedDetection => mode == SearchlightMode.Fixed && powerMode == PowerMode.EnemyOnly;
         internal bool HasFixedEnemy => fixedEnemy != null;
         internal DetectionAlertMode EffectiveAlertMode => mode == SearchlightMode.Fixed ? DetectionAlertMode.Off : alertMode;
-        internal int ShadowInvalidationRebuildCount => beam?.ShadowInvalidationRebuildCount ?? 0;
         private bool ScansForEnemies => mode != SearchlightMode.Fixed || powerMode == PowerMode.EnemyOnly;
 
         internal bool InvalidateShadows(IntVec3 cell) => beam?.InvalidateShadows(cell) ?? false;
@@ -99,7 +99,10 @@ namespace DirectedSearchlights
             if (float.IsNaN(fixedHeading))
                 fixedHeading = Rotation.AsAngle;
             if (beam == null)
+            {
                 beam = new BeamField();
+                beamRenderer = new BeamRenderer(beam);
+            }
             searchlights.Register(this, respawningAfterLoad);
             if (!respawningAfterLoad) RefreshBeamAndSpot();
         }
@@ -116,8 +119,7 @@ namespace DirectedSearchlights
             searchlights = null;
             fixedEnemy = null;
             ClearVisuals();
-            beam?.Dispose();
-            beam = null;
+            DisposeBeam();
             base.DeSpawn(mode);
         }
 
@@ -391,7 +393,7 @@ namespace DirectedSearchlights
 
         internal void DrawBeam()
         {
-            if (IsOperating) beam?.Draw();
+            if (IsOperating) beamRenderer?.Draw();
         }
 
         internal bool BeamVisibleIn(CellRect view)
@@ -399,9 +401,10 @@ namespace DirectedSearchlights
             return IsOperating && beam != null && beam.VisibleIn(view);
         }
 
-        internal void DisposeRenderResources()
+        internal void DisposeBeam()
         {
-            beam?.Dispose();
+            beamRenderer?.Dispose();
+            beamRenderer = null;
             beam = null;
         }
 

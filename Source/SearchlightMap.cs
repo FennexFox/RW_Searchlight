@@ -21,16 +21,8 @@ namespace DirectedSearchlights
         private bool sunAboveHorizon;
         private ThingListChangedCallbacks obstacleCallbacks;
         private int edificeRevision;
-        private readonly Dictionary<Thing, CellRect> shadowThingRects = new Dictionary<Thing, CellRect>();
-        private readonly List<Pawn> shadowPawns = new List<Pawn>();
-        private readonly HashSet<Building_Searchlight> shadowInvalidatedLightsThisTick = new HashSet<Building_Searchlight>();
-        private bool shadowThingsInitialized;
+        private readonly ShadowCasters shadowCasters;
         private int lastShadowPollTick = int.MinValue;
-        private int shadowDiagnosticsTick = int.MinValue;
-
-        internal long ShadowInvalidationNotifications { get; private set; }
-        internal long ShadowInvalidatedLampCount { get; private set; }
-        internal long ShadowInvalidationRebuildCount => lights.Sum(light => (long)light.ShadowInvalidationRebuildCount);
 
         public SearchlightMap(Map map) : base(map)
         {
@@ -38,6 +30,7 @@ namespace DirectedSearchlights
                 string.Equals(mod.PackageIdPlayerFacing, "acutus.AtmosphereOverhaul.release", StringComparison.OrdinalIgnoreCase));
             alerts = new DetectionAlerts(map);
             targets = new TargetCoordinator(map, ReportAcquisition);
+            shadowCasters = new ShadowCasters(map, lights);
         }
 
         internal bool IsDaylight
@@ -98,24 +91,13 @@ namespace DirectedSearchlights
         private void ThingAdded(Thing thing)
         {
             EdificeChanged(thing);
-            if (!PreciseLighting) return;
-            if (!TrackShadowThing(thing)) return;
-            InvalidateShadowRect(thing.OccupiedRect());
+            if (PreciseLighting) shadowCasters.ThingAdded(thing);
         }
 
         private void ThingRemoved(Thing thing)
         {
             EdificeChanged(thing);
-            if (!PreciseLighting) return;
-            if (shadowThingRects.TryGetValue(thing, out CellRect oldRect))
-            {
-                ForgetShadowThing(thing);
-                InvalidateShadowRect(oldRect);
-                return;
-            }
-
-            if (BeamShadowField.Opacity(thing) > 0f && thing.Position.InBounds(map))
-                InvalidateShadowRect(thing.OccupiedRect());
+            if (PreciseLighting) shadowCasters.ThingRemoved(thing);
         }
 
         private void EdificeChanged(Thing thing)
@@ -123,126 +105,17 @@ namespace DirectedSearchlights
             if (thing is Building && thing.def.IsEdifice()) edificeRevision++;
         }
 
-        private bool TrackShadowThing(Thing thing)
-        {
-            if (thing == null || thing.Destroyed || !thing.Spawned || thing.Map != map ||
-                (thing is not Pawn && BeamShadowField.Opacity(thing) <= 0f)) return false;
-
-            // Keep pawns whose current growth stage gives them zero opacity:
-            // their cell moves must still be observed when their body size changes.
-            if (thing is Pawn pawn && !shadowThingRects.ContainsKey(pawn)) shadowPawns.Add(pawn);
-            shadowThingRects[thing] = thing.OccupiedRect();
-            return true;
-        }
-
-        private void ForgetShadowThing(Thing thing)
-        {
-            shadowThingRects.Remove(thing);
-            if (thing is Pawn pawn) shadowPawns.Remove(pawn);
-        }
-
-        private void InitializeShadowThings()
-        {
-            if (!PreciseLighting) return;
-            EnsureThingCallbacks();
-            if (shadowThingsInitialized) return;
-            foreach (Thing thing in map.listerThings.AllThings) TrackShadowThing(thing);
-            shadowThingsInitialized = true;
-        }
-
         internal void SetPreciseShadowTracking(bool enabled)
         {
             lastShadowPollTick = int.MinValue;
-            if (enabled)
-            {
-                shadowThingsInitialized = false;
-                InitializeShadowThings();
-                return;
-            }
-
-            shadowThingRects.Clear();
-            shadowPawns.Clear();
-            shadowInvalidatedLightsThisTick.Clear();
-            shadowThingsInitialized = false;
+            shadowCasters.Stop();
+            if (enabled) StartShadowTracking();
         }
 
-        private void PollShadowPawns()
+        private void StartShadowTracking()
         {
-            OpticsProfiler.Add(OpticsProfileCounter.PawnPollCalls);
-            using OpticsProfiler.Scope pollingScope = OpticsProfiler.Measure(OpticsProfileStage.PawnPolling);
-            bool profile = OpticsProfiler.Enabled;
-            long candidates = 0;
-            for (int i = shadowPawns.Count - 1; i >= 0; i--)
-            {
-                if (profile) candidates++;
-                Pawn pawn = shadowPawns[i];
-                if (pawn.Destroyed || !pawn.Spawned || pawn.Map != map)
-                {
-                    if (shadowThingRects.TryGetValue(pawn, out CellRect previousRect))
-                        InvalidateShadowRect(previousRect);
-                    ForgetShadowThing(pawn);
-                    continue;
-                }
-
-                CellRect currentRect = pawn.OccupiedRect();
-                if (!shadowThingRects.TryGetValue(pawn, out CellRect oldRect))
-                {
-                    shadowThingRects[pawn] = currentRect;
-                    InvalidateShadowRect(currentRect);
-                    continue;
-                }
-                if (SameRect(oldRect, currentRect)) continue;
-
-                shadowThingRects[pawn] = currentRect;
-                InvalidateShadowRect(oldRect);
-                InvalidateShadowRect(currentRect);
-            }
-            if (profile) OpticsProfiler.Add(OpticsProfileCounter.PawnPollCandidates, candidates);
-        }
-
-        private static bool SameRect(CellRect left, CellRect right)
-            => left.minX == right.minX && left.minZ == right.minZ &&
-                left.maxX == right.maxX && left.maxZ == right.maxZ;
-
-        private void InvalidateShadowRect(CellRect rect)
-        {
-            OpticsProfiler.Add(OpticsProfileCounter.PawnInvalidationCalls);
-            using OpticsProfiler.Scope invalidationScope = OpticsProfiler.Measure(OpticsProfileStage.PawnInvalidation);
-            int minX = Math.Max(0, rect.minX);
-            int minZ = Math.Max(0, rect.minZ);
-            int maxX = Math.Min(map.Size.x - 1, rect.maxX);
-            int maxZ = Math.Min(map.Size.z - 1, rect.maxZ);
-            if (minX > maxX || minZ > maxZ) return;
-            bool profile = OpticsProfiler.Enabled;
-            long invalidationCells = 0;
-            for (int x = minX; x <= maxX; x++)
-            for (int z = minZ; z <= maxZ; z++)
-            {
-                if (profile) invalidationCells++;
-                InvalidateShadowCell(new IntVec3(x, 0, z));
-            }
-            if (profile) OpticsProfiler.Add(OpticsProfileCounter.PawnInvalidationCells, invalidationCells);
-        }
-
-        private void InvalidateShadowCell(IntVec3 cell)
-        {
-            if (!cell.IsValid || !cell.InBounds(map) || !PreciseLighting) return;
-            if (shadowDiagnosticsTick != Find.TickManager.TicksGame)
-            {
-                shadowDiagnosticsTick = Find.TickManager.TicksGame;
-                shadowInvalidatedLightsThisTick.Clear();
-            }
-
-            ShadowInvalidationNotifications++;
-            foreach (Building_Searchlight light in lights)
-            {
-                if (!light.InvalidateShadows(cell)) continue;
-                if (shadowInvalidatedLightsThisTick.Add(light))
-                {
-                    ShadowInvalidatedLampCount++;
-                    OpticsProfiler.Add(OpticsProfileCounter.DistinctLampInvalidations);
-                }
-            }
+            EnsureThingCallbacks();
+            shadowCasters.Start();
         }
 
         public void Register(Building_Searchlight light) => Register(light, false);
@@ -264,7 +137,7 @@ namespace DirectedSearchlights
 
         public override void FinalizeInit()
         {
-            if (PreciseLighting) InitializeShadowThings();
+            if (PreciseLighting) StartShadowTracking();
             if (!restoring) return;
             int tick = Find.TickManager.TicksGame;
             foreach (Building_Searchlight light in lights) targets.Reconcile(light, tick);
@@ -289,10 +162,10 @@ namespace DirectedSearchlights
                 lastShadowPollTick = tick;
                 if (PreciseLighting)
                 {
-                    if (!shadowThingsInitialized) InitializeShadowThings();
-                    PollShadowPawns();
+                    StartShadowTracking();
+                    shadowCasters.PollPawns();
                 }
-                else if (shadowThingsInitialized) SetPreciseShadowTracking(false);
+                else if (shadowCasters.Tracking) SetPreciseShadowTracking(false);
             }
             targets.Tick(tick, lights);
         }
@@ -328,15 +201,12 @@ namespace DirectedSearchlights
             foreach (Building_Searchlight light in lights)
             {
                 light.ApplyLock(null, -1);
-                light.DisposeRenderResources();
+                light.DisposeBeam();
             }
             lights.Clear();
             targets.Clear();
             alerts.Clear();
-            shadowThingRects.Clear();
-            shadowPawns.Clear();
-            shadowInvalidatedLightsThisTick.Clear();
-            shadowThingsInitialized = false;
+            shadowCasters.Stop();
         }
     }
 }

@@ -5,8 +5,11 @@ These instructions apply throughout the RimWorld mod unless a nearer `AGENTS.md`
 ## Where to make changes
 
 - `Source/Building_Searchlight.cs` owns the lamp's operating state, aim, power draw, endpoint light and saved settings. Preserve existing Scribe keys and check defaults against both new buildings and older saves.
-- `Source/SearchlightMap.cs` owns per-map registration and drawing. `Source/TargetCoordinator.cs` manages target assignment and reservations, and `Source/DetectionAlerts.cs` manages notifications. Check despawn, power loss and map removal when changing map-owned state.
-- `Source/BeamGrid.cs` contains geometry and grid traversal. `Source/BeamField.cs` builds and draws the clipped mesh. Keep the simulation and main-thread mesh upload in their respective paths.
+- `Source/SearchlightMap.cs` owns per-map registration and drawing. `Source/ShadowCasters.cs` tracks things that can cast a shadow and marks affected beams. `Source/TargetCoordinator.cs` manages target assignment and reservations, and `Source/DetectionAlerts.cs` manages notifications. Check despawn, power loss and map removal when changing map-owned state.
+- `Source/BeamGrid.cs` contains geometry and grid traversal. `Source/BeamField.cs` owns one lamp's beam optics: pose, blockers, shadows, light samples and line of sight. Ticks update it. `Source/BeamRenderer.cs` reads that state and builds, uploads and draws the mesh. Create Unity meshes and textures only in its main-thread draw call.
+- Targeting, alerts and sweep code must not use `BeamRenderer`.
+- `Source/BeamLightingMap.cs` keeps each lamp's samples and works out the brightest value per cell. `Source/LightingIntegration.cs` holds the only copy of those values, and the glow getter reads it under a lock.
+- `Source/OpticsProfiler.cs` and its call sites compile only with `OPTICS_PROFILER`. Put new call sites inside `#if OPTICS_PROFILER`. Profiled runs build their own DLL through `Tests/DiagnosticBuild.ps1`, and `package.ps1` rejects one that contains the profiler.
 - Edit building Defs in `Defs`. Keep player-facing strings synchronized in `Languages/English` and `Languages/Korean`.
 
 ## Behavior to preserve

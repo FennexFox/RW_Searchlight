@@ -202,8 +202,10 @@ namespace SearchlightCoordinationHarness
         {
             // The largest glower radius is 40 cells.
             const float Radius = GlowGrid.MaxLightRadius;
-            object lighting = Read(Network, "lighting");
-            IDictionary aggregate = DictionaryField(lighting, "aggregate", "aggregate lighting map");
+            MethodInfo cellMaximums = typeof(Building_Searchlight).Assembly.GetType("DirectedSearchlights.LightingIntegration", true)
+                .GetMethod("CellMaximums", BindingFlags.Static | BindingFlags.NonPublic);
+            Require(cellMaximums != null, "reflection found the published light maximums");
+            var aggregate = (IDictionary)cellMaximums.Invoke(null, new object[] { home });
             int index = home.cellIndices.CellToIndex(cell);
             string Describe(Thing thing)
             {

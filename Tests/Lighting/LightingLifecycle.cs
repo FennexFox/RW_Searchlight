@@ -182,14 +182,14 @@ namespace SearchlightLightingHarness
             Check(awayLamp != null && awayLamp.Spawned && LightCount(controller) == 1,
                 "away lamp remains registered when normal map removal begins");
             Check(HasAdapterMapState(removed), "active precise map has an adapter state before unloading");
-            int publishedCells = LightingCount(controller);
-            Check(publishedCells > 0,
-                "active precise map has published aggregate cells before unloading (count=" + publishedCells + ")");
+            IDictionary published = PublishedCells(removed);
+            Check(published.Count > 0 && LampSampleCount(controller) == 1,
+                "active precise map has published cells before unloading (count=" + published.Count + ")");
             MapParent parent = removed.Parent;
             Current.Game.DeinitAndRemoveMap(removed, false);
             if (parent != null && !parent.Destroyed) parent.Destroy();
             Check(!Find.Maps.Contains(removed), "second map removed from the game");
-            Check(LightingCount(controller) == 0, "removed map released its sparse lighting samples");
+            Check(published.Count == 0 && LampSampleCount(controller) == 0, "removed map released its sparse lighting samples");
             Check(ShadowPawnCount(controller) == 0, "removed map released tracked pawn references");
             Check(LightCount(controller) == 0, "removed map released registered lamp references");
             Check(!HasAdapterMapState(removed), "removed map was forgotten by the glow-grid adapter");
@@ -210,27 +210,30 @@ namespace SearchlightLightingHarness
             Record($"map unload cycle={cycle}; managedBytesBeforeGc={bytesBefore}; managedBytesAfterGc={bytesAfter}; weakMapRetainedByGame={retained}");
         }
 
-        private static bool HasAdapterMapState(Map map)
+        private static bool HasAdapterMapState(Map map) => (bool)InvokeAdapter("HasMapState", map);
+        private static IDictionary PublishedCells(Map map) => (IDictionary)InvokeAdapter("CellMaximums", map);
+
+        private static object InvokeAdapter(string name, Map map)
         {
             const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
             Type adapter = typeof(Building_Searchlight).Assembly.GetType("DirectedSearchlights.LightingIntegration");
-            MethodInfo method = adapter?.GetMethod("HasMapState", flags);
-            if (method == null) throw new MissingMethodException("LightingIntegration.HasMapState(Map)");
-            return (bool)method.Invoke(null, new object[] { map });
+            MethodInfo method = adapter?.GetMethod(name, flags);
+            if (method == null) throw new MissingMethodException("LightingIntegration." + name + "(Map)");
+            return method.Invoke(null, new object[] { map });
         }
 
-        private static int LightingCount(SearchlightMap controller)
+        private static int LampSampleCount(SearchlightMap controller)
         {
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
             FieldInfo lightingField = typeof(SearchlightMap).GetField("lighting", flags);
             Check(lightingField != null, "lighting field can be reflected");
             object mapLighting = lightingField.GetValue(controller);
             Check(mapLighting != null, "map lighting state exists");
-            FieldInfo aggregateField = mapLighting.GetType().GetField("aggregate", flags);
-            Check(aggregateField != null, "aggregate field can be reflected");
-            object aggregate = aggregateField.GetValue(mapLighting);
-            Check(aggregate is IDictionary, "aggregate samples are a reflected dictionary");
-            return ((IDictionary)aggregate).Count;
+            FieldInfo samplesField = mapLighting.GetType().GetField("lamps", flags);
+            Check(samplesField != null, "lamp samples can be reflected");
+            object samples = samplesField.GetValue(mapLighting);
+            Check(samples is IDictionary, "lamp samples are a reflected dictionary");
+            return ((IDictionary)samples).Count;
         }
 
         private static int LightCount(SearchlightMap controller)
@@ -243,7 +246,8 @@ namespace SearchlightLightingHarness
         private static int ShadowPawnCount(SearchlightMap controller)
         {
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-            object pawns = typeof(SearchlightMap).GetField("shadowPawns", flags)?.GetValue(controller);
+            object casters = typeof(SearchlightMap).GetField("shadowCasters", flags)?.GetValue(controller);
+            object pawns = casters?.GetType().GetField("pawns", flags)?.GetValue(casters);
             return pawns is ICollection collection ? collection.Count : -1;
         }
 

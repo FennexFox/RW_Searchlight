@@ -6,14 +6,29 @@ function Test-SamePath {
     return $leftPath.Equals($rightPath, [StringComparison]::OrdinalIgnoreCase)
 }
 
-function Get-AssemblyMvid {
+function Read-SearchlightAssembly {
     param([string]$AssemblyPath)
 
-    $resolvedAssembly = (Resolve-Path -LiteralPath $AssemblyPath).Path
     # Loading from bytes avoids locking a build output or reusing LoadFile's cached assembly
     # when the mod is rebuilt in the same PowerShell session.
-    $assemblyBytes = [IO.File]::ReadAllBytes($resolvedAssembly)
-    return [Reflection.Assembly]::Load($assemblyBytes).ManifestModule.ModuleVersionId.ToString('D')
+    return [Reflection.Assembly]::Load([IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $AssemblyPath).Path))
+}
+
+function Test-HasOpticsProfiler {
+    param([string]$AssemblyPath)
+
+    return $null -ne (Read-SearchlightAssembly $AssemblyPath).GetType('DirectedSearchlights.OpticsProfiler', $false)
+}
+
+# A check of a diagnostic build says nothing about the DLL that ships, so only profiled runs
+# and comparisons with older checkouts may pass -AllowProfiler.
+function Get-AssemblyMvid {
+    param([string]$AssemblyPath, [switch]$AllowProfiler)
+
+    if (!$AllowProfiler -and (Test-HasOpticsProfiler $AssemblyPath)) {
+        throw "$AssemblyPath is a diagnostic build with the optics profiler. Wait for any profiled run to end, or run build.ps1."
+    }
+    return (Read-SearchlightAssembly $AssemblyPath).ManifestModule.ModuleVersionId.ToString('D')
 }
 
 # Performance runs can compare against checkouts that still use the older 1.7/ layout.

@@ -13,13 +13,13 @@ if ($RenderedPerformance) { $PreciseLighting = $true }
 $game = (Resolve-Path -LiteralPath $RimWorldPath).Path
 $mod = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 . (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')
+. (Join-Path $PSScriptRoot '../DiagnosticBuild.ps1')
 $exe = Join-Path $game 'RimWorld.exe'
 if (!(Test-Path -LiteralPath $exe -PathType Leaf) -or
     !(Test-Path -LiteralPath (Join-Path $game 'Assembly-CSharp.dll') -PathType Leaf)) {
     throw "The visual harness requires a RimWorld 1.7 installation: $game"
 }
 $gameVersion = '1.7'
-$expectedMvid = Get-AssemblyMvid (Join-Path $mod 'Assemblies/DirectedSearchlights.dll')
 $profileKind = if ($RenderedPerformance) {
     if ($EagerBaseline) { 'SearchlightVisual-rendered-baseline-' } else { 'SearchlightVisual-rendered-' }
 } elseif ($PreciseLighting) { 'SearchlightVisual-precise-' } else { 'SearchlightVisual-' }
@@ -56,7 +56,10 @@ if (Test-Path -LiteralPath $junction) { throw "Refusing to replace existing path
 $createdHarnessJunction = $false
 $checkoutJunction = $null
 $process = $null
+$shippedAssembly = $null
 try {
+    if ($RenderedPerformance) { $shippedAssembly = Install-DiagnosticAssembly $mod $game '' $profile }
+    $expectedMvid = Get-AssemblyMvid (Join-Path $mod 'Assemblies/DirectedSearchlights.dll') -AllowProfiler:$RenderedPerformance
     $checkoutJunction = Add-SearchlightCheckoutToGame $game $mod 'SearchlightVisualMod'
     New-Item -ItemType Junction -Path $junction -Target $harness | Out-Null
     $createdHarnessJunction = $true
@@ -95,13 +98,17 @@ try {
     }
 }
 finally {
-    if ($process -and -not $process.HasExited) { $process.Kill(); $process.WaitForExit() }
-    if ($createdHarnessJunction -and (Test-Path -LiteralPath $junction)) {
-        $item = Get-Item -LiteralPath $junction -Force
-        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0 -or $item.Target -ne $harness) {
-            throw "Unexpected junction target. Left intact: $junction"
+    # Whatever fails here, the shipped DLL has to come back.
+    try {
+        if ($process -and -not $process.HasExited) { $process.Kill(); $process.WaitForExit() }
+        if ($createdHarnessJunction -and (Test-Path -LiteralPath $junction)) {
+            $item = Get-Item -LiteralPath $junction -Force
+            if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0 -or $item.Target -ne $harness) {
+                throw "Unexpected junction target. Left intact: $junction"
+            }
+            [IO.Directory]::Delete($junction, $false)
         }
-        [IO.Directory]::Delete($junction, $false)
+        Remove-SearchlightCheckoutJunction $checkoutJunction
     }
-    Remove-SearchlightCheckoutJunction $checkoutJunction
+    finally { Restore-ShippedAssembly $shippedAssembly }
 }

@@ -13,11 +13,18 @@ namespace DirectedSearchlights
         private const float GeometryTolerance = 0.00001f;
         private List<CoverCell> cells = new List<CoverCell>();
         private List<CoverCell> nextCells = new List<CoverCell>();
+        private readonly BeamShadowGeometry geometry = new BeamShadowGeometry();
         private BeamPose pose;
-        internal long SnapshotRevision { get; private set; }
+        private long snapshotRevision;
 
         internal bool HasCover => cells.Count != 0;
         internal IReadOnlyList<CoverCell> Cells => cells;
+
+        internal float Transmission(float lane, float depth, int? receiverThingId)
+            => geometry.Transmission(pose, cells, lane, depth, receiverThingId, snapshotRevision);
+
+        internal List<BeamShadowGeometry.Hit> VisualHits(float leftLane, float rightLane)
+            => geometry.VisualHits(pose, cells, leftLane, rightLane, snapshotRevision);
 
         internal static float Opacity(Thing thing)
         {
@@ -44,8 +51,10 @@ namespace DirectedSearchlights
 
         internal bool Refresh(Map map, BeamPose newPose, bool enabled)
         {
+#if OPTICS_PROFILER
             OpticsProfiler.Add(OpticsProfileCounter.ShadowRefreshCalls);
             using OpticsProfiler.Scope refreshScope = OpticsProfiler.Measure(OpticsProfileStage.ShadowRefresh);
+#endif
             pose = newPose;
             nextCells.Clear();
             if (enabled && pose.IsValid) Capture(map);
@@ -55,24 +64,16 @@ namespace DirectedSearchlights
             List<CoverCell> previous = cells;
             cells = nextCells;
             nextCells = previous;
-            unchecked { SnapshotRevision++; }
+            unchecked { snapshotRevision++; }
             return changed;
-        }
-
-        internal void Clear()
-        {
-            cells.Clear();
-            nextCells.Clear();
-            pose = default;
-            unchecked { SnapshotRevision++; }
         }
 
         private void Capture(Map map)
         {
+#if OPTICS_PROFILER
             OpticsProfiler.Add(OpticsProfileCounter.ShadowCaptureCalls);
             using OpticsProfiler.Scope captureScope = OpticsProfiler.Measure(OpticsProfileStage.ShadowCapture);
-            bool profile = OpticsProfiler.Enabled;
-            long scanned = 0, withThings = 0, captured = 0;
+#endif
             ThingGrid thingGrid = map.thingGrid;
             CellIndices cellIndices = map.cellIndices;
             // The cell-center scan ends at the focus. Cover can intersect the cap
@@ -86,16 +87,20 @@ namespace DirectedSearchlights
                 float centerMinor = i * pose.ScanMinorComponent / pose.ScanMajorMagnitude;
                 int minMinor = Mathf.CeilToInt(centerMinor - halfSpan);
                 int maxMinor = Mathf.FloorToInt(centerMinor + halfSpan);
+#if OPTICS_PROFILER
+                OpticsProfiler.Add(OpticsProfileCounter.ShadowCellsScanned, Math.Max(0, maxMinor - minMinor + 1));
+#endif
                 for (int minor = minMinor; minor <= maxMinor; minor++)
                 {
-                    if (profile) scanned++;
                     int x = pose.ScanXMajor ? major : minor;
                     int z = pose.ScanXMajor ? minor : major;
                     IntVec3 cell = new IntVec3(pose.OriginX + x, 0, pose.OriginZ + z);
                     if (!cell.InBounds(map)) continue;
                     List<Thing> contents = thingGrid.ThingsListAtFast(cellIndices.CellToIndex(cell));
                     if (contents == null || contents.Count == 0) continue;
-                    if (profile) withThings++;
+#if OPTICS_PROFILER
+                    OpticsProfiler.Add(OpticsProfileCounter.ShadowCellsWithThings);
+#endif
                     // Most corridor cells are empty. Avoid cone math and cover
                     // lookups until the live ThingGrid says this cell has contents.
                     if (!CouldAffect(x, z) || !cell.CanBeSeenOverFast(map)) continue;
@@ -111,19 +116,12 @@ namespace DirectedSearchlights
                             thingId = thing.thingIDNumber;
                         }
                     }
-                    if (opacity > 0f)
-                    {
-                        nextCells.Add(new CoverCell(x, z, thingId, 1f - opacity));
-                        if (profile) captured++;
-                    }
+                    if (opacity > 0f) nextCells.Add(new CoverCell(x, z, thingId, 1f - opacity));
                 }
             }
-            if (profile)
-            {
-                OpticsProfiler.Add(OpticsProfileCounter.ShadowCellsScanned, scanned);
-                OpticsProfiler.Add(OpticsProfileCounter.ShadowCellsWithThings, withThings);
-                OpticsProfiler.Add(OpticsProfileCounter.CoverCellsCaptured, captured);
-            }
+#if OPTICS_PROFILER
+            OpticsProfiler.Add(OpticsProfileCounter.CoverCellsCaptured, nextCells.Count);
+#endif
         }
 
         private bool CouldAffect(int x, int z)

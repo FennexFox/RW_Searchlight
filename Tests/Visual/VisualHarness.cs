@@ -142,11 +142,11 @@ namespace SearchlightVisualHarness
 
         private void CheckObstacleCache(Map map)
         {
-            using var beam = new BeamField();
+            var beam = new BeamField();
             var counter = typeof(BeamField).GetProperty("ObstacleScanCount", BindingFlags.Instance | BindingFlags.NonPublic);
             void Check(float heading, int expectedScans, int expectedDistance)
             {
-                beam.Update(map, origin, heading, 18f, 4f);
+                beam.Update(map, origin, heading, 18f, 4f, false);
                 int scans = (int)counter.GetValue(beam);
                 if (scans != expectedScans || beam.CenterCell.x - origin.x != expectedDistance)
                     throw new InvalidOperationException($"Obstacle cache at heading {heading}: scans={scans}, endpoint={beam.CenterCell}");
