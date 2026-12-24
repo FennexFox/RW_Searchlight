@@ -157,7 +157,7 @@ namespace SearchlightLightingHarness
             }
             else
             {
-                Check(lighting.CurrentMode == SearchlightLightingMode.LegacyEndpoint, "new game starts in legacy mode");
+                Check(lighting.CurrentMode == SearchlightLightingMode.PreciseField, "new game with Harmony starts in precise mode");
                 lighting.SetMode(RequestedMode);
                 Check(lighting.CurrentMode == RequestedMode, "requested gameplay lighting mode is active");
                 origin = map.Center + new IntVec3(-45, 0, 0);

@@ -4,7 +4,9 @@ Candidate source commit: `169a16159923bdff9ee533f7ee8cdb4d2db15c72`.
 The loaded DLL MVIDs were 1.6 `4796a250-2fdb-40e8-9bbf-56f0d66cc1dd` and 1.7 `30f80380-47d4-4efd-8a3a-4c2fe5f06e2e`.
 All timing values are whole-tick milliseconds from the retained harness output. Historical comparison source: [`909523c` baselines](../baseline/README.md).
 
-## Current 1.7 release result and resume point
+## RimWorld 1.7.5026 release result
+
+This result is superseded by the [1.7.5041 record](../5041/README.md).
 
 On December 4, RimWorld 1.7.5026 rev1164 completed the entire release fixture using runtime `169a161` and benchmark harness `8005717`. The [raw record](full-169a161-1.7-isolated-raw.txt) contains the expected 1.7 DLL MVID, 72 measured windows, three map unloads and a terminal fixture PASS. The runner returned exit code 1 because all four ten-lamp workloads exceeded at least one timing threshold.
 
@@ -15,9 +17,9 @@ On December 4, RimWorld 1.7.5026 rev1164 completed the entire release fixture us
 | MovingTarget | +114.16% | +62.16% | Both |
 | ToggledDoor | +5.73% | +22.47% | p95 |
 
-These percentages are the medians of three precise-versus-endpoint pairs per workload. The limits are below 10% median and below 20% p95. The runner used `-Full`, 600 warmup ticks, 3,600 measured ticks, counts 0/10/50, seed `SearchlightPerf`, Core and Harmony. A diagnostic reproduced a wild rat killing the tracked pawn. The corrected MovingTarget fixture pauses ambient pawns and drives the tracked pawn through six adjoining cells. This changes the workload from the historical MovingTarget fixture. The release comparison above pairs both modes within the corrected fixture.
+These percentages are the medians of three precise-versus-endpoint pairs per workload. The limits at the time were below 10% median and below 20% p95. [Millisecond limits](../5028/README.md) replaced them on 2026-12-24. The runner used `-Full`, 600 warmup ticks, 3,600 measured ticks, counts 0/10/50, seed `SearchlightPerf`, Core and Harmony. A diagnostic reproduced a wild rat killing the tracked pawn. The corrected MovingTarget fixture pauses ambient pawns and drives the tracked pawn through six adjoining cells. This changes the workload from the historical MovingTarget fixture. The release comparison above pairs both modes within the corrected fixture.
 
-**Resume point.** The 1.7 full matrix and independent crossings have terminal results for the DLL identified above. Reuse these records across sessions. Repeat a measurement when testing a changed runtime, measurement protocol or game build. The outstanding performance work is to reduce ten-lamp overhead; an identical rerun does not address the failed thresholds. The support scope from December 4 is RimWorld 1.7.
+The support scope from December 4 is RimWorld 1.7.
 
 ## Historical 1.6 release matrix
 
@@ -57,4 +59,4 @@ The 1.7 allocation probe passed in all launches. Median precise-mode allocation 
 
 The earlier 1.7 full capture, retry, and final capture were invalid with 49/72, 40/72, and 53/72 samples; each failed a moving-target fixture check. Those runs used rev1164 with Core, Harmony, Searchlight, and the performance harness; the historical 1.7 Full baseline also enabled Biotech and Odyssey, so full-suite environment parity is not established. Raw outputs: [initial](full-169a161-1.7-raw.txt), [retry](full-169a161-1.7-retry-raw.txt), [final](full-169a161-1.7-final-raw.txt); controller records: [initial](controller-failure-full-1.7.txt), [retry](controller-failure-full-retry-1.7.txt), [final](controller-failure-full-final-1.7.txt). A later driven 1.7 attempt reached 50/72 samples and passed six 10-lamp windows, then failed in the first 50-lamp precise MovingTarget sample when the target became unspawned; no gate evaluation was made. Its [compact raw output](full-169a161-1.7-driven-invalid-raw.txt) is retained. The latest driven 1.6 attempt was invalid at 43/72 samples: its 10-lamp MovingTarget `LegacyEndpoint` sample ended with the target missing after 11 moves. See its [compact raw output](full-169a161-1.6-driven-invalid-raw.txt). The earlier 1.6 retry and final captures were also invalid (42/72 and 43/72 samples, each with a fixture failure): [retry raw](full-169a161-1.6-retry-raw.txt), [final raw](full-169a161-1.6-final-raw.txt), [retry controller record](controller-failure-full-retry-1.6.txt), [final controller record](controller-failure-full-final-1.6.txt). The first crossing controller attempts emitted no result files ([1.6](controller-failure-cross-1.6.txt), [1.7](controller-failure-cross-1.7.txt)); only the five-launch crossing sets above are included in the summaries.
 
-The retained 1.6 full suite is fixture-valid but does not meet the timing gate; the later driven rerun failed its fixture and does not replace it. No full 1.7 result has passed fixture validation for the release matrix.
+The retained 1.6 full suite is fixture-valid but does not meet the timing gate; the later driven rerun failed its fixture and does not replace it. The attempts in this section are excluded from the 1.7.5026 result above.

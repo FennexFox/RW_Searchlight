@@ -1,0 +1,39 @@
+RimWorld 1.7.5041 rev1065 coordination profile: C:\Users\techn\AppData\Local\Temp\SearchlightCoordination-34a52b4786e54a40b8657a1f72c6d3ea
+  복원할 프로젝트를 확인하는 중...
+  C:\Program Files (x86)\Steam\steamapps\RimWorld_1.6\Mods\Searchlight\Tests\Coordination\CoordinationHarness.csproj을(를) 1밀리초 동안 복원했습니다.
+  CoordinationHarness -> C:\Users\techn\AppData\Local\Temp\SearchlightCoordination-34a52b4786e54a40b8657a1f72c6d3ea\HarnessMod\Assemblies\SearchlightCoordinationHarness.dll
+
+빌드했습니다.
+    경고 0개
+    오류 0개
+
+경과 시간: 00:00:00.47
+harness created; assemblyMvid=9e84a374-81c0-4e8b-a9f8-2a3d5e396dae; preciseLightingRequested=False
+fresh lighting mode=LegacyEndpoint
+fresh map=(250, 1, 250); origin=(95, 0, 125)
+spread three-by-three; settledTicks=29; ids=37321,37329,37337
+shared redistribution, manual collision/release, power and destruction passed
+two consecutive scans required for a new alternative after the hold
+retained ray reuse, movement, door changes and wall construction passed in one tick
+visibility precedes occupancy; roof invalidation passed
+independent ids=37408/37415; sweep range 60/61 passed
+perf; lamps=1; ticks=120; elapsedMs=1990; scans=4; snapshots=1; candidateEvaluations=3; settledTicks=4; notifications=0
+perf; lamps=10; ticks=120; elapsedMs=1990; scans=40; snapshots=40; candidateEvaluations=30; settledTicks=16; notifications=0
+perf; lamps=50; ticks=120; elapsedMs=1976; scans=200; snapshots=120; candidateEvaluations=150; settledTicks=30; notifications=0
+moving-perf; lamps=10; ticks=120; start=(131, 0, 117); end=(135, 0, 122); next=(134, 0, 123); progress=0.810; progressCell=(134, 0, 123); opticsUpdates=1191; meshBuilds=1180; obstacleScans=10; visualRayTraces=0
+map isolation; home Busch/Busch operating=True scans=3; away Tamara/Tamara operating=True scans=3; home hostile ids=40495; away hostile ids=40501
+two-map view switching and removal cleared reservations, markers and notification locations
+Off lamp locked to a different pawn preserves continuous detectability across cooldown
+ten-lamp deduplication, no repeat after power/continuous tracking, 60/180/119/120-tick boundaries passed
+coalesced same-cell alert retained pawn count, marker, and opt-in sound
+batch of two sends one real message with static cell targets and one opt-in sound; fog/Off clear markers
+Concentrate preferred the nearer reserved pawn over a farther free pawn
+save fixture; alert tick=5333; pawn=40633; reservations=2
+PASS fresh
+harness created; assemblyMvid=9e84a374-81c0-4e8b-a9f8-2a3d5e396dae; preciseLightingRequested=False
+harness created; assemblyMvid=9e84a374-81c0-4e8b-a9f8-2a3d5e396dae; preciseLightingRequested=False
+harness created; assemblyMvid=9e84a374-81c0-4e8b-a9f8-2a3d5e396dae; preciseLightingRequested=False
+harness created; assemblyMvid=9e84a374-81c0-4e8b-a9f8-2a3d5e396dae; preciseLightingRequested=False
+current lighting mode=LegacyEndpoint
+current save/load restores policies, manual references and reservations, clears markers, and respects ticks 2499/2500 of the persisted cooldown
+PASS current

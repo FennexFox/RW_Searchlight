@@ -46,7 +46,8 @@ checkpoint separately; finish an update's acceptance before enabling it by defau
 
 ## Source Of Truth Decisions
 
-- These three files describe future work; they do not replace MVP test evidence.
+- Both updates are implemented. These files record the plan and its decisions;
+  test evidence is in the verification records.
 - Source files inspected for this plan: SearchlightMap.cs, Building_Searchlight.cs,
   BeamField.cs, BeamGrid.cs and SearchlightSettings.cs under Source/.
 - Preserve the currently implemented target-validity rules, including Sweep arc,

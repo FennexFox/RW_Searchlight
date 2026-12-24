@@ -166,7 +166,10 @@ dotnet run --project Tests/Geometry/GeometryTests.csproj -c Release
 
 ## Performance and default mode
 
-Endpoint lighting remains the default for new games on both versions. With
+New 1.7 games with Harmony now default to precise lighting, following the
+[1.7.5041 qualification](../issue-4/5041/README.md). Games without Harmony and
+older saves without a lighting mode use endpoint lighting. The rest of this
+section records the earlier benchmark that kept precise lighting opt-in. With
 ten continuously rotating lights, precise lighting exceeded both whole-tick
 budgets. The per-save setting allows players to enable the field or switch
 back to endpoint lighting.
@@ -177,7 +180,7 @@ used the seed `SearchlightPerf`, tile 92897, a fixed camera, Harmony, and
 the benchmark harness. Each window had 600 warmup ticks and 3,600 measured
 ticks. The two modes alternated execution order between repeats. The table
 shows the median of three paired percentage changes in simulation tick time,
-relative to endpoint mode. The ten-light limits are below 10% for median
+relative to endpoint mode. The ten-light limits at the time were below 10% for median
 tick time and below 20% for p95.
 
 | Workload, ten lights | 1.6 median | 1.6 p95 | 1.7 median | 1.7 p95 |

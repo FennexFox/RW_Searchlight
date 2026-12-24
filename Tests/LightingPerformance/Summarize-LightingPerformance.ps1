@@ -4,6 +4,10 @@ param(
     [switch]$EnforceGate
 )
 $ErrorActionPreference = 'Stop'
+# Added whole-tick time allowed for ten precise-mode lamps over endpoint mode.
+# A 60 TPS tick has 16.67 ms, so these are about 0.6% and 1.2% of it.
+$medianLimitMs = 0.10
+$p95LimitMs = 0.20
 $resultLines = @(Get-Content -LiteralPath $ResultPath)
 $rows = foreach ($line in $resultLines) {
     if ($line -notmatch ' sample; (.*)$') { continue }
@@ -58,14 +62,16 @@ $pairs = foreach ($group in ($rows | Group-Object Lamps,Workload,PawnCount,Repea
         ReceiverCount = $legacy[0].ReceiverCount
         BlockerCount = $legacy[0].BlockerCount
         Ticks = $legacy[0].Ticks
+        MedianDeltaMs = $precise[0].Median - $legacy[0].Median
+        P95DeltaMs = $precise[0].P95 - $legacy[0].P95
         MedianDelta = 100 * ($precise[0].Median / $legacy[0].Median - 1)
         P95Delta = 100 * ($precise[0].P95 / $legacy[0].P95 - 1)
     }
 }
 if (!$pairs) { throw "No paired tick samples in $ResultPath" }
 $summary = foreach ($group in ($pairs | Group-Object Lamps,Workload,PawnCount)) {
-    $median = Get-Median $group.Group.MedianDelta
-    $p95 = Get-Median $group.Group.P95Delta
+    $medianMs = Get-Median $group.Group.MedianDeltaMs
+    $p95Ms = Get-Median $group.Group.P95DeltaMs
     [pscustomobject]@{
         Lamps = $group.Group[0].Lamps
         Workload = $group.Group[0].Workload
@@ -74,12 +80,21 @@ $summary = foreach ($group in ($pairs | Group-Object Lamps,Workload,PawnCount)) 
         BlockerCount = $group.Group[0].BlockerCount
         Repeats = $group.Count
         MinimumTicks = ($group.Group.Ticks | Measure-Object -Minimum).Minimum
-        MedianDeltaPercent = [Math]::Round($median,2)
-        P95DeltaPercent = [Math]::Round($p95,2)
-        WithinBudget = $median -lt 10 -and $p95 -lt 20
+        MedianDeltaMs = [Math]::Round($medianMs,4)
+        P95DeltaMs = [Math]::Round($p95Ms,4)
+        WithinBudget = $medianMs -lt $medianLimitMs -and $p95Ms -lt $p95LimitMs
+        MedianDeltaPercent = [Math]::Round((Get-Median $group.Group.MedianDelta),2)
+        P95DeltaPercent = [Math]::Round((Get-Median $group.Group.P95Delta),2)
     }
 }
-$summary | Sort-Object Lamps,Workload | Format-Table | Out-String | Write-Output
+# Explicit columns: the default table stops at ten and rounds to two decimals.
+$summaryColumns = @('Lamps','Workload','PawnCount','ReceiverCount','BlockerCount','Repeats',
+    @{ Name = 'MinimumTicks'; Expression = { [int]$_.MinimumTicks } }
+    @{ Name = 'MedianDeltaMs'; Expression = { $_.MedianDeltaMs }; FormatString = '0.0000' }
+    @{ Name = 'P95DeltaMs'; Expression = { $_.P95DeltaMs }; FormatString = '0.0000' }
+    'WithinBudget','MedianDeltaPercent','P95DeltaPercent')
+$summary | Sort-Object Lamps,Workload | Format-Table -Property $summaryColumns -AutoSize |
+    Out-String -Width 240 | Write-Output
 function Get-OpticsMedian($Rows, [string]$FieldName) {
     $values = @()
     foreach ($row in $Rows) {

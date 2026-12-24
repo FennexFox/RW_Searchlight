@@ -28,7 +28,7 @@
 - `00-master-plan.md` is the phased implementation plan source of truth.
 - Phase files in this directory define phase-local scope and validation.
 - Earlier monolithic plans are input material only unless explicitly retained.
-- Resume from the [1.7 verification record](../../verification/issue-4/candidate/README.md). The full run for runtime `169a161` and harness `8005717` finished. For subsequent runs, retain the raw output and record the game build, loaded MVID, fixture status and threshold result before starting another measurement.
+- The limits were met on RimWorld 1.7.5041. Start from [that record](../../verification/issue-4/5041/README.md). For subsequent runs, retain the raw output and record the game build, loaded MVID, fixture status and threshold result before starting another measurement.
 
 ## Global Validation Expectations
 
