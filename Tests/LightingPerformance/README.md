@@ -64,7 +64,8 @@ with fifty pawns:
 has no profiler, so the runner builds a diagnostic DLL, uses it in `Assemblies`
 during the run and restores the shipped DLL afterwards
 ([DiagnosticBuild.ps1](../DiagnosticBuild.ps1)). If the run is killed before that,
-run `build.ps1` again. `package.ps1` rejects a diagnostic DLL. An older checkout
+run `build.ps1` again. `package.ps1` and the other checks reject a diagnostic DLL. If
+`build.ps1` replaces the DLL during the run, the runner keeps the new one and warns. An older checkout
 passed with `-ModPath` that already contains the profiler is used as it is. Each measured sample then includes all
 profiler counters and each stage's calls, inclusive ticks, and exclusive ticks.
 The sample records the Stopwatch frequency and whether the existing beam and

@@ -21,7 +21,7 @@ $version = Get-Content -LiteralPath (Join-Path $game 'Version.txt') -TotalCount 
 if ($version -notmatch '^1\.7\.') { throw "Expected RimWorld 1.7, found $version" }
 . (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')
 $assembly = Get-SearchlightAssemblyPath $mod
-$expectedMvid = Get-AssemblyMvid $assembly
+$expectedMvid = Get-AssemblyMvid $assembly -AllowProfiler:($PSBoundParameters.ContainsKey('ModPath'))
 $workloads = @('CrossingStationary', 'CrossingRotating', 'CrossingTracking')
 # Each isolated process starts at repeat 1, so the harness uses this fixed mode order on all five launches.
 $fixedModeOrder = 'LegacyEndpoint, PreciseField'

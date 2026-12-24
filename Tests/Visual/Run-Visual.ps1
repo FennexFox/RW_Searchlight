@@ -59,7 +59,7 @@ $process = $null
 $shippedAssembly = $null
 try {
     if ($RenderedPerformance) { $shippedAssembly = Install-DiagnosticAssembly $mod $game '' $profile }
-    $expectedMvid = Get-AssemblyMvid (Join-Path $mod 'Assemblies/DirectedSearchlights.dll')
+    $expectedMvid = Get-AssemblyMvid (Join-Path $mod 'Assemblies/DirectedSearchlights.dll') -AllowProfiler:$RenderedPerformance
     $checkoutJunction = Add-SearchlightCheckoutToGame $game $mod 'SearchlightVisualMod'
     New-Item -ItemType Junction -Path $junction -Target $harness | Out-Null
     $createdHarnessJunction = $true
@@ -98,14 +98,17 @@ try {
     }
 }
 finally {
-    if ($process -and -not $process.HasExited) { $process.Kill(); $process.WaitForExit() }
-    if ($createdHarnessJunction -and (Test-Path -LiteralPath $junction)) {
-        $item = Get-Item -LiteralPath $junction -Force
-        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0 -or $item.Target -ne $harness) {
-            throw "Unexpected junction target. Left intact: $junction"
+    # Whatever fails here, the shipped DLL has to come back.
+    try {
+        if ($process -and -not $process.HasExited) { $process.Kill(); $process.WaitForExit() }
+        if ($createdHarnessJunction -and (Test-Path -LiteralPath $junction)) {
+            $item = Get-Item -LiteralPath $junction -Force
+            if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0 -or $item.Target -ne $harness) {
+                throw "Unexpected junction target. Left intact: $junction"
+            }
+            [IO.Directory]::Delete($junction, $false)
         }
-        [IO.Directory]::Delete($junction, $false)
+        Remove-SearchlightCheckoutJunction $checkoutJunction
     }
-    try { Remove-SearchlightCheckoutJunction $checkoutJunction }
     finally { Restore-ShippedAssembly $shippedAssembly }
 }

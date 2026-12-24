@@ -2,13 +2,6 @@
 # so these functions put a diagnostic build in its place and restore the original afterwards.
 # Dot-source RunnerModStaging.ps1 first.
 
-function Test-HasOpticsProfiler {
-    param([string]$AssemblyPath)
-
-    $bytes = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $AssemblyPath).Path)
-    return $null -ne [Reflection.Assembly]::Load($bytes).GetType('DirectedSearchlights.OpticsProfiler', $false)
-}
-
 function Install-DiagnosticAssembly {
     param([string]$Checkout, [string]$GameDir, [string]$HarmonyAssembly, [string]$WorkDir)
 
@@ -29,17 +22,23 @@ function Install-DiagnosticAssembly {
     if (!(Test-HasOpticsProfiler $diagnostic)) { throw "The diagnostic build has no optics profiler: $diagnostic" }
 
     Copy-Item -LiteralPath $installed -Destination $backup
-    $state = @{ Path = $installed; Backup = $backup }
+    $state = @{ Path = $installed; Backup = $backup; DiagnosticHash = (Get-FileHash -LiteralPath $diagnostic).Hash }
     try { Copy-Item -LiteralPath $diagnostic -Destination $installed -Force }
-    catch { Restore-ShippedAssembly $state; throw }
+    catch { Restore-ShippedAssembly $state -Force; throw }
     Write-Host "Using a diagnostic build. The shipped DLL is kept at $backup until the run ends."
     return $state
 }
 
 function Restore-ShippedAssembly {
-    param($State)
+    param($State, [switch]$Force)
 
     if ($null -eq $State) { return }
+    # Leave a DLL that something else, such as build.ps1, put there during the run.
+    if (!$Force -and (Test-Path -LiteralPath $State.Path -PathType Leaf) -and
+        (Get-FileHash -LiteralPath $State.Path).Hash -ne $State.DiagnosticHash) {
+        Write-Warning "$($State.Path) changed during the run and was left as it is. The earlier DLL is at $($State.Backup)."
+        return
+    }
     Copy-Item -LiteralPath $State.Backup -Destination $State.Path -Force
     if ((Get-FileHash -LiteralPath $State.Path).Hash -ne (Get-FileHash -LiteralPath $State.Backup).Hash) {
         throw "Could not restore the shipped DLL. Copy $($State.Backup) to $($State.Path)."

@@ -91,7 +91,7 @@ $process = $null
 $shippedAssembly = $null
 try {
     if ($OpticsProfile) { $shippedAssembly = Install-DiagnosticAssembly $mod $game $harmonyAssembly $profile }
-    $expectedMvid = Get-AssemblyMvid $assembly
+    $expectedMvid = Get-AssemblyMvid $assembly -AllowProfiler:($OpticsProfile -or $ModPath)
     $checkoutJunction = Add-SearchlightCheckoutToGame $game $mod 'SearchlightLightingPerformanceMod'
     if (Test-Path -LiteralPath $junction) { throw "Refusing to replace existing path: $junction" }
     New-Item -ItemType Junction -Path $junction -Target $harness | Out-Null
@@ -128,14 +128,17 @@ try {
     & (Join-Path $PSScriptRoot 'Summarize-LightingPerformance.ps1') -ResultPath $result -EnforceGate:$enforce
 }
 finally {
-    if ($process -and !$process.HasExited) { $process.Kill(); $process.WaitForExit() }
-    if ($createdHarnessJunction -and (Test-Path -LiteralPath $junction)) {
-        $item = Get-Item -LiteralPath $junction -Force
-        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0 -or $item.Target -ne $harness) {
-            throw "Unexpected harness junction target; left in place: $junction"
+    # Whatever fails here, the shipped DLL has to come back.
+    try {
+        if ($process -and !$process.HasExited) { $process.Kill(); $process.WaitForExit() }
+        if ($createdHarnessJunction -and (Test-Path -LiteralPath $junction)) {
+            $item = Get-Item -LiteralPath $junction -Force
+            if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0 -or $item.Target -ne $harness) {
+                throw "Unexpected harness junction target; left in place: $junction"
+            }
+            [IO.Directory]::Delete($junction, $false)
         }
-        [IO.Directory]::Delete($junction, $false)
+        Remove-SearchlightCheckoutJunction $checkoutJunction
     }
-    try { Remove-SearchlightCheckoutJunction $checkoutJunction }
     finally { Restore-ShippedAssembly $shippedAssembly }
 }
