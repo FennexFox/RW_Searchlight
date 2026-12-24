@@ -11,14 +11,13 @@ $mod = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 if (!$RimWorldPath) { $RimWorldPath = Join-Path $PSScriptRoot '../../../..' }
 $game = (Resolve-Path -LiteralPath $RimWorldPath).Path
 $version = Get-Content -LiteralPath (Join-Path $game 'Version.txt') -TotalCount 1
-if ($version -notmatch '^(1\.[67])\.') { throw "Expected RimWorld 1.6 or 1.7, found $version" }
-$gameVersion = $Matches[1]
+if ($version -notmatch '^1\.7\.') { throw "Expected RimWorld 1.7, found $version" }
+$gameVersion = '1.7'
 if ($LegacySave) { $LegacySave = (Resolve-Path -LiteralPath $LegacySave).Path }
 $runPreciseLighting = $PreciseLighting -and !$LegacySave
-$exeName = if ($gameVersion -eq '1.7') { 'RimWorld.exe' } else { 'RimWorldWin64.exe' }
-$exe = Join-Path $game $exeName
+$exe = Join-Path $game 'RimWorld.exe'
 if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Game executable missing: $exe" }
-$expectedMvid = Get-AssemblyMvid (Join-Path $mod "$gameVersion/Assemblies/DirectedSearchlights.dll")
+$expectedMvid = Get-AssemblyMvid (Join-Path $mod 'Assemblies/DirectedSearchlights.dll')
 
 $profile = Join-Path $env:TEMP ('SearchlightCoordination-' + [guid]::NewGuid().ToString('N'))
 $harness = Join-Path $profile 'HarnessMod'
@@ -53,7 +52,7 @@ ${activeMods}
 
 Write-Output "RimWorld $version coordination profile: $profile"
 & dotnet build (Join-Path $PSScriptRoot 'CoordinationHarness.csproj') -c Release "-p:RimWorldDir=$game" `
-    "-p:GameVersion=$gameVersion" "-p:LegacyOnly=$([bool]$LegacySave)" "-p:OutputPath=$assemblies/" "-p:BaseIntermediateOutputPath=$profile/obj/" --nologo
+    "-p:LegacyOnly=$([bool]$LegacySave)" "-p:OutputPath=$assemblies/" "-p:BaseIntermediateOutputPath=$profile/obj/" --nologo
 if ($LASTEXITCODE -ne 0) { throw 'Coordination harness build failed. Build the matching mod package first.' }
 
 function Invoke-CoordinationGame([string]$Phase) {
@@ -61,19 +60,13 @@ function Invoke-CoordinationGame([string]$Phase) {
     $arguments = '-savedatafolder="' + $profile + '" -ds-coordination-phase=' + $Phase
     if ($runPreciseLighting -and $Phase -ne 'legacy') { $arguments += ' -ds-coordination-precise-lighting' }
     if ($Phase -eq 'fresh') { $arguments += ' -quicktest' }
-    if ($gameVersion -eq '1.6') {
-        $arguments += ' -logFile "' + (Join-Path $profile "$Phase-Player.log") +
-            '" -screen-fullscreen 0 -screen-width 1280 -screen-height 800'
-    }
     $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
     $process = Start-Process -FilePath $exe -ArgumentList $arguments -WorkingDirectory $game -WindowStyle Hidden `
         -PassThru -RedirectStandardOutput (Join-Path $profile "$Phase-console.log") `
         -RedirectStandardError (Join-Path $profile "$Phase-console-error.log")
     try {
         $null = $process.Handle
-        if ($gameVersion -eq '1.7') {
-            & (Join-Path $PSScriptRoot '../Enable-TestRendering.ps1') -GameProcess $process -Deadline $deadline
-        }
+        & (Join-Path $PSScriptRoot '../Enable-TestRendering.ps1') -GameProcess $process -Deadline $deadline
         $remainingMs = [int][Math]::Max(0, ($deadline - [DateTime]::UtcNow).TotalMilliseconds)
         $exited = $process.WaitForExit($remainingMs)
         if (Test-Path -LiteralPath $result) { Get-Content -LiteralPath $result }

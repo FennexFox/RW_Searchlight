@@ -1,0 +1,38 @@
+RimWorld 1.7.5028 rev893 lighting profile: C:\Users\techn\AppData\Local\Temp\SearchlightLighting-ce-precise-b8af618f0800417e8deaa9a6785e5c9d
+Mods: brrainz.harmony, ludeon.rimworld, CETeam.CombatExtended, DirectedSearchlights.Searchlight, searchlight.lightingharness
+  蹂듭썝???꾨줈?앺듃瑜??뺤씤?섎뒗 以?..
+  C:\Temp\RW_Searchlight_issue4_upload5028\Tests\Lighting\LightingHarness.csproj??瑜? 48諛由ъ큹 ?숈븞 蹂듭썝?덉뒿?덈떎.
+  LightingHarness -> C:\Users\techn\AppData\Local\Temp\SearchlightLighting-ce-precise-b8af618f0800417e8deaa9a6785e5c9d\HarnessMod\Assemblies\SearchlightLightingHarness.dll
+
+鍮뚮뱶?덉뒿?덈떎.
+    寃쎄퀬 0媛?
+    ?ㅻ쪟 0媛?
+
+寃쎄낵 ?쒓컙: 00:00:01.00
+game=1.7.5028; phase=fresh; mode=PreciseField; assemblyMvid=2a4ac36a-186d-427c-9542-ee7979f21963
+Harmony modVersion=3.0.4.0
+CE modVersion=17.0
+step=dark-baseline; tick=47531; sky=0.0000
+step=set-north; tick=47751; sky=0.0000
+tracking yard isolated; parkedColonists=3
+step=begin-turn-to-target; tick=47841; sky=0.0000
+step=rotation-settled; tick=47916; sky=0.0000
+turning; intermediateDarkTicks=41; target=0.3671/RGBA(26, 26, 26, 0)
+step=tracking-inward; tick=48104; sky=0.0000
+walking; direction=outward; interpolatedTicks=107; occupiedCenterBeyondFocusTicks=0; clearedVacatedCells=0; finalCell=(116, 0, 131); aim=80.538,36.497
+step=tracking-settled; tick=48267; sky=0.0000
+walking; direction=inward; interpolatedTicks=90; occupiedCenterBeyondFocusTicks=90; clearedVacatedCells=0; finalCell=(110, 0, 125); aim=90.000,30.000
+step=alternate-mode; tick=48307; sky=0.0000
+step=alternate-provider-live; tick=48347; sky=0.0000
+alternateMode=LegacyEndpoint; endpoint=0.5000/RGBA(195, 179, 147, 0); mid=0.0000/RGBA(0, 0, 0, 0)
+step=daylight-with-restored-provider; tick=75887; sky=1.0000
+step=save; tick=108427; sky=0.0000
+save; mode=PreciseField; endpoint=0.5000/RGBA(36, 36, 36, 0); mid=0.0000/RGBA(0, 0, 0, 0)
+PASS fresh
+game=1.7.5028; phase=reload; mode=PreciseField; assemblyMvid=2a4ac36a-186d-427c-9542-ee7979f21963
+Harmony modVersion=3.0.4.0
+CE modVersion=17.0
+step=reload; tick=108458; sky=0.0000
+reload; mode=PreciseField; endpoint=0.5000/RGBA(36, 36, 36, 0); mid=0.0000/RGBA(0, 0, 0, 0)
+step=reload-despawn; tick=108498; sky=0.0000
+PASS reload

@@ -144,9 +144,10 @@ least 3,600 ticks, repeat three times, and record machine/runtime/mod configurat
 Instrument generation, aggregation and invalidation separately. Ignore startup
 and shader warmup; do not infer CPU cost from accelerated wall time alone.
 
-For 10 active lamps, target less than 10% additional median simulation-tick time
-and less than 20% additional p95 time versus legacy in the same scene. Treat
-these as proposed relative release gates, not universal hardware guarantees.
+For 10 active lamps, target less than 0.10 ms additional median simulation-tick
+time and less than 0.20 ms additional p95 time versus legacy in the same scene.
+These replaced relative limits of 10% and 20% on 2026-12-24. They apply to the
+recorded test machine and are not universal hardware guarantees.
 Require bounded memory after repeated map unloads and no recurring full-map
 allocations. Fifty lamps is a stress characterization, not a promised capacity.
 If gates fail, optimize before changing defaults; do not silently drop blocked
@@ -158,7 +159,7 @@ latency and keep pose, visible beam and lighting snapshots synchronized.
 Run the master-plan commands in legacy and precise modes, plus planned
 `powershell -File Tests/Lighting/Run-Lighting.ps1 -Mode precise` and its legacy
 comparison. Add a performance runner with seed, lamp count and output metrics.
-These new runners must be created during implementation; they do not exist yet.
+The runners were added in `Tests/Lighting` and `Tests/LightingPerformance`.
 
 ## Manual smoke tests
 
@@ -202,7 +203,8 @@ refreshes and glow-change notifications and leaves vanilla flood buffers intact.
 Stationary fields reuse their last exact blocker snapshot; changed poses use
 a bounded scan along the beam's dominant axis.
 
-The 1.6 and 1.7 packages ship precise illumination as an opt-in per-save
-setting. The ten-light rotation benchmark exceeded the tick-time limits on
-both versions. New games start in endpoint mode, which also remains the
-migration default for older saves. See the [benchmark results and samples](../../verification/illumination/README.md#performance-and-default-mode).
+The first 1.6 and 1.7 packages shipped precise illumination as an opt-in
+per-save setting because the ten-light rotation benchmark exceeded the
+tick-time limits. After the [1.7.5041 qualification](../../verification/issue-4/5041/README.md),
+new 1.7 games with Harmony start in precise mode. Games without Harmony and
+saves without a lighting mode use endpoint mode. See the [benchmark results and samples](../../verification/illumination/README.md#performance-and-default-mode).

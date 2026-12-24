@@ -14,6 +14,7 @@ namespace DirectedSearchlights
         private List<CoverCell> cells = new List<CoverCell>();
         private List<CoverCell> nextCells = new List<CoverCell>();
         private BeamPose pose;
+        internal long SnapshotRevision { get; private set; }
 
         internal bool HasCover => cells.Count != 0;
         internal IReadOnlyList<CoverCell> Cells => cells;
@@ -43,6 +44,8 @@ namespace DirectedSearchlights
 
         internal bool Refresh(Map map, BeamPose newPose, bool enabled)
         {
+            OpticsProfiler.Add(OpticsProfileCounter.ShadowRefreshCalls);
+            using OpticsProfiler.Scope refreshScope = OpticsProfiler.Measure(OpticsProfileStage.ShadowRefresh);
             pose = newPose;
             nextCells.Clear();
             if (enabled && pose.IsValid) Capture(map);
@@ -52,6 +55,7 @@ namespace DirectedSearchlights
             List<CoverCell> previous = cells;
             cells = nextCells;
             nextCells = previous;
+            unchecked { SnapshotRevision++; }
             return changed;
         }
 
@@ -60,10 +64,17 @@ namespace DirectedSearchlights
             cells.Clear();
             nextCells.Clear();
             pose = default;
+            unchecked { SnapshotRevision++; }
         }
 
         private void Capture(Map map)
         {
+            OpticsProfiler.Add(OpticsProfileCounter.ShadowCaptureCalls);
+            using OpticsProfiler.Scope captureScope = OpticsProfiler.Measure(OpticsProfileStage.ShadowCapture);
+            bool profile = OpticsProfiler.Enabled;
+            long scanned = 0, withThings = 0, captured = 0;
+            ThingGrid thingGrid = map.thingGrid;
+            CellIndices cellIndices = map.cellIndices;
             // The cell-center scan ends at the focus. Cover can intersect the cap
             // and can touch the beam even when its own cell center lies outside.
             int steps = Mathf.CeilToInt(pose.Range + 2f * pose.CapDepth + 1f);
@@ -77,12 +88,17 @@ namespace DirectedSearchlights
                 int maxMinor = Mathf.FloorToInt(centerMinor + halfSpan);
                 for (int minor = minMinor; minor <= maxMinor; minor++)
                 {
+                    if (profile) scanned++;
                     int x = pose.ScanXMajor ? major : minor;
                     int z = pose.ScanXMajor ? minor : major;
                     IntVec3 cell = new IntVec3(pose.OriginX + x, 0, pose.OriginZ + z);
-                    if (!cell.InBounds(map) || !CouldAffect(x, z)) continue;
-                    List<Thing> contents = cell.GetThingList(map);
-                    if (contents.Count == 0 || !cell.CanBeSeenOverFast(map)) continue;
+                    if (!cell.InBounds(map)) continue;
+                    List<Thing> contents = thingGrid.ThingsListAtFast(cellIndices.CellToIndex(cell));
+                    if (contents == null || contents.Count == 0) continue;
+                    if (profile) withThings++;
+                    // Most corridor cells are empty. Avoid cone math and cover
+                    // lookups until the live ThingGrid says this cell has contents.
+                    if (!CouldAffect(x, z) || !cell.CanBeSeenOverFast(map)) continue;
                     float opacity = 0f;
                     int thingId = int.MaxValue;
                     for (int j = 0; j < contents.Count; j++)
@@ -96,8 +112,17 @@ namespace DirectedSearchlights
                         }
                     }
                     if (opacity > 0f)
+                    {
                         nextCells.Add(new CoverCell(x, z, thingId, 1f - opacity));
+                        if (profile) captured++;
+                    }
                 }
+            }
+            if (profile)
+            {
+                OpticsProfiler.Add(OpticsProfileCounter.ShadowCellsScanned, scanned);
+                OpticsProfiler.Add(OpticsProfileCounter.ShadowCellsWithThings, withThings);
+                OpticsProfiler.Add(OpticsProfileCounter.CoverCellsCaptured, captured);
             }
         }
 

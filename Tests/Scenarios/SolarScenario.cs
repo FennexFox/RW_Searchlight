@@ -76,6 +76,7 @@ namespace SearchlightScenarioHarness
                 CapturePreciseBaseline();
                 Write("precise-lighting mode=" + lighting.CurrentMode + "; powered glow source is in baseline");
             }
+            else Current.Game.GetComponent<SearchlightLightingGame>().SetMode(SearchlightLightingMode.LegacyEndpoint);
 
             turret = SpawnLamp("DS_SearchlightTurret", origin);
             turret.SetFaction(Faction.OfPlayer);

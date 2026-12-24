@@ -1,0 +1,6 @@
+# Subagent roles are in agents/. This file sets no model, so your own default applies.
+#
+# Suggested models for the main session:
+#   gpt-6.2-astra, low     usual coordination: splitting work, combining results, final checks
+#   gpt-6.2-astra, medium  conflicting evidence, an invalidated plan, or repeated failures
+#   gpt-6.2-astra, high    unresolved, high-impact problems where medium was not enough

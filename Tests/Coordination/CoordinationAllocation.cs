@@ -327,7 +327,8 @@ namespace SearchlightCoordinationHarness
                 pawns.Remove(walker);
                 walker.jobs.StartJob(JobMaker.MakeJob(JobDefOf.Goto, Cell(48, 8)), JobCondition.InterruptForced);
                 int BeamCount(string counter) => lamps.Sum(lamp => Count(Read(lamp, "beam"), counter));
-                int startPoses = BeamCount("MeshPoseCount");
+                int startPoses = BeamCount("Revision");
+                int startMeshes = BeamCount("MeshPoseCount");
                 int startScans = BeamCount("ObstacleScanCount");
                 int startTraces = BeamCount("VisualRayTraceCount");
                 IntVec3 startCell = walker.Position;
@@ -335,12 +336,13 @@ namespace SearchlightCoordinationHarness
                 {
                     IntVec3 progressCell = ProgressCell(walker);
                     float moveProgress = walker.pather.MovePercentage;
-                    int poses = BeamCount("MeshPoseCount") - startPoses;
+                    int poses = BeamCount("Revision") - startPoses;
+                    int meshes = BeamCount("MeshPoseCount") - startMeshes;
                     int scans = BeamCount("ObstacleScanCount") - startScans;
                     int traces = BeamCount("VisualRayTraceCount") - startTraces;
                     Write($"moving-perf; lamps=10; ticks=120; start={startCell}; end={walker.Position}; " +
                         $"next={walker.pather.nextCell}; progress={moveProgress:F3}; progressCell={progressCell}; " +
-                        $"meshPoses={poses}; obstacleScans={scans}; visualRayTraces={traces}");
+                        $"opticsUpdates={poses}; meshBuilds={meshes}; obstacleScans={scans}; visualRayTraces={traces}");
                     Require(walker.Position.DistanceToSquared(startCell) >= 4 && lamps.All(l => l.LockedTarget == walker),
                         "the moving target stayed locked by all ten lamps");
                     if (preciseLightingRequested)

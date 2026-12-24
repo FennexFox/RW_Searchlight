@@ -328,7 +328,7 @@ namespace SearchlightLightingHarness
 
         private void CaptureFirstLampShadow()
         {
-            Record($"first-lamp-before-overlap; operating={lamp.IsOperating}; mode={lamp.CurrentMode}; heading={lamp.AimHeading:F1}; range={lamp.AimRange:F1}; receiver={receiver.Position}; blocker={blocker.Position}; target={ColorAt(Target)} ground={Ground(Target):F4}");
+            Record($"first-lamp-before-overlap; operating={lamp.IsOperating}; mode={lamp.CurrentMode}; heading={lamp.AimHeading:F1}; range={lamp.AimRange:F1}; receiver={receiver.Position}; blocker={blocker.Position}; blockerJob={blocker.CurJobDef?.defName}; blockerDrafted={blocker.Drafted}; blockerMental={blocker.MentalStateDef?.defName}; target={ColorAt(Target)} ground={Ground(Target):F4}");
             Check(lamp.IsOperating, "primary searchlight remains powered before overlap sample");
             shadowed = ColorAt(Target);
             CheckTransmission(PawnTransmission(blocker), "single-lamp sample is shadowed before overlap");

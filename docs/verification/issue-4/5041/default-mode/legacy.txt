@@ -1,0 +1,79 @@
+RimWorld 1.7.5041 rev1065 lighting profile: C:\Users\techn\AppData\Local\Temp\SearchlightLighting-vanilla-legacy-7e98dbb06c67448fb673d931618cb262
+Mods: brrainz.harmony, ludeon.rimworld, DirectedSearchlights.Searchlight, searchlight.lightingharness
+  복원할 프로젝트를 확인하는 중...
+  C:\Program Files (x86)\Steam\steamapps\RimWorld_1.6\Mods\Searchlight\Tests\Lighting\LightingHarness.csproj을(를) 2밀리초 동안 복원했습니다.
+  LightingHarness -> C:\Users\techn\AppData\Local\Temp\SearchlightLighting-vanilla-legacy-7e98dbb06c67448fb673d931618cb262\HarnessMod\Assemblies\SearchlightLightingHarness.dll
+
+빌드했습니다.
+    경고 0개
+    오류 0개
+
+경과 시간: 00:00:01.68
+game=1.7.5041; phase=fresh; mode=LegacyEndpoint; assemblyMvid=9e84a374-81c0-4e8b-a9f8-2a3d5e396dae
+Harmony modVersion=3.0.5.0
+step=dark-baseline; tick=47531; sky=0.0000
+step=aim-5x6; tick=47751; sky=0.0000
+step=coverage-5x6; tick=47806; sky=0.0000
+coverage; range=5; width=6; center=0.5000/RGBA(173, 159, 131, 0); mid=0.0000/RGBA(0, 0, 0, 0); outside=0.0000/RGBA(0, 0, 0, 0); past=0.3953/RGBA(28, 26, 21, 0)
+step=aim-5x4; tick=47846; sky=0.0000
+step=coverage-5x4; tick=47901; sky=0.0000
+coverage; range=5; width=4; center=0.5000/RGBA(173, 159, 131, 0); mid=0.0000/RGBA(0, 0, 0, 0); outside=0.0000/RGBA(0, 0, 0, 0); past=0.3953/RGBA(28, 26, 21, 0)
+step=aim-5x2; tick=47941; sky=0.0000
+step=coverage-5x2; tick=47996; sky=0.0000
+coverage; range=5; width=2; center=0.5000/RGBA(171, 157, 129, 0); mid=0.0000/RGBA(0, 0, 0, 0); outside=0.0000/RGBA(0, 0, 0, 0); past=0.3388/RGBA(24, 22, 18, 0)
+step=aim-10x6; tick=48036; sky=0.0000
+step=coverage-10x6; tick=48091; sky=0.0000
+coverage; range=10; width=6; center=0.5000/RGBA(197, 181, 149, 0); mid=0.0000/RGBA(0, 0, 0, 0); outside=0.0000/RGBA(0, 0, 0, 0); past=0.5000/RGBA(77, 71, 58, 0)
+step=aim-10x4; tick=48131; sky=0.0000
+step=coverage-10x4; tick=48186; sky=0.0000
+coverage; range=10; width=4; center=0.5000/RGBA(195, 179, 147, 0); mid=0.0000/RGBA(0, 0, 0, 0); outside=0.0000/RGBA(0, 0, 0, 0); past=0.5000/RGBA(73, 67, 55, 0)
+step=aim-10x2; tick=48226; sky=0.0000
+step=coverage-10x2; tick=48281; sky=0.0000
+coverage; range=10; width=2; center=0.5000/RGBA(171, 157, 129, 0); mid=0.0000/RGBA(0, 0, 0, 0); outside=0.0000/RGBA(0, 0, 0, 0); past=0.3388/RGBA(24, 22, 18, 0)
+step=aim-30x6; tick=48321; sky=0.0000
+step=coverage-30x6; tick=48376; sky=0.0000
+coverage; range=30; width=6; center=0.5000/RGBA(208, 191, 157, 0); mid=0.0000/RGBA(0, 0, 0, 0); outside=0.0000/RGBA(0, 0, 0, 0); past=0.5000/RGBA(98, 90, 74, 0)
+step=aim-30x4; tick=48416; sky=0.0000
+step=coverage-30x4; tick=48471; sky=0.0000
+coverage; range=30; width=4; center=0.5000/RGBA(195, 179, 147, 0); mid=0.0000/RGBA(0, 0, 0, 0); outside=0.0000/RGBA(0, 0, 0, 0); past=0.5000/RGBA(73, 67, 55, 0)
+step=aim-30x2; tick=48511; sky=0.0000
+step=coverage-30x2; tick=48566; sky=0.0000
+coverage; range=30; width=2; center=0.5000/RGBA(171, 157, 129, 0); mid=0.0000/RGBA(0, 0, 0, 0); outside=0.0000/RGBA(0, 0, 0, 0); past=0.3388/RGBA(24, 22, 18, 0)
+step=aim-60x6; tick=48606; sky=0.0000
+step=coverage-60x6; tick=48661; sky=0.0000
+coverage; range=60; width=6; center=0.5000/RGBA(208, 191, 157, 0); mid=0.0000/RGBA(0, 0, 0, 0); outside=0.0000/RGBA(0, 0, 0, 0); past=0.5000/RGBA(98, 90, 74, 0)
+step=aim-60x4; tick=48701; sky=0.0000
+step=coverage-60x4; tick=48756; sky=0.0000
+coverage; range=60; width=4; center=0.5000/RGBA(195, 179, 147, 0); mid=0.0000/RGBA(0, 0, 0, 0); outside=0.0000/RGBA(0, 0, 0, 0); past=0.5000/RGBA(73, 67, 55, 0)
+step=aim-60x2; tick=48796; sky=0.0000
+step=coverage-60x2; tick=48851; sky=0.0000
+coverage; range=60; width=2; center=0.5000/RGBA(171, 157, 129, 0); mid=0.0000/RGBA(0, 0, 0, 0); outside=0.0000/RGBA(0, 0, 0, 0); past=0.3388/RGBA(24, 22, 18, 0)
+step=back-to-default-width; tick=48891; sky=0.0000
+step=gameplay-mesh; tick=48931; sky=0.0000
+mid-beam-mesh=BL=RGBA(0, 0, 0, 0) TL=RGBA(0, 0, 0, 0) TR=RGBA(0, 0, 0, 0) BR=RGBA(0, 0, 0, 0) Center=RGBA(0, 0, 0, 0)
+step=place-wall-at-30; tick=48971; sky=0.0000
+step=wall-clipping; tick=49011; sky=0.0000
+wall; before=0.5000/RGBA(196, 175, 140, 0); blocker=0.0000/RGBA(0, 0, 0, 0); behind=0.0000/RGBA(0, 0, 0, 0)
+step=wall-demolition; tick=49051; sky=0.0000
+step=closed-door; tick=49091; sky=0.0000
+step=open-door; tick=49171; sky=0.0000
+step=set-north; tick=49211; sky=0.0000
+tracking yard isolated; parkedColonists=3
+step=begin-turn-to-target; tick=49301; sky=0.0000
+step=rotation-settled; tick=49376; sky=0.0000
+turning; intermediateDarkTicks=41; target=0.5000/RGBA(208, 191, 157, 0)
+step=tracking-settled; tick=49536; sky=0.0000
+walking; direction=outward; interpolatedTicks=90; occupiedCenterBeyondFocusTicks=0; clearedVacatedCells=0; finalCell=(116, 0, 131); aim=80.538,36.497
+step=alternate-mode; tick=49576; sky=0.0000
+step=alternate-provider-live; tick=49616; sky=0.0000
+alternateMode=PreciseField; endpoint=0.5000/RGBA(36, 36, 36, 0); mid=0.0000/RGBA(0, 0, 0, 0)
+step=daylight-with-restored-provider; tick=77157; sky=1.0000
+step=save; tick=109697; sky=0.0000
+save; mode=LegacyEndpoint; endpoint=0.5000/RGBA(195, 179, 147, 0); mid=0.0000/RGBA(0, 0, 0, 0)
+PASS fresh
+game=1.7.5041; phase=reload; mode=LegacyEndpoint; assemblyMvid=9e84a374-81c0-4e8b-a9f8-2a3d5e396dae
+Harmony modVersion=3.0.5.0
+step=reload; tick=109728; sky=0.0000
+reload; mode=LegacyEndpoint; endpoint=0.5000/RGBA(195, 179, 147, 0); mid=0.0000/RGBA(0, 0, 0, 0)
+step=reload-despawn; tick=109768; sky=0.0000
+PASS reload

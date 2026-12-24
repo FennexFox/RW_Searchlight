@@ -1,0 +1,36 @@
+
+빌드했습니다.
+    경고 0개
+    오류 0개
+
+경과 시간: 00:00:00.86
+Profile: C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-both-a8a6fcc03d9d481aa2b6c388c656126f
+Mods: brrainz.harmony, ludeon.rimworld, CETeam.CombatExtended, acutus.AtmosphereOverhaul.release, DirectedSearchlights.Searchlight, searchlight.runtimeharness.both
+Exit code: 1
+2026-12-24T06:53:54.3393072Z harness-created; assemblyMvid=9e84a374-81c0-4e8b-a9f8-2a3d5e396dae; game=Verse.Game; args="C:\Program Files (x86)\Steam\steamapps\common\RimWorld\RimWorld.dll" -quicktest -savedatafolder=C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-both-a8a6fcc03d9d481aa2b6c388c656126f -ds-result=C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-both-a8a6fcc03d9d481aa2b6c388c656126f\runtime-results.txt -ds-natural-time -ds-require-ce
+2026-12-24T06:54:09.7934064Z new-game; map=Map-0-PlayerHome; elapsedMs=15454
+2026-12-24T06:55:53.2601029Z setup-begin; elapsedMs=118920
+2026-12-24T06:55:53.2712160Z open-fixture; origin=(145, 0, 145); elapsedMs=118932
+2026-12-24T06:55:53.2986002Z setup; origin=(145, 0, 145); target=(157, 0, 145); localHour=6; skyGlow=0; tickShift=0; power=False|False
+2026-12-24T06:55:53.9136311Z progress; phase=1; state=Playing; tick=1; hour=6; speed=Superfast; elapsedMs=119574
+2026-12-24T06:55:55.4318201Z baseline; elapsedMs=121090; target=(163, 0, 145); snapshots=DS_SearchlightTurret@(145, 0, 145):mode=Automatic,target=,heading=0,spot=(-1000, -1000, -1000),operating=False,acquisitions=0,glow=0 | DS_SearchlightTower@(145, 0, 153):mode=Automatic,target=,heading=0,spot=(-1000, -1000, -1000),operating=False,acquisitions=0,glow=0; power=False|False
+2026-12-24T06:55:55.4344826Z CHECK FAIL both original lamps powered
+2026-12-24T06:55:55.4354044Z CHECK FAIL both original lamps locked hostile pawn
+2026-12-24T06:55:55.4370018Z CHECK FAIL both original lamps ran acquisition tick
+2026-12-24T06:55:55.4389810Z CHECK FAIL both original lamps have light spots
+2026-12-24T06:55:55.4402127Z CHECK PASS hostile pawn moved
+2026-12-24T06:55:55.4447529Z FAIL tick: System.IndexOutOfRangeException: Index was outside the bounds of the array.
+[Ref 33999DCC]
+   at Verse.TerrainGrid.TerrainAt(Int32 ind) in Assembly-CSharp.dll:token 0x600136b+0x0
+   at Verse.GlowGrid.GetAccumulatedGlowAt(Int32 index, Boolean ignoreCavePlants) in Assembly-CSharp.dll:token 0x6001249+0x1e
+   at Verse.GlowGrid.GetAccumulatedGlowAt(IntVec3 c, Boolean ignoreCavePlants) in Assembly-CSharp.dll:token 0x6001248+0x0
+   at Verse.GlowGrid.GroundGlowAt(IntVec3 c, Boolean ignoreCavePlants, Boolean ignoreSky) in Assembly-CSharp.dll:token 0x600124c+0x37
+   at SearchlightRuntimeHarness.RuntimeCheck.Baseline() in C:\Program Files (x86)\Steam\steamapps\RimWorld_1.6\Mods\Searchlight\Tests\Runtime\RuntimeHarness.cs:line 223
+   at SearchlightRuntimeHarness.RuntimeCheck.GameComponentTick() in C:\Program Files (x86)\Steam\steamapps\RimWorld_1.6\Mods\Searchlight\Tests\Runtime\RuntimeHarness.cs:line 126
+2026-12-24T06:55:55.4455837Z FAIL; totalElapsedMs=121106
+Log: C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-both-a8a6fcc03d9d481aa2b6c388c656126f\console.log
+Exception: C:\Program Files (x86)\Steam\steamapps\RimWorld_1.6\Mods\Searchlight\Tests\Runtime\Run-Runtime.ps1:91
+Line |
+  91 |  … de -ne 0) { throw "Game exited $($proc.ExitCode); profile $profile" } …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~에서
+     | Game exited 1; profile C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-both-a8a6fcc03d9d481aa2b6c388c656126f

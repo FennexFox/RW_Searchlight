@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using DirectedSearchlights;
 using RimWorld;
+using RimWorld.Planet;
 using UnityEngine;
 using Verse;
 using Verse.AI;
@@ -14,7 +15,9 @@ namespace SearchlightVisualHarness
     {
         private readonly string output;
         private readonly bool preciseLighting;
+        private readonly bool renderedPerformance;
         private PreciseVisualFixture preciseFixture;
+        private RenderedFrameFixture renderedFixture;
         private Building_Searchlight lamp;
         private IntVec3 origin;
         private int stage;
@@ -28,13 +31,14 @@ namespace SearchlightVisualHarness
         {
             GenCommandLine.TryGetCommandLineArg("ds-visual-output", out output);
             preciseLighting = GenCommandLine.CommandLineArgPassed("ds-visual-precise");
+            renderedPerformance = GenCommandLine.CommandLineArgPassed("ds-visual-rendered");
             if (!string.IsNullOrEmpty(output))
                 Record("assemblyMvid=" + typeof(Building_Searchlight).Assembly.ManifestModule.ModuleVersionId.ToString("D"));
         }
 
         public override void GameComponentUpdate()
         {
-            if (output == null || stage == 5 || Find.CurrentMap == null) return;
+            if (output == null || stage == 5 || (Find.CurrentMap == null && renderedFixture == null)) return;
             try
             {
                 if (lamp == null)
@@ -43,6 +47,11 @@ namespace SearchlightVisualHarness
                     return;
                 }
 
+                if (renderedFixture != null)
+                {
+                    renderedFixture.Update();
+                    return;
+                }
                 lamp.GetComp<CompPowerTrader>().PowerOn = true;
                 if (preciseFixture != null)
                 {
@@ -123,7 +132,10 @@ namespace SearchlightVisualHarness
             ticks.CurTimeSpeed = TimeSpeed.Superfast;
             Find.UIRoot.screenshotMode.Active = true;
             Record($"setup; game={VersionControl.CurrentVersionString}; map={map.Size}; origin={origin}; diameter={SearchlightSettings.Diameter}");
-            if (preciseLighting)
+            if (renderedPerformance)
+                renderedFixture = new RenderedFrameFixture(map, lamp, origin,
+                    GenCommandLine.CommandLineArgPassed("ds-visual-eager-baseline"), Record, Exit);
+            else if (preciseLighting)
                 preciseFixture = new PreciseVisualFixture(map, lamp, origin, output, Record, Exit);
         }
 

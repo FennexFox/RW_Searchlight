@@ -1,0 +1,3 @@
+started=2026-12-04T22:53:05.9477544+09:00; game=C:/Temp/RW_Searchlight_issue4_5028_game; mod=C:/Temp/RW_Searchlight_issue4_upload5028; command=pwsh -NoProfile -File C:/Temp/RW_Searchlight_issue4_upload5028/Tests/LightingPerformance/Run-LightingPerformance.ps1 -RimWorldPath C:/Temp/RW_Searchlight_issue4_5028_game -ModPath C:/Temp/RW_Searchlight_issue4_upload5028 -HarmonyPath C:/Temp/RW_Searchlight_issue4_5028_game/Mods/Harmony/1.7/Assemblies/0Harmony.dll -Seed SearchlightPerf -Counts 10 -Repeats 3 -WarmupTicks 600 -SampleTicks 3600 -Full -Workloads Static,Rotating,MovingTarget,ToggledDoor
+samples=24 unloads=3 terminal=2026-12-04T13:55:21.2607706Z PASS; elapsedTicks=101549; mapId=0
+exit=1 finished=2026-12-04T22:55:21.9579108+09:00

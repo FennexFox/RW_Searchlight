@@ -63,10 +63,9 @@ namespace SearchlightCoordinationHarness
                     Require(lighting != null, "game has a searchlight lighting mode component");
                     if (phase == "fresh")
                     {
-                        if (preciseLightingRequested) lighting.SetMode(SearchlightLightingMode.PreciseField);
                         Require(lighting.CurrentMode == (preciseLightingRequested
                             ? SearchlightLightingMode.PreciseField
-                            : SearchlightLightingMode.LegacyEndpoint), "fresh game uses the requested lighting mode");
+                            : SearchlightLightingMode.LegacyEndpoint), "new game defaults to precise lighting with Harmony and endpoint lighting without it");
                         Write("fresh lighting mode=" + lighting.CurrentMode);
                         origin = home.Center - new IntVec3(30, 0, 0);
                         ClearArena(home, origin, 5, 67, 20);

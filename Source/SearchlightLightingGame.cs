@@ -13,6 +13,15 @@ namespace DirectedSearchlights
 
         public SearchlightLightingMode CurrentMode => mode;
 
+        // Loaded games never reach this, so saves without a mode stay on endpoint lighting.
+        // New games initialize on a worker thread, while the glow flush in SetMode needs the main thread.
+        public override void StartedNewGame() => LongEventHandler.ExecuteWhenFinished(() =>
+        {
+            if (LightingIntegration.Available) SetMode(SearchlightLightingMode.PreciseField);
+            else if (!LightingIntegration.MissingHarmony)
+                Log.Warning("[Directed Searchlights] " + "DS_PreciseUnavailable".Translate() + " " + LightingIntegration.Status);
+        });
+
         public override void ExposeData()
         {
             Scribe_Values.Look(ref mode, "searchlightLightingMode", SearchlightLightingMode.LegacyEndpoint);

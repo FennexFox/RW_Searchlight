@@ -1,0 +1,3 @@
+started=2026-12-04T17:38:29.2006088+09:00 game=1.7.5028 rev893 runtime=169a161 MVID=30f80380-47d4-4efd-8a3a-4c2fe5f06e2e command=pwsh -NoProfile -File Tests/LightingPerformance/Run-LightingPerformance.ps1 -RimWorldPath C:\Program Files (x86)\Steam\steamapps\common\RimWorld -Seed SearchlightPerf -Counts 10 -Repeats 3 -WarmupTicks 600 -SampleTicks 3600 -Full -Workloads Static,Rotating,MovingTarget,ToggledDoor
+samples=24 unloads=3 terminal=2026-12-04T08:40:49.9815751Z PASS; elapsedTicks=101549; mapId=0
+exit=1 finished=2026-12-04T17:40:51.0740775+09:00

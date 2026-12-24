@@ -1,0 +1,29 @@
+
+鍮뚮뱶?덉뒿?덈떎.
+    寃쎄퀬 0媛?
+    ?ㅻ쪟 0媛?
+
+寃쎄낵 ?쒓컙: 00:00:00.94
+Profile: C:\Users\techn\AppData\Local\Temp\SearchlightOptics-1c9610af5ecf464fbf8b7e2a06501fe4
+Exit code: 0
+2026-12-04T22:02:10.3887439Z created; assemblyMvid=2a4ac36a-186d-427c-9542-ee7979f21963
+2026-12-04T22:02:16.1868481Z setup; lamp=(105, 0, 125); shooter=(102, 0, 125); hour=1; skyGlow=0
+2026-12-04T22:02:16.9096161Z unaided; tick=47621; spot=(120, 0, 125); radius=3; skyGlow=0; goggles=Apparel_CollarShirt,Apparel_Pants
+2026-12-04T22:02:16.9122311Z unaided; offset=0; cell=(120, 0, 125); groundGlow=0.5; combatGlow=0.5; lightingShift=0.5
+2026-12-04T22:02:16.9131504Z unaided; offset=1; cell=(121, 0, 125); groundGlow=0.5; combatGlow=0.373055; lightingShift=0.626945
+2026-12-04T22:02:16.9134266Z unaided; offset=2; cell=(122, 0, 125); groundGlow=0.1411765; combatGlow=0.1679317; lightingShift=0.8320683
+2026-12-04T22:02:16.9138056Z unaided; offset=3; cell=(123, 0, 125); groundGlow=0; combatGlow=0.01821632; lightingShift=0.9817837
+2026-12-04T22:02:16.9140403Z unaided; diagonal=1; cell=(121, 0, 126); groundGlow=0.5; combatGlow=0.2727704; lightingShift=0.7272296
+2026-12-04T22:02:16.9142611Z unaided; diagonal=2; cell=(122, 0, 127); groundGlow=0; combatGlow=0.04032258; lightingShift=0.9596774
+2026-12-04T22:02:16.9146248Z unaided; diagonal=3; cell=(123, 0, 128); groundGlow=0; combatGlow=0; lightingShift=1
+2026-12-04T22:02:17.0714011Z advanced-goggles; tick=47681; spot=(120, 0, 125); radius=3; skyGlow=0; goggles=Apparel_CollarShirt,Apparel_Pants,CE_Apparel_AdvancedNightVision
+2026-12-04T22:02:17.0718320Z advanced-goggles; offset=0; cell=(120, 0, 125); groundGlow=0.5; combatGlow=0.5; lightingShift=0.2
+2026-12-04T22:02:17.0720845Z advanced-goggles; offset=1; cell=(121, 0, 125); groundGlow=0.5; combatGlow=0.373055; lightingShift=0.250778
+2026-12-04T22:02:17.0723769Z advanced-goggles; offset=2; cell=(122, 0, 125); groundGlow=0.1411765; combatGlow=0.1679317; lightingShift=0.3328273
+2026-12-04T22:02:17.0726298Z advanced-goggles; offset=3; cell=(123, 0, 125); groundGlow=0; combatGlow=0.01821632; lightingShift=0.3927135
+2026-12-04T22:02:17.0728773Z advanced-goggles; diagonal=1; cell=(121, 0, 126); groundGlow=0.5; combatGlow=0.2727704; lightingShift=0.2908918
+2026-12-04T22:02:17.0731023Z advanced-goggles; diagonal=2; cell=(122, 0, 127); groundGlow=0; combatGlow=0.04032258; lightingShift=0.3838709
+2026-12-04T22:02:17.0733070Z advanced-goggles; diagonal=3; cell=(123, 0, 128); groundGlow=0; combatGlow=0; lightingShift=0.4
+2026-12-04T22:02:17.0739639Z mid-beam; power=ON; distance=7; cell=(112, 0, 125); groundGlow=0
+2026-12-04T22:02:17.2377715Z mid-beam; power=OFF; distance=7; cell=(112, 0, 125); groundGlow=0
+2026-12-04T22:02:17.2384187Z PASS; ticks=47741

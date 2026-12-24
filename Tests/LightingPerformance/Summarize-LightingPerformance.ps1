@@ -4,6 +4,10 @@ param(
     [switch]$EnforceGate
 )
 $ErrorActionPreference = 'Stop'
+# Added whole-tick time allowed for ten precise-mode lamps over endpoint mode.
+# A 60 TPS tick has 16.67 ms, so these are about 0.6% and 1.2% of it.
+$medianLimitMs = 0.10
+$p95LimitMs = 0.20
 $resultLines = @(Get-Content -LiteralPath $ResultPath)
 $rows = foreach ($line in $resultLines) {
     if ($line -notmatch ' sample; (.*)$') { continue }
@@ -17,6 +21,11 @@ $rows = foreach ($line in $resultLines) {
         Workload = $data.workload
         Mode = $data.mode
         Repeat = [int]$data.repeat
+        PawnCount = if ($data.ContainsKey('pawnCount')) { [int]$data.pawnCount } else { 0 }
+        ReceiverCount = if ($data.ContainsKey('receivers')) { [int]$data.receivers } else { 0 }
+        BlockerCount = if ($data.ContainsKey('blockers')) { [int]$data.blockers } else { 0 }
+        OpticsProfile = if ($data.ContainsKey('opticsProfile')) { $data.opticsProfile } else { 'disabled' }
+        OpticsFields = $data
         Ticks = [int]$data.ticks
         Median = [double]::Parse($data.medianMs.Replace(',','.'), [cultureinfo]::InvariantCulture)
         P95 = [double]::Parse($data.p95Ms.Replace(',','.'), [cultureinfo]::InvariantCulture)
@@ -39,7 +48,7 @@ function Get-Median([double[]]$Samples) {
     if ($sorted.Count % 2) { return $sorted[$middle] }
     return ($sorted[$middle - 1] + $sorted[$middle]) / 2
 }
-$pairs = foreach ($group in ($rows | Group-Object Lamps,Workload,Repeat)) {
+$pairs = foreach ($group in ($rows | Group-Object Lamps,Workload,PawnCount,Repeat)) {
     $legacy = @($group.Group | Where-Object Mode -eq 'LegacyEndpoint')
     $precise = @($group.Group | Where-Object Mode -eq 'PreciseField')
     if ($legacy.Count -ne 1 -or $precise.Count -ne 1 -or
@@ -49,26 +58,95 @@ $pairs = foreach ($group in ($rows | Group-Object Lamps,Workload,Repeat)) {
     [pscustomobject]@{
         Lamps = $legacy[0].Lamps
         Workload = $legacy[0].Workload
+        PawnCount = $legacy[0].PawnCount
+        ReceiverCount = $legacy[0].ReceiverCount
+        BlockerCount = $legacy[0].BlockerCount
         Ticks = $legacy[0].Ticks
+        MedianDeltaMs = $precise[0].Median - $legacy[0].Median
+        P95DeltaMs = $precise[0].P95 - $legacy[0].P95
         MedianDelta = 100 * ($precise[0].Median / $legacy[0].Median - 1)
         P95Delta = 100 * ($precise[0].P95 / $legacy[0].P95 - 1)
     }
 }
 if (!$pairs) { throw "No paired tick samples in $ResultPath" }
-$summary = foreach ($group in ($pairs | Group-Object Lamps,Workload)) {
-    $median = Get-Median $group.Group.MedianDelta
-    $p95 = Get-Median $group.Group.P95Delta
+$summary = foreach ($group in ($pairs | Group-Object Lamps,Workload,PawnCount)) {
+    $medianMs = Get-Median $group.Group.MedianDeltaMs
+    $p95Ms = Get-Median $group.Group.P95DeltaMs
     [pscustomobject]@{
         Lamps = $group.Group[0].Lamps
         Workload = $group.Group[0].Workload
+        PawnCount = $group.Group[0].PawnCount
+        ReceiverCount = $group.Group[0].ReceiverCount
+        BlockerCount = $group.Group[0].BlockerCount
         Repeats = $group.Count
         MinimumTicks = ($group.Group.Ticks | Measure-Object -Minimum).Minimum
-        MedianDeltaPercent = [Math]::Round($median,2)
-        P95DeltaPercent = [Math]::Round($p95,2)
-        WithinBudget = $median -lt 10 -and $p95 -lt 20
+        MedianDeltaMs = [Math]::Round($medianMs,4)
+        P95DeltaMs = [Math]::Round($p95Ms,4)
+        WithinBudget = $medianMs -lt $medianLimitMs -and $p95Ms -lt $p95LimitMs
+        MedianDeltaPercent = [Math]::Round((Get-Median $group.Group.MedianDelta),2)
+        P95DeltaPercent = [Math]::Round((Get-Median $group.Group.P95Delta),2)
     }
 }
-$summary | Sort-Object Lamps,Workload | Format-Table | Out-String | Write-Output
+# Explicit columns: the default table stops at ten and rounds to two decimals.
+$summaryColumns = @('Lamps','Workload','PawnCount','ReceiverCount','BlockerCount','Repeats',
+    @{ Name = 'MinimumTicks'; Expression = { [int]$_.MinimumTicks } }
+    @{ Name = 'MedianDeltaMs'; Expression = { $_.MedianDeltaMs }; FormatString = '0.0000' }
+    @{ Name = 'P95DeltaMs'; Expression = { $_.P95DeltaMs }; FormatString = '0.0000' }
+    'WithinBudget','MedianDeltaPercent','P95DeltaPercent')
+$summary | Sort-Object Lamps,Workload | Format-Table -Property $summaryColumns -AutoSize |
+    Out-String -Width 240 | Write-Output
+# Lists every property, so no column is dropped, and keeps the precision the values were rounded to.
+function Format-FullTable($Rows) {
+    $columns = foreach ($name in $Rows[0].PSObject.Properties.Name) {
+        @{ Name = $name; Expression = { [string]$_.$name }.GetNewClosure(); Alignment = 'Right' }
+    }
+    return $Rows | Format-Table -Property $columns -AutoSize | Out-String -Width 320
+}
+function Get-OpticsMedian($Rows, [string]$FieldName) {
+    $values = @()
+    foreach ($row in $Rows) {
+        if (!$row.OpticsFields.ContainsKey($FieldName)) { continue }
+        $raw = [string]$row.OpticsFields[$FieldName]
+        if ($raw -match '^-?\d+(?:\.\d+)?$') {
+            $values += [double]::Parse($raw.Replace(',','.'), [cultureinfo]::InvariantCulture)
+        }
+    }
+    if ($values.Count -eq 0) { return 'unsupported' }
+    return [Math]::Round((Get-Median ([double[]]$values)), 3)
+}
+function Get-OpticsStageMs($Rows, [string]$StageName) {
+    $frequency = 0.0
+    if ($Rows.Count -gt 0 -and $Rows[0].OpticsFields.ContainsKey('stopwatchFrequency')) {
+        $frequency = [double]::Parse([string]$Rows[0].OpticsFields.stopwatchFrequency, [cultureinfo]::InvariantCulture)
+    }
+    if ($frequency -le 0) { return 'unsupported' }
+    $ticks = Get-OpticsMedian $Rows ("opticsStage_{0}InclusiveTicks" -f $StageName)
+    if ($ticks -eq 'unsupported') { return $ticks }
+    return [Math]::Round(([double]$ticks * 1000.0 / $frequency), 5)
+}
+$opticsSummary = foreach ($group in ($rows | Where-Object OpticsProfile -eq 'enabled' | Group-Object Lamps,Workload,Mode,PawnCount)) {
+    [pscustomobject]@{
+        Lamps = $group.Group[0].Lamps
+        Workload = $group.Group[0].Workload
+        Mode = $group.Group[0].Mode
+        PawnCount = $group.Group[0].PawnCount
+        Receivers = $group.Group[0].ReceiverCount
+        Blockers = $group.Group[0].BlockerCount
+        ShadowCoverCandidates = Get-OpticsMedian $group.Group 'opticsCounter_ShadowCoverCandidates'
+        ShadowIntersectionTests = Get-OpticsMedian $group.Group 'opticsCounter_ShadowIntersectionTests'
+        PawnCandidates = Get-OpticsMedian $group.Group 'opticsCounter_PawnCandidates'
+        ReceiverSampleTests = Get-OpticsMedian $group.Group 'opticsCounter_ReceiverSampleTests'
+        RayCellTests = Get-OpticsMedian $group.Group 'opticsCounter_RayCellTests'
+        MeshUploads = Get-OpticsMedian $group.Group 'opticsCounter_MeshUploads'
+        ShadowCaptureMs = Get-OpticsStageMs $group.Group 'ShadowCapture'
+        SampleLightMs = Get-OpticsStageMs $group.Group 'SampleLight'
+        MeshUploadMs = Get-OpticsStageMs $group.Group 'MeshUpload'
+    }
+}
+if ($opticsSummary) {
+    Write-Output 'Optics profiler medians (all counters and all stage call/tick fields remain in each sample record):'
+    Write-Output (Format-FullTable @($opticsSummary | Sort-Object Lamps,Workload,Mode))
+}
 $crossingSummary = foreach ($group in ($rows | Where-Object Workload -like 'Crossing*' | Group-Object Lamps,Workload,Mode)) {
     $rates = @($group.Group | Where-Object { $null -ne $_.ShadowRebuildsPerMove } | ForEach-Object { $_.ShadowRebuildsPerMove })
     $affectedRates = @($group.Group | Where-Object { $null -ne $_.ShadowAffectedLampsPerMove } | ForEach-Object { $_.ShadowAffectedLampsPerMove })
@@ -89,7 +167,7 @@ $crossingSummary = foreach ($group in ($rows | Where-Object Workload -like 'Cros
 }
 if ($crossingSummary) {
     Write-Output 'Pawn crossing timing and rebuild summary (medians across paired repeat samples):'
-    $crossingSummary | Sort-Object Workload,Mode | Format-Table | Out-String | Write-Output
+    Write-Output (Format-FullTable @($crossingSummary | Sort-Object Workload,Mode))
 }
 if ($EnforceGate) {
     $failureRecords = @($resultLines | Where-Object { $_ -match '(?:^|\s)FAIL;' })

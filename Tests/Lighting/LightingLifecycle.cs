@@ -63,7 +63,8 @@ namespace SearchlightLightingHarness
             Record($"game={VersionControl.CurrentVersionString}; assemblyMvid={typeof(Building_Searchlight).Assembly.ManifestModule.ModuleVersionId:D}");
             var lighting = Current.Game.GetComponent<SearchlightLightingGame>();
             Check(lighting != null, "game component exists");
-            Check(lighting.CurrentMode == SearchlightLightingMode.LegacyEndpoint, "fresh game defaults to legacy endpoint mode");
+            Check(lighting.CurrentMode == SearchlightLightingMode.PreciseField, "fresh game with Harmony defaults to precise mode");
+            lighting.SetMode(SearchlightLightingMode.LegacyEndpoint);
             homeOrigin = home.Center;
             ClearArea(home, homeOrigin, 26);
             home.weatherManager.TransitionTo(WeatherDefOf.Clear);
