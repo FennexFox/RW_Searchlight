@@ -5,8 +5,6 @@ param(
     [string]$ModPath,
     [ValidateRange(0, 500)][int]$PawnCount = 50,
     [switch]$OpticsProfile,
-    [switch]$CombatExtended,
-    [string]$CombatExtendedPath,
     [string]$Seed = 'SearchlightPerf',
     [switch]$Full,
     [ValidateRange(1, 100000)][int]$WarmupTicks,
@@ -57,47 +55,6 @@ while ($steamapps -and (Split-Path -Leaf $steamapps) -ne 'steamapps') {
     if (!$parent -or $parent -eq $steamapps) { $steamapps = $null; break }
     $steamapps = $parent
 }
-$combatExtendedPackage = 'ceteam.combatextended'
-$combatExtendedMod = $null
-if ($CombatExtendedPath) { $CombatExtended = $true }
-if ($CombatExtended) {
-    if ($gameVersion -ne '1.6') { throw 'The Combat Extended workload option is supported only with RimWorld 1.6.' }
-    $ceCandidates = @()
-    if ($CombatExtendedPath) {
-        $ceCandidates += (Resolve-Path -LiteralPath $CombatExtendedPath).Path
-    } else {
-        $localMods = Join-Path $game 'Mods'
-        if (Test-Path -LiteralPath $localMods -PathType Container) {
-            $ceCandidates += Get-ChildItem -LiteralPath $localMods -Directory | ForEach-Object { $_.FullName }
-        }
-        if ($steamapps) {
-            $workshopMods = Join-Path $steamapps 'workshop/content/294100'
-            if (Test-Path -LiteralPath $workshopMods -PathType Container) {
-                $ceCandidates += Get-ChildItem -LiteralPath $workshopMods -Directory | ForEach-Object { $_.FullName }
-            }
-        }
-    }
-    $expandedCeCandidates = @()
-    foreach ($candidate in $ceCandidates) {
-        $expandedCeCandidates += $candidate
-        foreach ($versionDir in @('1.6', '1.7')) {
-            $versionRoot = Join-Path $candidate $versionDir
-            if (Test-Path -LiteralPath $versionRoot -PathType Container) { $expandedCeCandidates += $versionRoot }
-        }
-    }
-    foreach ($candidate in $expandedCeCandidates) {
-        $about = Join-Path $candidate 'About/About.xml'
-        if (!(Test-Path -LiteralPath $about -PathType Leaf)) { continue }
-        try { $metadata = [xml](Get-Content -LiteralPath $about -Raw) } catch { continue }
-        if ([string]$metadata.ModMetaData.packageId -eq $combatExtendedPackage) {
-            $combatExtendedMod = $candidate
-            break
-        }
-    }
-    if (!$combatExtendedMod) {
-        throw "Combat Extended was requested, but package $combatExtendedPackage was not found. Pass -CombatExtendedPath if it is installed outside the game Mods folder or Steam Workshop."
-    }
-}
 $harmonyCandidates = @(
     (Join-Path $game 'Mods/Harmony/Current/Assemblies/0Harmony.dll'),
     (Join-Path $game 'Mods/Harmony/Assemblies/0Harmony.dll')
@@ -116,7 +73,6 @@ $assemblies = Join-Path $harness 'Assemblies'
 New-Item -ItemType Directory -Path (Join-Path $harness 'About'),$assemblies,$config,(Join-Path $profile 'Saves') -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'HarnessMod/About/About.xml') -Destination (Join-Path $harness 'About/About.xml')
 $mods = @($harmonyPackage, 'ludeon.rimworld')
-if ($CombatExtended) { $mods += $combatExtendedPackage }
 $mods += @('DirectedSearchlights.Searchlight', 'searchlight.lightingperformanceharness')
 $items = ($mods | ForEach-Object { '    <li>' + $_ + '</li>' }) -join "`r`n"
 "<ModsConfigData><version>$gameVersion</version><activeMods>`r`n$items`r`n</activeMods></ModsConfigData>" |

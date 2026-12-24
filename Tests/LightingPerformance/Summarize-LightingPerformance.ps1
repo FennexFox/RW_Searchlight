@@ -95,6 +95,13 @@ $summaryColumns = @('Lamps','Workload','PawnCount','ReceiverCount','BlockerCount
     'WithinBudget','MedianDeltaPercent','P95DeltaPercent')
 $summary | Sort-Object Lamps,Workload | Format-Table -Property $summaryColumns -AutoSize |
     Out-String -Width 240 | Write-Output
+# Lists every property, so no column is dropped, and keeps the precision the values were rounded to.
+function Format-FullTable($Rows) {
+    $columns = foreach ($name in $Rows[0].PSObject.Properties.Name) {
+        @{ Name = $name; Expression = { [string]$_.$name }.GetNewClosure(); Alignment = 'Right' }
+    }
+    return $Rows | Format-Table -Property $columns -AutoSize | Out-String -Width 320
+}
 function Get-OpticsMedian($Rows, [string]$FieldName) {
     $values = @()
     foreach ($row in $Rows) {
@@ -138,7 +145,7 @@ $opticsSummary = foreach ($group in ($rows | Where-Object OpticsProfile -eq 'ena
 }
 if ($opticsSummary) {
     Write-Output 'Optics profiler medians (all counters and all stage call/tick fields remain in each sample record):'
-    $opticsSummary | Sort-Object Lamps,Workload,Mode | Format-Table | Out-String | Write-Output
+    Write-Output (Format-FullTable @($opticsSummary | Sort-Object Lamps,Workload,Mode))
 }
 $crossingSummary = foreach ($group in ($rows | Where-Object Workload -like 'Crossing*' | Group-Object Lamps,Workload,Mode)) {
     $rates = @($group.Group | Where-Object { $null -ne $_.ShadowRebuildsPerMove } | ForEach-Object { $_.ShadowRebuildsPerMove })
@@ -160,7 +167,7 @@ $crossingSummary = foreach ($group in ($rows | Where-Object Workload -like 'Cros
 }
 if ($crossingSummary) {
     Write-Output 'Pawn crossing timing and rebuild summary (medians across paired repeat samples):'
-    $crossingSummary | Sort-Object Workload,Mode | Format-Table | Out-String | Write-Output
+    Write-Output (Format-FullTable @($crossingSummary | Sort-Object Workload,Mode))
 }
 if ($EnforceGate) {
     $failureRecords = @($resultLines | Where-Object { $_ -match '(?:^|\s)FAIL;' })
