@@ -20,7 +20,7 @@ A temporary harness, not kept in the repository, made one save with the previous
 | Work counters at the end: samples, obstacle scans, mesh builds and ray traces | Identical |
 | Save written at the end, 128,821 lines | Only `realPlayTimeInteracting` differs. It also differs between two runs of the previous DLL |
 
-The new DLL loaded the save made by the previous one in both runs. This covers one scene without Combat Extended.
+The new DLL loaded the save made by the previous one in both runs. This comparison covers one scene without Combat Extended.
 
 ## Checks
 
@@ -28,7 +28,18 @@ All of these passed on the new DLL: build with no warnings, geometry, `package.p
 
 Both visual checks and the default scenario check failed on the first attempt, with timeouts. Windows was in standby at the time. They passed when repeated with the display on.
 
-The Combat Extended checks were not run, because the installed CE supports only RimWorld 1.6.
+### Combat Extended
+
+These checks used Combat Extended 17.0, a development build at commit `ecf1f16dc`. Its `CombatExtended.dll` has SHA-256 `613b5d9a4c66b05cab606f0010ba8a1948a7957b9d004fcace049d6ad3362e4a`. Each ran once on the new DLL. A stable CE release for RimWorld 1.7 will need its own check.
+
+| Check | Result |
+| --- | --- |
+| `Run-Lighting.ps1 -Case ce -Mode precise` | PASS fresh and reload |
+| `Run-Lighting.ps1 -Case ce -PawnShadows` | PASS |
+| `Run-Optics.ps1` | PASS |
+| `Run-Runtime.ps1 -Case ce` | PASS |
+
+Combat Extended together with Atmosphere Overhaul (`Run-Runtime.ps1 -Case both`) was not run.
 
 ## Rendered frames
 
