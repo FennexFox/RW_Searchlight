@@ -23,6 +23,7 @@ namespace SearchlightLightingHarness
         private int stage;
         private int unloadCycle;
         private bool finished;
+        private readonly PauseRecorder pauseRecorder = new PauseRecorder();
         private Map home;
         private Map away;
         private Pawn homePawn;
@@ -40,6 +41,7 @@ namespace SearchlightLightingHarness
 
         public override void GameComponentUpdate()
         {
+            if (!finished && !string.IsNullOrEmpty(output)) pauseRecorder.Update(Record);
             if (finished || string.IsNullOrEmpty(output) || Current.ProgramState != ProgramState.Playing ||
                 Find.CurrentMap == null || (stage != 0 && Find.TickManager.TicksGame < readyTick))
                 return;
@@ -283,7 +285,8 @@ namespace SearchlightLightingHarness
             foreach (IntVec3 cell in rect.Cells.Where(c => c.InBounds(map)))
             {
                 foreach (Thing thing in cell.GetThingList(map).ToList())
-                    if (thing.def.category == ThingCategory.Building || thing is Plant)
+                    if (thing.def.category == ThingCategory.Building || thing is Plant ||
+                        (thing.def.category == ThingCategory.Item && thing.BaseBlockChance() > 0f))
                         thing.Destroy(DestroyMode.Vanish);
                 if (cell.Roofed(map)) map.roofGrid.SetRoof(cell, null);
             }

@@ -45,7 +45,7 @@ ${activeMods}
   </activeMods>
 </ModsConfigData>
 "@ | Set-Content -LiteralPath (Join-Path $config 'ModsConfig.xml') -Encoding utf8
-'<Prefs><devMode>True</devMode><pauseOnLoad>False</pauseOnLoad><runInBackground>True</runInBackground></Prefs>' |
+'<Prefs><devMode>True</devMode><pauseOnLoad>False</pauseOnLoad><runInBackground>True</runInBackground><automaticPauseMode>Never</automaticPauseMode></Prefs>' |
     Set-Content -LiteralPath (Join-Path $config 'Prefs.xml') -Encoding utf8
 
 Write-Output "RimWorld $version coordination profile: $profile"

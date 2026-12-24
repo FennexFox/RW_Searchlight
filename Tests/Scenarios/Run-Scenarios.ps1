@@ -24,7 +24,7 @@ $harnessDir = Join-Path $profile 'HarnessMod'
 $about = Join-Path $harnessDir 'About'
 $assemblyDir = Join-Path $harnessDir 'Assemblies'
 New-Item -ItemType Directory -Path $config,$saves,$about,$assemblyDir | Out-Null
-'<Prefs><devMode>True</devMode><pauseOnLoad>False</pauseOnLoad><runInBackground>True</runInBackground></Prefs>' |
+'<Prefs><devMode>True</devMode><pauseOnLoad>False</pauseOnLoad><runInBackground>True</runInBackground><automaticPauseMode>Never</automaticPauseMode></Prefs>' |
     Set-Content -LiteralPath (Join-Path $config 'Prefs.xml') -Encoding utf8
 Copy-Item -LiteralPath (Join-Path $scenarioDir 'HarnessMod/About/About.xml') -Destination $about
 dotnet build (Join-Path $scenarioDir 'ScenarioHarness.csproj') -c Release "-p:RimWorldDir=$gameDir" "-p:OutputPath=$assemblyDir/" "-p:BaseIntermediateOutputPath=$profile/obj/" --nologo

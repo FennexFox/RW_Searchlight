@@ -18,7 +18,7 @@ $config = Join-Path $profile 'Config'
 $harness = Join-Path $profile 'HarnessMod'
 $assemblyDir = Join-Path $harness 'Assemblies'
 New-Item -ItemType Directory -Path $config, (Join-Path $harness 'About'), $assemblyDir -Force | Out-Null
-[IO.File]::WriteAllText((Join-Path $config 'Prefs.xml'), '<PrefsData><runInBackground>true</runInBackground></PrefsData>')
+[IO.File]::WriteAllText((Join-Path $config 'Prefs.xml'), '<PrefsData><runInBackground>true</runInBackground><automaticPauseMode>Never</automaticPauseMode></PrefsData>')
 Copy-Item (Join-Path $PSScriptRoot 'HarnessMod/About/About.xml') (Join-Path $harness 'About/About.xml')
 dotnet build (Join-Path $PSScriptRoot 'OpticsHarness.csproj') "-p:RimWorldDir=$game" "-p:OutputPath=$assemblyDir/" "-p:BaseIntermediateOutputPath=$profile/obj/" -v:q
 if ($LASTEXITCODE -ne 0) { throw 'Optics harness build failed' }

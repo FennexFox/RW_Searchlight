@@ -22,6 +22,7 @@ namespace SearchlightLightingHarness
         private readonly bool requireCe;
         private readonly Queue<(string name, int ticks, Action action, Func<bool> ready)> steps = new();
 
+        private readonly PauseRecorder pauseRecorder = new PauseRecorder();
         private Map map;
         private SearchlightLightingGame lighting;
         private IntVec3 origin;
@@ -90,6 +91,7 @@ namespace SearchlightLightingHarness
                 return;
             try
             {
+                pauseRecorder.Update(Record);
                 if (map == null)
                 {
                     Setup(Find.CurrentMap);
@@ -165,6 +167,7 @@ namespace SearchlightLightingHarness
                 map.weatherManager.TransitionTo(WeatherDefOf.Clear);
                 map.weatherManager.curWeatherAge = (int)WeatherManager.TransitionTicks;
                 SetHour(1);
+                SkipBrightNights();
                 PointCamera();
                 Queue("dark-baseline", () =>
                 {
@@ -638,6 +641,17 @@ namespace SearchlightLightingHarness
         private void ClearArea(CellRect bounds)
         {
             bounds.ClipInsideMap(map);
+            // Quicktest can place ruins here. Their closed doors are walkable but
+            // stop the beam, and columns and tables dim it.
+            var cleared = new List<string>();
+            foreach (IntVec3 cell in bounds)
+                foreach (var building in cell.GetThingList(map).OfType<Building>().Where(b => b.def.destroyable).ToArray())
+                {
+                    if (building.def.passability != Traversability.Impassable && building.BaseBlockChance() > 0f)
+                        cleared.Add($"{building.def.defName}@{building.Position - origin}");
+                    building.Destroy(DestroyMode.Vanish);
+                }
+            Record($"cleared walkable cover buildings={cleared.Count}; offsets={string.Join(",", cleared)}");
             foreach (IntVec3 cell in bounds)
             {
                 map.roofGrid.SetRoof(cell, null);
@@ -660,6 +674,23 @@ namespace SearchlightLightingHarness
             for (int i = 0; i < 24 && GenLocalDate.HourOfDay(map) != hour; i++)
                 Find.TickManager.DebugSetTicksGame(Tick + 2500);
             Check(GenLocalDate.HourOfDay(map) == hour, "fixture reached requested local hour");
+        }
+
+        // The quicktest tile is random. Near the poles the sun can stay up at
+        // night or stay down at noon, so move to a day that has both.
+        private void SkipBrightNights()
+        {
+            const int DaysPerYear = 60;
+            float latitude = Find.WorldGrid.LongLatOf(map.Tile).y;
+            float Sun(int day, int hours) => GenCelestial.CelestialSunGlow(map,
+                Find.TickManager.TicksAbs + day * GenDate.TicksPerDay + hours * GenDate.TicksPerHour);
+            int skipped = 0;
+            while (skipped < DaysPerYear && (Sun(skipped, 0) > 0f || Sun(skipped, 1) > 0f || Sun(skipped, 11) < 0.6f))
+                skipped++;
+            Check(skipped < DaysPerYear, $"the map has a dark night and a bright noon, latitude={latitude:F1}");
+            Record($"night; latitude={latitude:F1}; sun={Sun(0, 0):F4}; skippedDays={skipped}");
+            if (skipped > 0)
+                Find.TickManager.DebugSetTicksGame(Tick + skipped * GenDate.TicksPerDay);
         }
 
         private static void SetDiameter(int width)

@@ -33,7 +33,7 @@ $about = Join-Path $harness 'About'
 $saves = Join-Path $profile 'Saves'
 New-Item -ItemType Directory -Path $config,$about,$assemblies,$saves | Out-Null
 # RimWorld only loads autostart.rws when developer mode is enabled.
-'<Prefs><devMode>True</devMode><pauseOnLoad>False</pauseOnLoad><runInBackground>True</runInBackground></Prefs>' |
+'<Prefs><devMode>True</devMode><pauseOnLoad>False</pauseOnLoad><runInBackground>True</runInBackground><automaticPauseMode>Never</automaticPauseMode></Prefs>' |
     Set-Content -LiteralPath (Join-Path $config 'Prefs.xml') -Encoding utf8
 $package = 'searchlight.lightingharness'
 @"

@@ -28,6 +28,7 @@ namespace SearchlightCoordinationHarness
         private readonly string phase;
         private readonly string resultPath;
         private readonly bool preciseLightingRequested;
+        private readonly PauseRecorder pauseRecorder = new PauseRecorder();
         private Map home;
         private IntVec3 origin;
         private int nextTick;
@@ -80,6 +81,7 @@ namespace SearchlightCoordinationHarness
                         BeginCurrentReload();
                     }
                 }
+                pauseRecorder.Update(Write);
                 if (readyToSave)
                 {
                     GameDataSaveLoader.SaveGame("coordination");
@@ -127,6 +129,12 @@ namespace SearchlightCoordinationHarness
                     if (thing.def.passability == Traversability.Impassable || thing is Building)
                         thing.Destroy(DestroyMode.Vanish);
             }
+            // Generated chunks and trees dim the precise beam, and some plants glow.
+            for (int x = -west; x <= east; x++)
+            for (int z = -halfHeight; z <= halfHeight; z++)
+                foreach (Thing thing in (center + new IntVec3(x, 0, z)).GetThingList(map).ToArray())
+                    if (thing is Plant || (thing.def.category == ThingCategory.Item && thing.BaseBlockChance() > 0f))
+                        thing.Destroy(DestroyMode.Vanish);
             // Removing generated structures can eject their pawn occupants.
             foreach (var lord in map.lordManager.lords.ToArray()) map.lordManager.RemoveLord(lord);
             foreach (Pawn pawn in map.mapPawns.AllPawnsSpawned.ToArray()) ParkPawn(pawn);
@@ -187,7 +195,30 @@ namespace SearchlightCoordinationHarness
             Require(lampIntensity == 0,
                 message + "; lamp-published intensity=" + lampIntensity);
             Require(groundGlow < 0.001f,
-                message + "; aggregate ground glow=" + groundGlow.ToString("F4"));
+                message + "; aggregate ground glow=" + groundGlow.ToString("F4") + "; " + DescribeLightSources(cell));
+        }
+
+        private string DescribeLightSources(IntVec3 cell)
+        {
+            // The largest glower radius is 40 cells.
+            const float Radius = GlowGrid.MaxLightRadius;
+            object lighting = Read(Network, "lighting");
+            IDictionary aggregate = DictionaryField(lighting, "aggregate", "aggregate lighting map");
+            int index = home.cellIndices.CellToIndex(cell);
+            string Describe(Thing thing)
+            {
+                CompGlower glower = thing.TryGetComp<CompGlower>();
+                return thing.ThingID + "@" + thing.Position + " distance=" + thing.Position.DistanceTo(cell).ToString("F1") +
+                    (glower == null ? "" : " glows=" + glower.Glows + " radius=" + glower.GlowRadius + " color=" + glower.GlowColor);
+            }
+            Thing[] nearby = home.listerThings.AllThings.Where(thing => thing.Spawned &&
+                thing.Position.InHorDistOf(cell, Radius)).OrderBy(thing => thing.Position.DistanceToSquared(cell)).ToArray();
+            string fires = string.Join(", ", nearby.Where(thing => thing is Fire).Select(Describe));
+            string glowers = string.Join(", ", nearby.Where(thing => thing.TryGetComp<CompGlower>() != null).Select(Describe));
+            return "cell=" + cell + "; rawRgb=" + home.glowGrid.VisualGlowAt(cell) +
+                "; searchlightAggregate=" + (aggregate.Contains(index) ? aggregate[index].ToString() : "none") +
+                "; terrain=" + cell.GetTerrain(home).defName +
+                "; fires=[" + fires + "]; glowers=[" + glowers + "]";
         }
 
         private static int LampContribution(SearchlightMap map, Building_Searchlight lamp, int cellIndex)
