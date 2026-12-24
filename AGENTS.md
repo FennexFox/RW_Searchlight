@@ -19,7 +19,7 @@ These instructions apply throughout the RimWorld mod unless a nearer `AGENTS.md`
 
 ## Build and package
 
-Run PowerShell from the mod root. `build.ps1` reads the selected installation's `Version.txt` and accepts RimWorld 1.7. The supported target uses .NET 10 and [the shared C# project](Source/DirectedSearchlights.csproj). Historical 1.6 assets and reports are retained, but are not maintained as a supported release.
+Run PowerShell from the mod root. `build.ps1` reads the selected installation's `Version.txt` and accepts RimWorld 1.7. The supported target uses .NET 10 and [the shared C# project](Source/DirectedSearchlights.csproj). The 1.6 package has been removed. Its verification reports remain as history.
 
 ```powershell
 .\build.ps1
