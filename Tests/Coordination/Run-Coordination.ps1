@@ -35,9 +35,7 @@ New-Item -ItemType Directory -Path $about,$assemblies,$config,$saves -Force | Ou
   <loadAfter><li>DirectedSearchlights.Searchlight</li></loadAfter>
 </ModMetaData>
 "@ | Set-Content -LiteralPath (Join-Path $about 'About.xml') -Encoding utf8
-$mods = @('ludeon.rimworld')
-if ($runPreciseLighting) { $mods = @('brrainz.harmony') + $mods }
-$mods += @('DirectedSearchlights.Searchlight', 'searchlight.coordinationharness')
+$mods = @('brrainz.harmony', 'ludeon.rimworld', 'DirectedSearchlights.Searchlight', 'searchlight.coordinationharness')
 $activeMods = ($mods | ForEach-Object { '    <li>' + $_ + '</li>' }) -join "`r`n"
 @"
 <ModsConfigData>

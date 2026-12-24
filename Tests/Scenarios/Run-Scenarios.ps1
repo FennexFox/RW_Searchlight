@@ -30,7 +30,7 @@ Copy-Item -LiteralPath (Join-Path $scenarioDir 'HarnessMod/About/About.xml') -De
 dotnet build (Join-Path $scenarioDir 'ScenarioHarness.csproj') -c Release "-p:RimWorldDir=$gameDir" "-p:OutputPath=$assemblyDir/" "-p:BaseIntermediateOutputPath=$profile/obj/" --nologo
 if ($LASTEXITCODE -ne 0) { throw 'Scenario harness build failed' }
 
-$mods = @('ludeon.rimworld', 'DirectedSearchlights.Searchlight', 'searchlight.scenarioharness')
+$mods = @('brrainz.harmony', 'ludeon.rimworld', 'DirectedSearchlights.Searchlight', 'searchlight.scenarioharness')
 $phases = @('fresh', 'current')
 if ($AtmosphereOverhaul -or $PreciseLighting) {
     $mods = @('brrainz.harmony', 'ludeon.rimworld', 'acutus.AtmosphereOverhaul.release', 'DirectedSearchlights.Searchlight', 'searchlight.scenarioharness')

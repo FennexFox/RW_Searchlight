@@ -2,9 +2,8 @@
 
 ## Current status
 
-The mod supports RimWorld 1.7. New games with Harmony start with **Pawns in
-beam** lighting. Games without Harmony, and saves without a lighting mode, use
-**Endpoint only**.
+The mod supports RimWorld 1.7. It requires Harmony. New games start with
+**Pawns in beam** lighting. Saves without a lighting mode use **Endpoint only**.
 
 - The [1.7.5041 record](verification/issue-4/5041/README.md) holds the latest
   release performance run, Combat Extended checks and default-mode checks.

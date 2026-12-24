@@ -1,6 +1,6 @@
 # In-game scenario fixture
 
-Run `Tests/Scenarios/Run-Scenarios.ps1` from any working directory. It uses the RimWorld installation containing the repository by default. Pass `-RimWorldPath` or set `RIMWORLD_DIR` to use an alternate installation. The runner requires the .NET SDK and the mod's built assembly for that game version. It builds the fixture in a fresh `-quicktest` save-data profile, prints the profile and log path, and removes the temporary junctions it created.
+Run `Tests/Scenarios/Run-Scenarios.ps1` from any working directory. It requires Harmony. It uses the RimWorld installation containing the repository by default. Pass `-RimWorldPath` or set `RIMWORLD_DIR` to use an alternate installation. The runner requires the .NET SDK and the mod's built assembly for that game version. It builds the fixture in a fresh `-quicktest` save-data profile, prints the profile and log path, and removes the temporary junctions it created.
 
 The fixture sets each spawned searchlight to Independent and uses hostile pawns, walls, a door, and roof cells. It checks Fixed, Sweep, and Automatic behavior, the 60-cell acquisition limit, turret and tower visibility rules, door occlusion, and roof behavior.
 

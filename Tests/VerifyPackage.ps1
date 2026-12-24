@@ -1,7 +1,30 @@
 [CmdletBinding()]
-param([ValidateSet('1.7')][string]$GameVersion = '1.7')
+param(
+    [ValidateSet('1.7')][string]$GameVersion = '1.7',
+    [string]$PackagePath
+)
 $ErrorActionPreference = 'Stop'
-$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+if (!$PackagePath) { $PackagePath = Join-Path $PSScriptRoot '../dist/DirectedSearchlights' }
+if (!(Test-Path -LiteralPath $PackagePath -PathType Container)) { throw "Package missing: $PackagePath. Run package.ps1 first." }
+$root = (Resolve-Path -LiteralPath $PackagePath).Path
+$checkout = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$folders = 'About', 'Assemblies', 'Defs', 'Languages', 'Textures'
+
+$unexpected = @(Get-ChildItem -LiteralPath $root -Force | Where-Object { !$_.PSIsContainer -or $_.Name -notin $folders })
+if ($unexpected) { throw "Unexpected items in the package: $($unexpected.Name -join ', ')" }
+$allowedFiles = '^(About/(About\.xml|Preview\.png|PublishedFileId\.txt)|Assemblies/DirectedSearchlights\.dll|(Defs|Languages)/.+\.xml|Textures/.+\.png)$'
+function Get-FileList([string]$Base) {
+    foreach ($folder in $folders) {
+        foreach ($file in Get-ChildItem -LiteralPath (Join-Path $Base $folder) -Recurse -File -Force) {
+            $relative = $file.FullName.Substring($Base.Length).TrimStart('\').Replace('\', '/')
+            if ($relative -notmatch $allowedFiles) { throw "Unexpected file: $($file.FullName)" }
+            "$relative $((Get-FileHash -LiteralPath $file.FullName).Hash)"
+        }
+    }
+}
+$difference = @(Compare-Object @(Get-FileList $checkout) @(Get-FileList $root))
+if ($difference) { throw "The package is out of date. Run package.ps1. Differences: $($difference.InputObject -join '; ')" }
+
 $assemblyDir = Join-Path $root 'Assemblies'
 $libraries = @(Get-ChildItem -LiteralPath $assemblyDir -Filter '*.dll')
 if ($libraries.Count -ne 1 -or $libraries[0].Name -ne 'DirectedSearchlights.dll') {
@@ -29,4 +52,6 @@ foreach ($name in 'DS_SearchlightTurret','DS_SearchlightTower','DS_LightSpot') {
 }
 $about = [xml](Get-Content -LiteralPath (Join-Path $root 'About/About.xml') -Encoding utf8 -Raw)
 if ($GameVersion -notin $about.ModMetaData.supportedVersions.li) { throw "Expected $GameVersion support in About.xml." }
+if ('brrainz.harmony' -notin $about.ModMetaData.modDependencies.li.packageId -or
+    'brrainz.harmony' -notin $about.ModMetaData.loadAfter.li) { throw 'About.xml must require and load after brrainz.harmony.' }
 Write-Host "Verified $($assembly.Name), $($defs.Count) concrete ThingDefs and their declared textures."

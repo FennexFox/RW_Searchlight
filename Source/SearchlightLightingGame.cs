@@ -18,8 +18,7 @@ namespace DirectedSearchlights
         public override void StartedNewGame() => LongEventHandler.ExecuteWhenFinished(() =>
         {
             if (LightingIntegration.Available) SetMode(SearchlightLightingMode.PreciseField);
-            else if (!LightingIntegration.MissingHarmony)
-                Log.Warning("[Directed Searchlights] " + "DS_PreciseUnavailable".Translate() + " " + LightingIntegration.Status);
+            else WarnUnavailable();
         });
 
         public override void ExposeData()
@@ -30,10 +29,13 @@ namespace DirectedSearchlights
                 mode = SearchlightLightingMode.LegacyEndpoint;
             if (mode == SearchlightLightingMode.PreciseField && !LightingIntegration.Available)
             {
-                Log.Warning("[Directed Searchlights] " + "DS_PreciseUnavailable".Translate() + " " + LightingIntegration.Status);
+                WarnUnavailable();
                 mode = SearchlightLightingMode.LegacyEndpoint;
             }
         }
+
+        private static void WarnUnavailable() =>
+            Log.Warning("[Directed Searchlights] " + "DS_PreciseUnavailable".Translate());
 
         public void SetMode(SearchlightLightingMode next)
         {
@@ -41,7 +43,7 @@ namespace DirectedSearchlights
                 throw new ArgumentOutOfRangeException(nameof(next));
             if (mode == next) return;
             if (next == SearchlightLightingMode.PreciseField && !LightingIntegration.Available)
-                throw new InvalidOperationException(LightingIntegration.Status);
+                throw new InvalidOperationException("The glow grid could not be patched. See the startup log.");
 
             // Both passes run synchronously. Flush vanilla's accumulated colors at
             // the transaction boundary even when the player changes modes while paused.
@@ -54,7 +56,6 @@ namespace DirectedSearchlights
                 searchlights.RestoreLighting();
                 map.glowGrid.GlowGridUpdate_First();
             }
-            if (next == SearchlightLightingMode.LegacyEndpoint) LightingIntegration.Release();
         }
     }
 }

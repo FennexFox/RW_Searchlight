@@ -137,6 +137,7 @@ namespace SearchlightVisualHarness
                     GenCommandLine.CommandLineArgPassed("ds-visual-eager-baseline"), Record, Exit);
             else if (preciseLighting)
                 preciseFixture = new PreciseVisualFixture(map, lamp, origin, output, Record, Exit);
+            else Current.Game.GetComponent<SearchlightLightingGame>().SetMode(SearchlightLightingMode.LegacyEndpoint);
         }
 
         private void CheckObstacleCache(Map map)

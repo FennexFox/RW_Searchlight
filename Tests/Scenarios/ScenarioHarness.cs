@@ -103,6 +103,8 @@ namespace SearchlightScenarioHarness
                 BeginSolar();
                 return;
             }
+            // These phases measure the endpoint glower; new games default to precise lighting.
+            Current.Game.GetComponent<SearchlightLightingGame>().SetMode(SearchlightLightingMode.LegacyEndpoint);
             turret = SpawnLamp("DS_SearchlightTurret", origin);
             tower = SpawnLamp("DS_SearchlightTower", origin + new IntVec3(0, 0, 8));
             turret.SetMode(SearchlightMode.Fixed);

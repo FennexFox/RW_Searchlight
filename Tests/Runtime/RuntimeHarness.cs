@@ -88,7 +88,7 @@ namespace SearchlightRuntimeHarness
             if (phase < 7 && Clock.ElapsedMilliseconds - lastStallLogMs > 15000)
             {
                 lastStallLogMs = Clock.ElapsedMilliseconds;
-                Write("progress; phase=" + phase + "; state=" + Current.ProgramState + "; tick=" + Find.TickManager.TicksGame + "; hour=" + (Find.CurrentMap == null ? -1 : GenLocalDate.HourOfDay(Find.CurrentMap)) + "; speed=" + Find.TickManager.CurTimeSpeed + "; elapsedMs=" + Clock.ElapsedMilliseconds);
+                Write("progress; phase=" + phase + "; state=" + Current.ProgramState + "; tick=" + Find.TickManager.TicksGame + "; hour=" + (Find.CurrentMap == null ? -1 : GenLocalDate.HourOfDay(Find.CurrentMap)) + "; speed=" + Find.TickManager.CurTimeSpeed + "; letters=" + Letters() + "; elapsedMs=" + Clock.ElapsedMilliseconds);
             }
             if (phase == 7 && !reloadRequested)
             {
@@ -101,7 +101,7 @@ namespace SearchlightRuntimeHarness
                 }
                 try
                 {
-                    Write("save-start; elapsedMs=" + Clock.ElapsedMilliseconds);
+                    Write("save-start; letters=" + Letters() + "; elapsedMs=" + Clock.ElapsedMilliseconds);
                     // Simulate a legacy save with invalid persisted headings, on one lamp only.
                     legacyProbeId = lamps[0].thingIDNumber;
                     var flags = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -123,7 +123,8 @@ namespace SearchlightRuntimeHarness
                 if (shooter != null && shooter.Spawned) shooter.pather.StopDead();
                 if (phase == 0) Setup();
                 int age = Find.TickManager.TicksGame - phaseTick;
-                if (phase == 1 && age >= 180) Baseline();
+                // The game powers a new lamp only on ticks divisible by 200, so wait past one of them.
+                if (phase == 1 && age >= 300) Baseline();
                 else if (phase == 2 && age >= 180) WallAndPower();
                 else if (phase == 3 && age >= 600) Performance();
                 else if (phase == 4 && age >= 360) CompleteSimulation();
@@ -137,7 +138,7 @@ namespace SearchlightRuntimeHarness
         {
             var map = Find.CurrentMap;
             Write("setup-begin; elapsedMs=" + Clock.ElapsedMilliseconds);
-            // This fixture measures the endpoint glower; new games with Harmony default to precise lighting.
+            // This fixture measures the endpoint glower; new games default to precise lighting.
             Current.Game.GetComponent<SearchlightLightingGame>().SetMode(SearchlightLightingMode.LegacyEndpoint);
             origin = FindOpenFixture(map);
             Write("open-fixture; origin=" + origin + "; elapsedMs=" + Clock.ElapsedMilliseconds);
@@ -348,6 +349,8 @@ namespace SearchlightRuntimeHarness
         }
         private static string PowerSnapshotOne(Thing t) => (t as ThingWithComps)?.GetComp<CompPowerTrader>()?.PowerOn.ToString() ?? "no-comp";
 
+        // A letter can pause the game, which stops the test clock.
+        private static string Letters() => string.Join(",", Find.LetterStack.LettersListForReading.Select(l => l.def.defName + "/" + l.def.pauseMode + ":" + l.Label.ToString()).ToArray());
         private static void Advance(int next) { phase = next; phaseTick = Find.TickManager.TicksGame; }
         private static void Check(bool condition, string name)
         {

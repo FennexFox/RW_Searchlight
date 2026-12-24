@@ -12,18 +12,18 @@ current.
 $game = 'C:\Games\RimWorld'
 .\build.ps1 -RimWorldPath $game
 .\Tests\Coordination\Run-Coordination.ps1 -RimWorldPath $game
-# Run the same fixture with Harmony, where new games start in precise mode:
+# Run the same fixture in precise lighting mode:
 .\Tests\Coordination\Run-Coordination.ps1 -RimWorldPath $game -PreciseLighting
 ```
 
-The runner uses a fresh temporary save-data profile with Core, Directed
-Searchlights, and a harness mod. It prints the profile path and retains the game
+The runner uses a fresh temporary save-data profile with Harmony, Core,
+Directed Searchlights, and a harness mod. It prints the profile path and retains the game
 logs, result files, and generated save there. It reloads the save in a separate
 game process. `-TimeoutSeconds` applies to each process.
 
-`-PreciseLighting` adds Harmony to the isolated active-mod list, checks that the
-new game starts in precise mode, and verifies the saved mode after reload.
-Without the switch there is no Harmony, and the game must start in endpoint mode. Illumination assertions read `GroundGlowAt` with sky
+Both runs check that the new game starts in precise mode and that the saved mode
+survives a reload. The default run then switches to endpoint mode, and
+`-PreciseLighting` stays in precise mode. Illumination assertions read `GroundGlowAt` with sky
 light excluded; the default run keeps its legacy endpoint `SpotCell` checks.
 The separate `-LegacySave` migration run still checks the older save's default
 legacy behavior.

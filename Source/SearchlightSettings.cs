@@ -26,22 +26,10 @@ namespace DirectedSearchlights
             if (game != null)
             {
                 var mode = game.CurrentMode;
-                if (!LightingIntegration.Failed)
-                {
-                    if (listing.ButtonTextLabeled("DS_LightingMode".Translate(), ("DS_" + mode).Translate()))
-                    {
-                        if (mode == SearchlightLightingMode.PreciseField)
-                            game.SetMode(SearchlightLightingMode.LegacyEndpoint);
-                        else if (LightingIntegration.Available)
-                            game.SetMode(SearchlightLightingMode.PreciseField);
-                        else Log.Warning("[Directed Searchlights] " + LightingIntegration.Status);
-                    }
-                }
-                else
-                {
-                    listing.Label((LightingIntegration.MissingHarmony
-                        ? "DS_LightingRequiresHarmony" : "DS_PreciseUnavailable").Translate());
-                }
+                if (!LightingIntegration.Available) listing.Label("DS_PreciseUnavailable".Translate());
+                else if (listing.ButtonTextLabeled("DS_LightingMode".Translate(), ("DS_" + mode).Translate()))
+                    game.SetMode(mode == SearchlightLightingMode.PreciseField
+                        ? SearchlightLightingMode.LegacyEndpoint : SearchlightLightingMode.PreciseField);
                 listing.Gap();
             }
             listing.Label("DS_BeamDiameter".Translate(diameter.ToString("0.0")));

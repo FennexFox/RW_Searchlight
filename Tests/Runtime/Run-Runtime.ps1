@@ -24,7 +24,7 @@ if (-not $PSScriptRoot.StartsWith($mod + [IO.Path]::DirectorySeparatorChar, [Str
 $profile = Join-Path $env:TEMP ('SearchlightRuntime-' + $variant + '-' + [guid]::NewGuid().ToString('N'))
 $config = Join-Path $profile 'Config'
 New-Item -ItemType Directory -Path $config -Force | Out-Null
-[IO.File]::WriteAllText((Join-Path $config 'Prefs.xml'), '<PrefsData><runInBackground>true</runInBackground></PrefsData>')
+[IO.File]::WriteAllText((Join-Path $config 'Prefs.xml'), '<PrefsData><runInBackground>true</runInBackground><automaticPauseMode>Never</automaticPauseMode></PrefsData>')
 $harness = Join-Path $profile 'HarnessMod'
 $assemblyDir = Join-Path $harness 'Assemblies'
 New-Item -ItemType Directory -Path (Join-Path $harness 'About'), $assemblyDir -Force | Out-Null
@@ -42,8 +42,7 @@ $objDir = Join-Path $profile 'obj'
 dotnet build $project "-p:RimWorldDir=$game" "-p:OutputPath=$assemblyDir/" "-p:BaseIntermediateOutputPath=$objDir/" -v:q
 if ($LASTEXITCODE -ne 0) { throw "Harness build failed: $LASTEXITCODE" }
 $resolvedHarness = (Resolve-Path -LiteralPath $harness).Path
-$mods = @('ludeon.rimworld')
-if ($Case -ne 'vanilla') { $mods = @('brrainz.harmony') + $mods }
+$mods = @('brrainz.harmony', 'ludeon.rimworld')
 if ($Case -in 'ce','both') { $mods += 'CETeam.CombatExtended' }
 if ($Case -in 'ao','both') { $mods += 'acutus.AtmosphereOverhaul.release' }
 $mods += @('DirectedSearchlights.Searchlight', $testPackage)
