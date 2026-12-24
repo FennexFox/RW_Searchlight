@@ -343,7 +343,6 @@ namespace SearchlightLightingPerformanceHarness
             GameDataSaveLoader.SaveGame("lighting-performance-baseline");
             Write("baseline-save; file=" + GenFilePaths.FilePathForSavedGame("lighting-performance-baseline") +
                 "; worldSeed=" + ReadWorldSeed() + "; startingTile=" + map.Tile);
-            SelectPawnLighting();
             lightingMapType = typeof(Building_Searchlight).Assembly.GetType("DirectedSearchlights.BeamLightingMap", true);
             integrationType = typeof(Building_Searchlight).Assembly.GetType("DirectedSearchlights.LightingIntegration", true);
             measureFlush = integrationType.GetProperty("MeasureFlush", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
@@ -360,17 +359,6 @@ namespace SearchlightLightingPerformanceHarness
             TickProbe.End();
             BuildCase();
             StartMode(0);
-        }
-
-        // A build passed with -ModPath may offer a choice of lighting modes. Measure its pawn lighting.
-        private static void SelectPawnLighting()
-        {
-            object component = Current.Game.GetComponent<SearchlightLightingGame>();
-            MethodInfo setMode = component?.GetType().GetMethod("SetMode", AnyInstance);
-            if (setMode == null) return;
-            object mode = Enum.Parse(setMode.GetParameters().Single().ParameterType, "PreciseField");
-            setMode.Invoke(component, new[] { mode });
-            Write("lighting-mode; mode=" + mode);
         }
 
         private static IntVec3 FindOpenFixture(Map currentMap)

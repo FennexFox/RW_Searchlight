@@ -1,7 +1,6 @@
 [CmdletBinding()]
 param(
     [string]$RimWorldPath = $env:RIMWORLD_DIR,
-    [string]$LegacySave,
     [ValidateRange(1, 3600)][int]$TimeoutSeconds = 420
 )
 $ErrorActionPreference = 'Stop'
@@ -12,7 +11,6 @@ $game = (Resolve-Path -LiteralPath $RimWorldPath).Path
 $version = Get-Content -LiteralPath (Join-Path $game 'Version.txt') -TotalCount 1
 if ($version -notmatch '^1\.7\.') { throw "Expected RimWorld 1.7, found $version" }
 $gameVersion = '1.7'
-if ($LegacySave) { $LegacySave = (Resolve-Path -LiteralPath $LegacySave).Path }
 $exe = Join-Path $game 'RimWorld.exe'
 if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Game executable missing: $exe" }
 $expectedMvid = Get-AssemblyMvid (Join-Path $mod 'Assemblies/DirectedSearchlights.dll')
@@ -48,7 +46,7 @@ ${activeMods}
 
 Write-Output "RimWorld $version coordination profile: $profile"
 & dotnet build (Join-Path $PSScriptRoot 'CoordinationHarness.csproj') -c Release "-p:RimWorldDir=$game" `
-    "-p:LegacyOnly=$([bool]$LegacySave)" "-p:OutputPath=$assemblies/" "-p:BaseIntermediateOutputPath=$profile/obj/" --nologo
+    "-p:OutputPath=$assemblies/" "-p:BaseIntermediateOutputPath=$profile/obj/" --nologo
 if ($LASTEXITCODE -ne 0) { throw 'Coordination harness build failed. Build the matching mod package first.' }
 
 function Invoke-CoordinationGame([string]$Phase) {
@@ -93,15 +91,9 @@ try {
     New-Item -ItemType Junction -Path $junction -Target $harness | Out-Null
     $harnessJunctionCreated = $true
     $autostart = Join-Path $saves 'autostart.rws'
-    if ($LegacySave) {
-        Copy-Item -LiteralPath $LegacySave -Destination $autostart
-        Invoke-CoordinationGame 'legacy'
-    }
-    else {
-        Invoke-CoordinationGame 'fresh'
-        Copy-Item -LiteralPath (Join-Path $saves 'coordination.rws') -Destination $autostart
-        Invoke-CoordinationGame 'current'
-    }
+    Invoke-CoordinationGame 'fresh'
+    Copy-Item -LiteralPath (Join-Path $saves 'coordination.rws') -Destination $autostart
+    Invoke-CoordinationGame 'current'
 }
 finally {
     try {

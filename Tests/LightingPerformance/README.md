@@ -55,9 +55,7 @@ and the [candidate record](../../docs/verification/issue-4/candidate/README.md)
 (crossing measurements) compare two lighting modes of the builds they measured,
 not lamps off against on. The summary script does not read those result files.
 
-`-ModPath` runs the harness against another checkout's mod and DLL. If that build
-offers a choice of lighting modes, the harness selects `PreciseField` once at
-setup, so it measures pawn lighting.
+`-ModPath` runs the harness against another checkout's mod and DLL.
 
 Use `-WarmupTicks`, `-SampleTicks`, `-Repeats`, `-Counts` and `-Workloads` for
 smaller targeted runs. Workload names are comma-separated values from

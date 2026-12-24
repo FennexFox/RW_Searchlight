@@ -13,7 +13,7 @@ using Verse.AI;
 
 namespace SearchlightLightingHarness
 {
-    /// <summary>Checks two lit maps, map removal, a failed glow grid patch, and loading saves from earlier versions.</summary>
+    /// <summary>Checks two lit maps, map removal, a failed glow grid patch, and loading their saves.</summary>
     public sealed class LightingLifecycleCheck : GameComponent
     {
         private const string SaveName = "searchlight-lighting-lifecycle";
@@ -50,7 +50,7 @@ namespace SearchlightLightingHarness
 
             try
             {
-                if (phase.StartsWith("reload")) VerifyLoadedSave();
+                if (phase == "reload") VerifyLoadedSave();
                 else if (patchFails && stage != 0) VerifyUnlit();
                 else if (stage == 0) PrepareLifecycle();
                 else RunLifecycle();
@@ -124,7 +124,6 @@ namespace SearchlightLightingHarness
             SaveFixture();
         }
 
-        // The runner rewrites the lighting component in this save to match earlier versions.
         private void SaveFixture()
         {
             GameDataSaveLoader.SaveGame(SaveName);

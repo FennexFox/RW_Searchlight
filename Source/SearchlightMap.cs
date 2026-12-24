@@ -116,7 +116,7 @@ namespace DirectedSearchlights
             if (!restoring) return;
             int tick = Find.TickManager.TicksGame;
             foreach (Building_Searchlight light in lights) targets.Reconcile(light, tick);
-            alerts.Restored(lights);
+            alerts.Restored();
             restoring = false;
         }
 

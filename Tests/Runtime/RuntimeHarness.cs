@@ -30,7 +30,7 @@ namespace SearchlightRuntimeHarness
         private static int phaseTick;
         private static bool failed;
         private static int targetId;
-        private static int legacyProbeId;
+        private static int invalidHeadingId;
         private static long perfStartMs;
         private static float ceOnGlow = float.NaN;
         private static float ceOnShift = float.NaN;
@@ -71,12 +71,12 @@ namespace SearchlightRuntimeHarness
                 Check(restored != null, "save-load retained/reacquired target lock");
                 Check(restored != null && found.All(t => LampLight(t, restored.Position) > 0) && GroundGlow(restored.Position) > 0.01f,
                     "save-load restored all ten lamps' light on the target");
-                var legacy = found.Single(t => t.thingIDNumber == legacyProbeId);
+                var repaired = found.Single(t => t.thingIDNumber == invalidHeadingId);
                 var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-                float restoredFixed = (float)typeof(Building_Searchlight).GetField("fixedHeading", flags).GetValue(legacy);
-                float restoredPatrol = (float)typeof(Building_Searchlight).GetField("patrolHeading", flags).GetValue(legacy);
-                Check(restoredFixed == legacy.Rotation.AsAngle && restoredPatrol == restoredFixed,
-                    "legacy non-finite fixed and patrol headings restored to building rotation");
+                float restoredFixed = (float)typeof(Building_Searchlight).GetField("fixedHeading", flags).GetValue(repaired);
+                float restoredPatrol = (float)typeof(Building_Searchlight).GetField("patrolHeading", flags).GetValue(repaired);
+                Check(restoredFixed == repaired.Rotation.AsAngle && restoredPatrol == restoredFixed,
+                    "non-finite fixed and patrol headings restored to building rotation");
                 Finish(!failed);
             }
         }
@@ -105,8 +105,8 @@ namespace SearchlightRuntimeHarness
                 try
                 {
                     Write("save-start; letters=" + Letters() + "; elapsedMs=" + Clock.ElapsedMilliseconds);
-                    // Simulate a legacy save with invalid persisted headings, on one lamp only.
-                    legacyProbeId = lamps[0].thingIDNumber;
+                    // Save invalid headings on one lamp. A lamp that was never placed has no heading yet.
+                    invalidHeadingId = lamps[0].thingIDNumber;
                     var flags = BindingFlags.Instance | BindingFlags.NonPublic;
                     typeof(Building_Searchlight).GetField("fixedHeading", flags).SetValue(lamps[0], float.NaN);
                     typeof(Building_Searchlight).GetField("patrolHeading", flags).SetValue(lamps[0], float.PositiveInfinity);
