@@ -1,40 +1,40 @@
 # Directed Searchlights
 
-These instructions apply throughout the RimWorld mod unless a nearer `AGENTS.md` overrides them. Start with [README.md](README.md) for player-facing behavior and [the documentation index](docs/README.md) for current status, plans and verification records.
+These instructions apply throughout the RimWorld mod unless a nearer `AGENTS.md` overrides them. Read the guide for the part you change:
 
-## Where to make changes
+- [README.md](README.md) for player-facing behavior, building and packaging
+- [Source/README.md](Source/README.md) before changing code
+- the `README.md` in a test folder, where there is one, before running or changing that test
+- [docs/README.md](docs/README.md) for current status, plans and verification records
 
-- `Source/Building_Searchlight.cs` owns the lamp's operating state, aim, power draw and saved settings. Preserve existing Scribe keys and check defaults against both new buildings and older saves.
-- `Source/SearchlightMap.cs` owns per-map registration and drawing. `Source/ShadowCasters.cs` tracks things that can cast a shadow and marks affected beams. `Source/TargetCoordinator.cs` manages target assignment and reservations, and `Source/DetectionAlerts.cs` manages notifications. Check despawn, power loss and map removal when changing map-owned state.
-- `Source/BeamGrid.cs` contains geometry and grid traversal. `Source/BeamField.cs` owns one lamp's beam optics: pose, blockers, shadows, light samples and line of sight. Ticks update it. `Source/BeamRenderer.cs` reads that state and builds, uploads and draws the mesh. Create Unity meshes and textures only in its main-thread draw call.
-- Targeting, alerts and sweep code must not use `BeamRenderer`.
-- `Source/BeamLightingMap.cs` keeps each lamp's samples and works out the brightest value per cell. `Source/LightingIntegration.cs` holds the only copy of those values, and the glow getter reads it under a lock.
-- `Source/OpticsProfiler.cs` and its call sites compile only with `OPTICS_PROFILER`. Put new call sites inside `#if OPTICS_PROFILER`. Profiled runs build their own DLL through `Tests/DiagnosticBuild.ps1`, and `package.ps1` rejects one that contains the profiler.
-- Edit building Defs in `Defs`. Keep player-facing strings synchronized in `Languages/English` and `Languages/Korean`.
+Update these guides in the same change when what they describe changes.
+
+## Rules for changes
+
+- Create Unity meshes and textures only in the main-thread draw call.
+- Targeting, alerts and sweep code must not depend on rendering.
+- When changing state kept per map, check despawn, power loss and map removal.
+- Saving and loading within the current version must keep working. The mod is unreleased, so saves from earlier versions need no support and no migration code.
+- Shipped builds must not contain the optics profiler. Put its call sites inside `#if OPTICS_PROFILER`.
+- Keep player-facing strings synchronized in `Languages/English` and `Languages/Korean`.
 
 ## Behavior to preserve
 
 - A tower can detect an unroofed enemy behind cover. The beam still stops at walls and closed doors. Test target acquisition, beam clipping and actual ground illumination separately.
 - Tracking uses the pawn's progress between cells. Keep the existing pan and tilt limits when changing how aim is updated.
 - A powered light with **Activate on detection** can scan while its beam is off and its draw is zero. **Night only** also gates scanning. With Atmosphere Overhaul active, the schedule follows the local solar horizon.
-- Harmony is required. `Source/LightingIntegration.cs` patches `GlowGrid` at startup. If a patched method changes, it logs an error, the beams are drawn without lighting anything, and the settings window says so.
-- The finite-lens sampler publishes only reached pawn cells (CE also samples their clipped 3×3 neighborhoods). Overlapping searchlights use the maximum. For ground illumination, sample `GroundGlowAt` with sky light excluded and allow the glow grid to refresh. Combat Extended samples neighboring cells for combat glow. See the [lighting verification record](docs/verification/illumination/README.md).
+- A beam lights only the pawns it reaches. With Combat Extended it also lights the reached cells around them. Overlapping searchlights use the maximum. When testing ground light, exclude sky light and let the glow grid refresh first.
+- Harmony is required. If patching the game's lighting fails, the mod logs an error, draws the beams without lighting anything, and says so in the settings window.
 
 ## Build and package
 
-Run PowerShell from the mod root. `build.ps1` reads the selected installation's `Version.txt` and accepts RimWorld 1.7. The supported target uses .NET 10 and [the shared C# project](Source/DirectedSearchlights.csproj). The 1.6 package has been removed. Its verification reports remain as history.
+Run `.\build.ps1` and then `.\package.ps1` in PowerShell from the mod root. The mod supports RimWorld 1.7 only. [README.md](README.md#build) covers other game locations and Harmony. Rebuild the DLL after changing code in `Source`.
 
-```powershell
-.\build.ps1
-.\build.ps1 -RimWorldPath 'D:\Games\RimWorld-1.7'
-.\package.ps1
-```
-
-The second command illustrates an alternate installation. The build finds Harmony in that game's `Mods/Harmony` or the Steam Workshop folder. Otherwise pass `-HarmonyPath`. `package.ps1` writes the release copy to the gitignored `dist/DirectedSearchlights`. Do not put that copy in the game's `Mods` folder beside this checkout, because the runners reject a second mod with the same package ID. For changes to shared runtime code, rebuild the supported 1.7 DLL against the selected 1.7 game installation when available. Game, Harmony and optional-mod assemblies are references only.
+Do not put the packaged copy from `dist` in the game's `Mods` folder beside this checkout. The runners reject a second mod with the same package ID. Game, Harmony and optional-mod assemblies are references only and are not distributed.
 
 ## Choose verification by change
 
-Set `$game` to the same RimWorld installation used for the build.
+Set `$game` to the same RimWorld installation used for the build. Build the DLL first.
 
 | Change | Check from the mod root |
 | --- | --- |
@@ -42,14 +42,11 @@ Set `$game` to the same RimWorld installation used for the build.
 | Tracking, standby, power or save/load | `Tests/Scenarios/Run-Scenarios.ps1 -RimWorldPath $game` |
 | Target sharing, reservations or alerts | `Tests/Coordination/Run-Coordination.ps1 -RimWorldPath $game` |
 | Rendered beam shape or clipping | `Tests/Visual/Run-Visual.ps1 -RimWorldPath $game` |
-| Per-cell illumination, save/load and a failed `GlowGrid` patch | `Tests/Lighting/Run-Lighting.ps1 -RimWorldPath $game` alone and with `-Gameplay`, `-Lifecycle` and `-PatchFailure` |
-| Pawn attenuation, wall clipping and overlapping lights | `Tests/Lighting/Run-Lighting.ps1 -RimWorldPath $game -PawnShadows` |
-| Lighting performance | `Tests/LightingPerformance/Run-LightingPerformance.ps1 -RimWorldPath $game -Full`. [Limits](Tests/LightingPerformance/README.md) are in added ms per tick |
+| Light on pawns, shadows, or a failed lighting patch | `Tests/Lighting/Run-Lighting.ps1 -RimWorldPath $game` with the switches in [its guide](Tests/Lighting/README.md) |
+| Lighting performance | `Tests/LightingPerformance/Run-LightingPerformance.ps1 -RimWorldPath $game -Full`. Its limits are in [its guide](Tests/LightingPerformance/README.md) |
 | CE lighting or night vision | `Tests/Optics/Run-Optics.ps1 -RimWorldDir $game` with a compatible CE installation |
-| Game startup or optional-mod integration | `Tests/Runtime/Run-Runtime.ps1 -RimWorldDir $game` with the relevant `-Case` |
-| Packaged assembly, Defs, languages or textures | `package.ps1`, which runs `Tests/VerifyPackage.ps1` on `dist/DirectedSearchlights` |
-
-For the coordination check, build the DLL first. The runner uses this checkout in the selected game's Mods folder, staging a temporary junction when needed, and checks the loaded assembly's MVID in every phase.
+| Game startup or optional-mod integration | `Tests/Runtime/Run-Runtime.ps1 -RimWorldDir $game` with `-Case vanilla`, `ce`, `ao` or `both` |
+| Packaged assembly, Defs, languages or textures | `package.ps1`, which also verifies the packaged copy |
 
 Use the existing harness runners and their isolated save-data profiles. Keep the player's saves, active mod list and configuration intact. Report the commands, game version, relevant mod versions and observed results. Identify any target that could only be built or could not be exercised.
 
