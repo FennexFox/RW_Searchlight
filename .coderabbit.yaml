@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+reviews:
+  path_filters:
+    # Measurement records and raw test output, kept as evidence.
+    - "!docs/verification/**"
