@@ -38,9 +38,8 @@ New-Item -ItemType Directory -Path $config,$about,$assemblyDir | Out-Null
   <supportedVersions><li>$gameVersion</li></supportedVersions>
 </ModMetaData>
 "@ | Set-Content -LiteralPath (Join-Path $about 'About.xml') -Encoding utf8
-$mods = @('ludeon.rimworld', 'DirectedSearchlights.Searchlight', 'searchlight.visualharness')
-if ($CombatExtended) { $mods = @('ludeon.rimworld','CETeam.CombatExtended','DirectedSearchlights.Searchlight','searchlight.visualharness') }
-if ($PreciseLighting) { $mods = @('brrainz.harmony') + $mods }
+$mods = @('brrainz.harmony', 'ludeon.rimworld', 'DirectedSearchlights.Searchlight', 'searchlight.visualharness')
+if ($CombatExtended) { $mods = @('brrainz.harmony','ludeon.rimworld','CETeam.CombatExtended','DirectedSearchlights.Searchlight','searchlight.visualharness') }
 $items = ($mods | ForEach-Object { "    <li>$_</li>" }) -join "`n"
 @"
 <ModsConfigData>

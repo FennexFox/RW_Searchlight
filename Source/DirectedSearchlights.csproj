@@ -8,12 +8,23 @@
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <OutputPath>../Assemblies/</OutputPath>
     <DebugType>none</DebugType>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
     <Deterministic>true</Deterministic>
     <PathMap>$(MSBuildProjectDirectory)=/DirectedSearchlights/Source</PathMap>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <RimWorldDir Condition="'$(RimWorldDir)' == ''">$(MSBuildProjectDirectory)/../../..</RimWorldDir>
   </PropertyGroup>
+  <!-- Build reference only. Players get Harmony from the brrainz.harmony mod. -->
+  <PropertyGroup Condition="'$(HarmonyAssemblyPath)' == ''">
+    <HarmonyAssemblyPath>$(RimWorldDir)/Mods/Harmony/1.7/Assemblies/0Harmony.dll</HarmonyAssemblyPath>
+    <HarmonyAssemblyPath Condition="!Exists('$(HarmonyAssemblyPath)')">$(RimWorldDir)/Mods/Harmony/Current/Assemblies/0Harmony.dll</HarmonyAssemblyPath>
+    <HarmonyAssemblyPath Condition="!Exists('$(HarmonyAssemblyPath)')">$(RimWorldDir)/../../workshop/content/294100/2009463077/1.7/Assemblies/0Harmony.dll</HarmonyAssemblyPath>
+  </PropertyGroup>
   <ItemGroup>
     <Reference Include="$(RimWorldDir)/Assembly-CSharp.dll;$(RimWorldDir)/UnityStubs.dll;$(RimWorldDir)/Waylith.UnityCompat.dll;$(RimWorldDir)/Waylith.dll" Private="false" />
+    <Reference Include="$(HarmonyAssemblyPath)" Private="false" />
   </ItemGroup>
+  <Target Name="CheckHarmony" BeforeTargets="ResolveAssemblyReferences" Condition="!Exists('$(HarmonyAssemblyPath)')">
+    <Error Text="0Harmony.dll was not found. Install Harmony (brrainz.harmony) for this game, or pass its path to build.ps1 -HarmonyPath." />
+  </Target>
 </Project>

@@ -58,12 +58,11 @@ namespace SearchlightLightingHarness
 
         private void PrepareLifecycle()
         {
-            VerifyHookCleanupRetry();
             home = Find.CurrentMap;
             Record($"game={VersionControl.CurrentVersionString}; assemblyMvid={typeof(Building_Searchlight).Assembly.ManifestModule.ModuleVersionId:D}");
             var lighting = Current.Game.GetComponent<SearchlightLightingGame>();
             Check(lighting != null, "game component exists");
-            Check(lighting.CurrentMode == SearchlightLightingMode.PreciseField, "fresh game with Harmony defaults to precise mode");
+            Check(lighting.CurrentMode == SearchlightLightingMode.PreciseField, "fresh game defaults to precise mode");
             lighting.SetMode(SearchlightLightingMode.LegacyEndpoint);
             homeOrigin = home.Center;
             ClearArea(home, homeOrigin, 26);
@@ -216,36 +215,6 @@ namespace SearchlightLightingHarness
             MethodInfo method = adapter?.GetMethod("HasMapState", flags);
             if (method == null) throw new MissingMethodException("LightingIntegration.HasMapState(Map)");
             return (bool)method.Invoke(null, new object[] { map });
-        }
-
-        private void VerifyHookCleanupRetry()
-        {
-            const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
-            Type adapter = typeof(Building_Searchlight).Assembly.GetType("DirectedSearchlights.LightingIntegration");
-            MethodInfo retryCleanup = adapter?.GetMethod("RetryHookCleanup", flags);
-            Check(retryCleanup != null, "lighting adapter exposes its hook cleanup path");
-
-            int firstCleanupAttempts = 0;
-            bool secondCleanupRan = false;
-            var cleanupActions = new List<Action>
-            {
-                () =>
-                {
-                    firstCleanupAttempts++;
-                    if (firstCleanupAttempts == 1) throw new InvalidOperationException("injected cleanup failure");
-                },
-                () => secondCleanupRan = true
-            };
-
-            Exception failure = (Exception)retryCleanup.Invoke(null, new object[] { cleanupActions });
-            Check(failure != null, "hook cleanup reports the first unpatch failure");
-            Check(secondCleanupRan, "hook cleanup attempts the other hook after a failure");
-            Check(cleanupActions.Count == 1, "hook cleanup retains only the failed unpatch");
-
-            failure = (Exception)retryCleanup.Invoke(null, new object[] { cleanupActions });
-            Check(failure == null && firstCleanupAttempts == 2 && cleanupActions.Count == 0,
-                "failed unpatch is retried and removed after succeeding");
-            Record("hook cleanup attempted both hooks independently and retried the failed hook");
         }
 
         private static int LightingCount(SearchlightMap controller)

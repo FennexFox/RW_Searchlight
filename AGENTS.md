@@ -14,7 +14,7 @@ These instructions apply throughout the RimWorld mod unless a nearer `AGENTS.md`
 - A tower can detect an unroofed enemy behind cover. The beam still stops at walls and closed doors. Test target acquisition, beam clipping and actual ground illumination separately.
 - Tracking uses the pawn's progress between cells. Keep the existing pan and tilt limits when changing how aim is updated.
 - A powered light with **Activate on detection** can scan while its beam is off and its draw is zero. **Night only** also gates scanning. With Atmosphere Overhaul active, the schedule follows the local solar horizon.
-- New games with Harmony start in precise mode. Games without Harmony, and saves without a lighting mode, use endpoint mode. Keep both modes working.
+- Harmony is required. New games start in precise mode, and saves without a lighting mode use endpoint mode. Keep both modes working. `Source/LightingIntegration.cs` patches `GlowGrid` at startup. If a patched method changes, it logs an error and the game stays in endpoint mode.
 - Endpoint mode uses one vanilla glower at the reached endpoint. In precise mode the finite-lens sampler publishes only reached pawn cells (CE also samples their clipped 3×3 neighborhoods). Overlapping searchlights use the maximum. For ground illumination, sample `GroundGlowAt` with sky light excluded and allow the glow grid to refresh. Combat Extended samples neighboring cells for combat glow. See the [lighting verification record](docs/verification/illumination/README.md).
 
 ## Build and package
@@ -24,9 +24,10 @@ Run PowerShell from the mod root. `build.ps1` reads the selected installation's 
 ```powershell
 .\build.ps1
 .\build.ps1 -RimWorldPath 'D:\Games\RimWorld-1.7'
+.\package.ps1
 ```
 
-The second command illustrates an alternate installation. For changes to shared runtime code, rebuild the supported 1.7 DLL against the selected 1.7 game installation when available. Game and optional-mod assemblies are references only.
+The second command illustrates an alternate installation. The build finds Harmony in that game's `Mods/Harmony` or the Steam Workshop folder. Otherwise pass `-HarmonyPath`. `package.ps1` writes the release copy to the gitignored `dist/DirectedSearchlights`. Do not put that copy in the game's `Mods` folder beside this checkout, because the runners reject a second mod with the same package ID. For changes to shared runtime code, rebuild the supported 1.7 DLL against the selected 1.7 game installation when available. Game, Harmony and optional-mod assemblies are references only.
 
 ## Choose verification by change
 
@@ -43,7 +44,7 @@ Set `$game` to the same RimWorld installation used for the build.
 | Lighting performance | `Tests/LightingPerformance/Run-LightingPerformance.ps1 -RimWorldPath $game -Full`. [Limits](Tests/LightingPerformance/README.md) are in added ms per tick |
 | CE lighting or night vision | `Tests/Optics/Run-Optics.ps1 -RimWorldDir $game` with a compatible CE installation |
 | Game startup or optional-mod integration | `Tests/Runtime/Run-Runtime.ps1 -RimWorldDir $game` with the relevant `-Case` |
-| Packaged assembly, Defs or textures | `Tests/VerifyPackage.ps1` (defaults to RimWorld 1.7) |
+| Packaged assembly, Defs, languages or textures | `package.ps1`, which runs `Tests/VerifyPackage.ps1` on `dist/DirectedSearchlights` |
 
 For the coordination check, build the DLL first. The runner uses this checkout in the selected game's Mods folder, staging a temporary junction when needed, and checks the loaded assembly's MVID in every phase.
 
@@ -52,6 +53,8 @@ Use the existing harness runners and their isolated save-data profiles. Keep the
 ## Working together
 
 Keep changes scoped and preserve unrelated worktree edits. Do not run builds or harnesses at the same time when they write to the same outputs or staging junction.
+
+This section is the user's standing, explicit request to use subagents in this repository; no further request is needed. Delegate to the named role when a task needs a search across several files, a game API comparison, or a separate compatibility fixture. Handle single-file edits and quick lookups directly.
 
 Delegate bounded, independent questions, such as comparing a game API across versions or running a separate compatibility fixture. The main session splits the work, decides what evidence is needed, combines the results and runs the final checks. It also keeps decisions that cross sources or change simulation semantics.
 

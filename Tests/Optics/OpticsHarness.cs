@@ -62,7 +62,7 @@ namespace SearchlightOpticsHarness
         private static void Setup()
         {
             var map = Find.CurrentMap;
-            // This fixture measures the endpoint glower; new games with Harmony default to precise lighting.
+            // This fixture measures the endpoint glower; new games default to precise lighting.
             Current.Game.GetComponent<SearchlightLightingGame>().SetMode(SearchlightLightingMode.LegacyEndpoint);
             IntVec3 origin = map.Center + new IntVec3(-20, 0, 0);
             for (int z = -4; z <= 4; z++)

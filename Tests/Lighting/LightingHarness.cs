@@ -115,8 +115,7 @@ namespace SearchlightLightingHarness
             const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
             var adapter = assembly.GetType("DirectedSearchlights.LightingIntegration", throwOnError: true);
             bool available = (bool)adapter.GetProperty("Available", flags).GetValue(null);
-            var status = adapter.GetProperty("Status", flags).GetValue(null);
-            Record($"adapterAvailable={available}; adapterStatus={status}");
+            Record($"adapterAvailable={available}");
             Check(available, "lighting adapter is available");
             setCell = adapter.GetMethod("SetCell", flags, null, new[] { typeof(Map), typeof(int), typeof(byte) }, null);
             clearMap = adapter.GetMethod("ClearMap", flags, null, new[] { typeof(Map) }, null);

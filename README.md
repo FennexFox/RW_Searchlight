@@ -9,9 +9,10 @@ The mod includes English and Korean in-game text.
 
 ## Installation and controls
 
-This folder is the mod root. Enable **Directed Searchlights** in RimWorld's
-Mods menu and restart the game. The mod includes a built assembly. Harmony is
-optional and enables lighting for pawns inside the beam. After
+This folder is the mod root. The mod requires
+[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077).
+Enable Harmony and **Directed Searchlights** in RimWorld's Mods menu, with
+Harmony first, and restart the game. The mod includes a built assembly. After
 researching Electricity, build either light from the Security category and
 connect it to power:
 
@@ -103,8 +104,7 @@ diameter, the beam is about two cells wide where it is blocked halfway along a
 60-cell aim.
 
 In Mod Settings, **Lighting in this save** selects how a searchlight illuminates
-the ground. With Harmony enabled, new games start with **Pawns in beam**.
-Without Harmony they use **Endpoint only**. Existing saves keep their setting,
+the ground. New games start with **Pawns in beam**. Existing saves keep their setting,
 and saves from versions without this setting open with **Endpoint only**.
 
 **Pawns in beam** gives gameplay light to every spawned pawn reached by the
@@ -166,11 +166,32 @@ Run from PowerShell in this mod folder:
 .\build.ps1 -RimWorldPath 'D:\SteamLibrary\steamapps\common\RimWorld'
 ```
 
+Harmony is a build reference. The build finds it in the game's `Mods/Harmony`
+folder or in the Steam Workshop folder. Pass `-HarmonyPath` with the path of
+its `0Harmony.dll` when it is elsewhere.
+
 The script checks that the selected game installation is RimWorld 1.7 and
 writes `Assemblies/DirectedSearchlights.dll`. The target builds from the
 shared C# source and uses the game's compatibility assemblies. Make building
-Def changes in `Defs`. Game assemblies are build references and are not
-distributed with the mod.
+Def changes in `Defs`. Game and Harmony assemblies are not distributed with
+the mod.
+
+### Release package
+
+```powershell
+.\package.ps1
+```
+
+After a build, this copies `About`, `Assemblies`, `Defs`, `Languages` and
+`Textures` to `dist/DirectedSearchlights` and checks the result with
+`Tests/VerifyPackage.ps1`. The game uploads a mod's whole folder to the
+Workshop, so upload the packaged copy. Keep it out of a `Mods` folder that also
+contains this checkout, because both have the same package ID.
+
+The first upload writes `About/PublishedFileId.txt` in the uploaded folder. If
+you uploaded from a copy elsewhere, copy that file to `About` in this checkout.
+If you uploaded from `dist/DirectedSearchlights`, the next `package.ps1` run
+copies it. Commit the file so that later releases update the same Workshop item.
 
 ## Credits and references
 

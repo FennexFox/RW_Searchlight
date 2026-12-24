@@ -137,7 +137,7 @@ namespace SearchlightRuntimeHarness
         {
             var map = Find.CurrentMap;
             Write("setup-begin; elapsedMs=" + Clock.ElapsedMilliseconds);
-            // This fixture measures the endpoint glower; new games with Harmony default to precise lighting.
+            // This fixture measures the endpoint glower; new games default to precise lighting.
             Current.Game.GetComponent<SearchlightLightingGame>().SetMode(SearchlightLightingMode.LegacyEndpoint);
             origin = FindOpenFixture(map);
             Write("open-fixture; origin=" + origin + "; elapsedMs=" + Clock.ElapsedMilliseconds);

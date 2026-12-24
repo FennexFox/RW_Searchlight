@@ -1,54 +1,53 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using RimWorld;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Threading;
+using HarmonyLib;
+using RimWorld;
 using UnityEngine;
 using Verse;
 
 namespace DirectedSearchlights
 {
-    /// <summary>Optional Harmony bridge for sparse per-cell accumulated glow.</summary>
+    /// <summary>Adds the searchlights' sparse per-cell light to the glow grid's accumulated glow.</summary>
+    [StaticConstructorOnStartup]
     internal static class LightingIntegration
     {
-        private const string HarmonyOwnerId = "directedsearchlights.lighting";
-        private static readonly object InitializeLock = new object();
         private static readonly ConditionalWeakTable<GlowGrid, MapState> States =
             new ConditionalWeakTable<GlowGrid, MapState>();
 
-        private static volatile bool initializationAttempted;
-        private static volatile bool available;
-        private static string status = "Not initialized.";
-        private static readonly List<Action> hookCleanupActions = new List<Action>();
-        internal static bool Failed
-        {
-            get
-            {
-                lock (InitializeLock)
-                    return initializationAttempted && !available && hookCleanupActions.Count == 0;
-            }
-        }
-        internal static bool MissingHarmony { get; private set; }
+        /// <summary>False when the glow grid could not be patched. The startup log has the reason.</summary>
+        internal static bool Available { get; }
 
-        internal static bool Available
+        static LightingIntegration()
         {
-            get
+            try
             {
-                EnsureInitialized();
-                return available;
+                Patch();
+                Available = true;
+            }
+            catch (Exception exception)
+            {
+                Log.Error("[Directed Searchlights] Could not patch GlowGrid on RimWorld " + VersionControl.CurrentVersionString +
+                    ". Searchlights only light the end of the beam. " + exception);
             }
         }
 
-        internal static string Status
+        private static void Patch()
         {
-            get
-            {
-                EnsureInitialized();
-                return Volatile.Read(ref status);
-            }
+            MethodInfo update = GlowGridMethod(nameof(GlowGrid.GlowGridUpdate_First));
+            MethodInfo accumulatedGlow = GlowGridMethod("GetAccumulatedGlowAt", typeof(int), typeof(bool));
+            var harmony = new Harmony("directedsearchlights.lighting");
+            harmony.Patch(update, prefix: new HarmonyMethod(typeof(LightingIntegration), nameof(GlowGridUpdatePrefix)));
+            harmony.Patch(accumulatedGlow, postfix: new HarmonyMethod(typeof(LightingIntegration), nameof(AccumulatedGlowPostfix)));
         }
+
+        private static MethodInfo GlowGridMethod(string name, params Type[] parameters) =>
+            AccessTools.DeclaredMethod(typeof(GlowGrid), name, parameters) ??
+            throw new MissingMethodException("GlowGrid." + name + "(" + string.Join(", ", parameters.Select(type => type.Name)) +
+                ") was not found. This version of Directed Searchlights does not support this game version.");
 
         /// <summary>
         /// Sets one grayscale raw RGB channel value. Zero removes the entry.
@@ -60,11 +59,6 @@ namespace DirectedSearchlights
             if (map == null) throw new ArgumentNullException(nameof(map));
             if ((uint)index >= (uint)map.cellIndices.NumGridCells) throw new ArgumentOutOfRangeException(nameof(index));
 
-            EnsureInitialized();
-            if (!available) throw new InvalidOperationException(Status);
-
-            GlowGrid glowGrid = map.glowGrid;
-            if (glowGrid == null) throw new InvalidOperationException("Map has no GlowGrid.");
             var state = GetState(map);
             lock (state) state.Set(index, intensity);
         }
@@ -103,204 +97,9 @@ namespace DirectedSearchlights
 
         internal static void ForgetMap(Map map) => States.Remove(map.glowGrid);
 
-        private static void EnsureInitialized()
+        private static void AccumulatedGlowPostfix(GlowGrid __instance, int index, ref Color32 __result)
         {
-            if (initializationAttempted && available) return;
-            lock (InitializeLock)
-            {
-                if (initializationAttempted && available) return;
-                if (hookCleanupActions.Count > 0)
-                {
-                    Exception cleanupFailure = RetryHookCleanup(hookCleanupActions);
-                    if (cleanupFailure != null)
-                    {
-                        SetStatus("Unavailable: could not remove stale lighting hooks: " + Unwrap(cleanupFailure).Message);
-                        initializationAttempted = true;
-                        return;
-                    }
-
-                    // A failed release or partial install left these callbacks
-                    // behind. Reinitialize only after every old hook is gone.
-                    initializationAttempted = false;
-                }
-                if (initializationAttempted) return;
-                try
-                {
-                    string gameVersion = VersionControl.CurrentVersionString ?? string.Empty;
-                    bool is16 = gameVersion.StartsWith("1.6.", StringComparison.Ordinal);
-                    bool is17 = gameVersion.StartsWith("1.7.", StringComparison.Ordinal);
-                    if (!is16 && !is17)
-                    {
-                        SetStatus("Unavailable: RimWorld " + gameVersion + " has no verified lighting hook profile.");
-                        return;
-                    }
-
-                    Assembly harmonyAssembly = FindHarmonyAssembly();
-                    if (harmonyAssembly == null)
-                    {
-                        MissingHarmony = true;
-                        SetStatus("Unavailable: optional Harmony (0Harmony) is not loaded; vanilla lighting is unchanged.");
-                        return;
-                    }
-
-                    Type harmonyType = harmonyAssembly.GetType("HarmonyLib.Harmony", false);
-                    Type harmonyMethodType = harmonyAssembly.GetType("HarmonyLib.HarmonyMethod", false);
-                    if (harmonyType == null || harmonyMethodType == null)
-                    {
-                        SetStatus("Unavailable: the loaded 0Harmony assembly does not expose HarmonyLib.Harmony and HarmonyLib.HarmonyMethod.");
-                        return;
-                    }
-
-                    Type glowGridType = typeof(Map).Assembly.GetType("Verse.GlowGrid", false);
-                    MethodInfo getAccumulatedGlow = glowGridType?.GetMethod(
-                        "GetAccumulatedGlowAt",
-                        BindingFlags.Instance | BindingFlags.NonPublic,
-                        null,
-                        new[] { typeof(int), typeof(bool) },
-                        null);
-                    MethodInfo updateFirst = glowGridType?.GetMethod(
-                        "GlowGridUpdate_First",
-                        BindingFlags.Instance | BindingFlags.Public,
-                        null,
-                        Type.EmptyTypes,
-                        null);
-                    if (getAccumulatedGlow == null || updateFirst == null)
-                    {
-                        SetStatus("Unavailable: RimWorld " + gameVersion + " does not match its verified GlowGrid signatures.");
-                        return;
-                    }
-
-                    MethodInfo patchMethod = FindHarmonyPatchMethod(harmonyType, harmonyMethodType);
-                    MethodInfo unpatchMethod = harmonyType.GetMethod(
-                        "Unpatch",
-                        BindingFlags.Instance | BindingFlags.Public,
-                        null,
-                        new[] { typeof(MethodBase), typeof(MethodInfo) },
-                        null);
-                    if (patchMethod == null || unpatchMethod == null)
-                    {
-                        SetStatus("Unavailable: loaded Harmony lacks compatible Patch/Unpatch methods.");
-                        return;
-                    }
-
-                    object harmony = Activator.CreateInstance(harmonyType, new object[] { HarmonyOwnerId });
-                    MethodInfo postfixMethod = typeof(LightingIntegration).GetMethod(
-                        nameof(AccumulatedGlowPostfix), BindingFlags.Static | BindingFlags.NonPublic);
-                    MethodInfo prefixMethod = typeof(LightingIntegration).GetMethod(
-                        nameof(GlowGridUpdatePrefix), BindingFlags.Static | BindingFlags.NonPublic);
-                    object postfix = Activator.CreateInstance(harmonyMethodType, new object[] { postfixMethod });
-                    object prefix = Activator.CreateInstance(harmonyMethodType, new object[] { prefixMethod });
-                    try
-                    {
-                        hookCleanupActions.Add(() => unpatchMethod.Invoke(harmony, new object[] { updateFirst, prefixMethod }));
-                        InvokePatch(patchMethod, harmony, updateFirst, prefix, null);
-                        hookCleanupActions.Add(() => unpatchMethod.Invoke(harmony, new object[] { getAccumulatedGlow, postfixMethod }));
-                        InvokePatch(patchMethod, harmony, getAccumulatedGlow, null, postfix);
-                    }
-                    catch (Exception installException)
-                    {
-                        Exception cleanupException = RetryHookCleanup(hookCleanupActions);
-                        if (cleanupException != null)
-                            throw new InvalidOperationException(
-                                "Hook installation failed (" + Unwrap(installException).Message + ") and cleanup failed (" +
-                                Unwrap(cleanupException).Message + ").", installException);
-                        throw;
-                    }
-
-                    available = true;
-                    SetStatus("Available: RimWorld " + (is16 ? "1.6" : "1.7") +
-                        " hooks GlowGrid.GetAccumulatedGlowAt(Int32, Boolean); changed cells invalidate ground meshes and glow listeners.");
-                }
-                catch (Exception exception)
-                {
-                    SetStatus("Unavailable: could not install the optional GlowGrid hooks: " + Unwrap(exception).Message);
-                }
-                finally { initializationAttempted = true; }
-            }
-        }
-
-        internal static void Release()
-        {
-            lock (InitializeLock)
-            {
-                if (!available && hookCleanupActions.Count == 0) return;
-                available = false;
-                Exception cleanupFailure = RetryHookCleanup(hookCleanupActions);
-                if (cleanupFailure == null)
-                {
-                    initializationAttempted = false;
-                }
-                else
-                {
-                    SetStatus("Could not remove lighting hooks: " + Unwrap(cleanupFailure).Message);
-                    Log.Warning("[Directed Searchlights] " + status);
-                }
-            }
-        }
-
-        private static Assembly FindHarmonyAssembly()
-        {
-            Assembly[] loaded = AppDomain.CurrentDomain.GetAssemblies();
-            for (int i = 0; i < loaded.Length; i++)
-            {
-                if (loaded[i].GetType("HarmonyLib.Harmony", false) != null) return loaded[i];
-            }
-
-            try
-            {
-                Assembly harmony = Assembly.Load("0Harmony");
-                return harmony.GetType("HarmonyLib.Harmony", false) == null ? null : harmony;
-            }
-            catch
-            {
-                return null;
-            }
-        }
-
-        private static MethodInfo FindHarmonyPatchMethod(Type harmonyType, Type harmonyMethodType)
-        {
-            MethodInfo[] methods = harmonyType.GetMethods(BindingFlags.Instance | BindingFlags.Public);
-            for (int i = 0; i < methods.Length; i++)
-            {
-                if (methods[i].Name != "Patch") continue;
-                ParameterInfo[] parameters = methods[i].GetParameters();
-                if (parameters.Length == 5 && parameters[0].ParameterType == typeof(MethodBase) &&
-                    parameters[1].ParameterType == harmonyMethodType && parameters[2].ParameterType == harmonyMethodType &&
-                    parameters[3].ParameterType == harmonyMethodType && parameters[4].ParameterType == harmonyMethodType)
-                {
-                    return methods[i];
-                }
-            }
-            return null;
-        }
-
-        private static void InvokePatch(MethodInfo patchMethod, object harmony, MethodBase target, object prefix, object postfix)
-        {
-            patchMethod.Invoke(harmony, new object[] { target, prefix, postfix, null, null });
-        }
-
-        private static Exception RetryHookCleanup(IList<Action> cleanupActions)
-        {
-            var failedActions = new List<Action>();
-            Exception firstFailure = null;
-            for (int i = 0; i < cleanupActions.Count; i++)
-            {
-                Action cleanup = cleanupActions[i];
-                try { cleanup(); }
-                catch (Exception exception)
-                {
-                    failedActions.Add(cleanup);
-                    if (firstFailure == null) firstFailure = exception;
-                }
-            }
-            cleanupActions.Clear();
-            for (int i = 0; i < failedActions.Count; i++) cleanupActions.Add(failedActions[i]);
-            return firstFailure;
-        }
-
-        private static void AccumulatedGlowPostfix(object __instance, int index, ref Color32 __result)
-        {
-            if (!available || !States.TryGetValue((GlowGrid)__instance, out var state)) return;
+            if (!States.TryGetValue(__instance, out var state)) return;
             byte intensity;
             lock (state)
                 if (!state.Intensities.TryGetValue(index, out intensity)) return;
@@ -336,18 +135,6 @@ namespace DirectedSearchlights
                 state.Draining.Clear();
                 if (start != 0L) state.FlushTicks += Stopwatch.GetTimestamp() - start;
             }
-        }
-
-        private static void SetStatus(string value)
-        {
-            Volatile.Write(ref status, value);
-        }
-
-        private static Exception Unwrap(Exception exception)
-        {
-            return exception is TargetInvocationException invocation && invocation.InnerException != null
-                ? invocation.InnerException
-                : exception;
         }
 
         private sealed class MapState
