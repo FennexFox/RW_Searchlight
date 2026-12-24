@@ -30,7 +30,7 @@ The runner prints a `Result:` path before launching RimWorld. Each completed
 window is appended there. For a full run, check the loaded assembly MVID, the
 72 sample rows, three map unloads and the terminal fixture result before
 interpreting the timing gate. An exit code of 1 also occurs when a complete
-run misses the thresholds. The [issue #9 baseline](../../docs/verification/issue-9/baseline/README.md) has
+run misses the thresholds. The [issue #9 result](../../docs/verification/issue-9/result/README.md) has
 the current full run. The [candidate record](../../docs/verification/issue-4/candidate/README.md)
 has the separate crossing measurements.
 
@@ -60,8 +60,12 @@ with fifty pawns:
 ./Tests/LightingPerformance/Run-LightingPerformance.ps1 -RimWorldPath $game -Counts 10 -PawnCount 50 -Workloads 'NoCover,StaticCover,DenseCover' -OpticsProfile
 ```
 
-`-OpticsProfile` passes the bare `-ds-optics-profile` launch flag and requires
-an instrumented Searchlight assembly. Each measured sample then includes all
+`-OpticsProfile` passes the bare `-ds-optics-profile` launch flag. The shipped DLL
+has no profiler, so the runner builds a diagnostic DLL, uses it in `Assemblies`
+during the run and restores the shipped DLL afterwards
+([DiagnosticBuild.ps1](../DiagnosticBuild.ps1)). If the run is killed before that,
+run `build.ps1` again. `package.ps1` rejects a diagnostic DLL. An older checkout
+passed with `-ModPath` that already contains the profiler is used as it is. Each measured sample then includes all
 profiler counters and each stage's calls, inclusive ticks, and exclusive ticks.
 The sample records the Stopwatch frequency and whether the existing beam and
 GlowGrid diagnostics were active; it also reports shadow-index availability

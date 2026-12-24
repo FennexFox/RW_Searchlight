@@ -29,10 +29,8 @@ namespace DirectedSearchlights
         internal readonly bool IsValid;
         internal readonly bool ScanXMajor;
         internal readonly int ScanMajorSign;
-        internal readonly int ScanMajorSteps;
         internal readonly float ScanMajorMagnitude;
         internal readonly float ScanMinorComponent;
-        internal readonly float ScanMinorHalfSpan;
 
         internal BeamPose(int originX, int originZ, float heading, float range, float diameter)
         {
@@ -59,11 +57,6 @@ namespace DirectedSearchlights
             ScanMajorSign = majorComponent < 0f ? -1 : 1;
             ScanMajorMagnitude = Math.Abs(majorComponent);
             ScanMinorComponent = ScanXMajor ? ForwardZ : ForwardX;
-            ScanMajorSteps = (int)Math.Ceiling(Range);
-            float maximumHalfWidth = Math.Max(LensHalfWidth, CapDepth);
-            ScanMinorHalfSpan = ScanMajorMagnitude > 0f
-                ? maximumHalfWidth * (1f + LaneTolerance) / ScanMajorMagnitude + 0.0001f
-                : Range;
         }
 
         internal float WidthAtDepth(float depth)
@@ -109,21 +102,6 @@ namespace DirectedSearchlights
             maxZ = centerZ + maximumAlongZ + lateralZ;
         }
 
-        /// <summary>
-        /// Return a conservative, tight minor-axis interval for one forward
-        /// step on the dominant grid axis. Every covered cell center lies in
-        /// one of these intervals; TryGetLane remains the exact final test.
-        /// </summary>
-        internal void GetScanRowBounds(int forwardStep, out bool xMajor, out int relativeMajor,
-            out int minimumRelativeMinor, out int maximumRelativeMinor)
-        {
-            xMajor = ScanXMajor;
-            relativeMajor = forwardStep * ScanMajorSign;
-            float centerMinor = forwardStep * ScanMinorComponent / ScanMajorMagnitude;
-            minimumRelativeMinor = (int)Math.Floor(centerMinor - ScanMinorHalfSpan);
-            maximumRelativeMinor = (int)Math.Ceiling(centerMinor + ScanMinorHalfSpan);
-        }
-
         internal bool IsPotentialBlockerCell(int relativeX, int relativeZ)
         {
             if (!IsValid) return false;
@@ -154,21 +132,9 @@ namespace DirectedSearchlights
         }
 
         /// <summary>
-        /// Resolve the ray from the finite lens to a cell center. The returned
-        /// offsets are relative to the building center for BeamGrid.Trace.
+        /// Resolve the ray from the finite lens to a point on the given lane. The
+        /// returned offsets are relative to the building center for BeamGrid.Trace.
         /// </summary>
-        internal bool TryGetSampleRay(int cellX, int cellZ, out float lane, out float depth,
-            out float rayX, out float rayZ, out float rayLength, out float offsetX, out float offsetZ)
-        {
-            lane = depth = rayX = rayZ = rayLength = offsetX = offsetZ = 0f;
-            float relativeX = cellX - OriginX;
-            float relativeZ = cellZ - OriginZ;
-            if (!TryGetLane(relativeX, relativeZ, out lane, out depth)) return false;
-
-            return GetSampleRay(relativeX, relativeZ, lane,
-                out rayX, out rayZ, out rayLength, out offsetX, out offsetZ);
-        }
-
         internal bool GetSampleRay(float relativeX, float relativeZ, float lane,
             out float rayX, out float rayZ, out float rayLength, out float offsetX, out float offsetZ)
         {

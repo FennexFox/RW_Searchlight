@@ -60,7 +60,7 @@ namespace DirectedSearchlights
         ReceiverSampleTests
     }
 
-    // Profiling is enabled only in diagnostic runs. Nested stage scopes retain
+    // Compiled only into diagnostic builds, and enabled there by a launch flag. Nested stage scopes retain
     // both inclusive and exclusive time so their totals are not double-counted.
     internal static class OpticsProfiler
     {

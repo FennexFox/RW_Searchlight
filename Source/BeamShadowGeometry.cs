@@ -77,13 +77,17 @@ namespace DirectedSearchlights
         internal List<Hit> VisualHits(BeamPose pose, IReadOnlyList<CoverCell> cells, float leftLane, float rightLane,
             long snapshotRevision = long.MinValue)
         {
+#if OPTICS_PROFILER
             OpticsProfiler.Add(OpticsProfileCounter.VisualHitsCalls);
             using OpticsProfiler.Scope visualHitsScope = OpticsProfiler.Measure(OpticsProfileStage.VisualHits);
+#endif
             CollectHits(pose, cells, 0.5f * (leftLane + rightLane), snapshotRevision);
             orderedHits.Clear();
             foreach (Hit hit in hitsByThing.Values) orderedHits.Add(hit);
             orderedHits.Sort(CompareHits);
+#if OPTICS_PROFILER
             OpticsProfiler.Add(OpticsProfileCounter.VisualCoverHits, orderedHits.Count);
+#endif
             return orderedHits;
         }
 
@@ -97,17 +101,17 @@ namespace DirectedSearchlights
 
         private void CollectHits(BeamPose pose, IReadOnlyList<CoverCell> cells, float lane, long snapshotRevision)
         {
+#if OPTICS_PROFILER
             OpticsProfiler.Add(OpticsProfileCounter.CollectHitsCalls);
             using OpticsProfiler.Scope collectHitsScope = OpticsProfiler.Measure(OpticsProfileStage.CollectHits);
+#endif
             hitsByThing.Clear();
             var ray = new LaneRay(pose, lane);
-            bool profile = OpticsProfiler.Enabled;
             // Convergent poses and unversioned callers stay on the exact scan.
             bool indexed = pose.IsValid && cells.Count > DirectScanThreshold && snapshotRevision != long.MinValue &&
                 lane >= -1.01f && lane <= 1.01f && pose.Spread >= 0f &&
                 EnsureLaneBinIndex(pose, cells, snapshotRevision);
-            long coverCellsExamined = 0, intersectionTests = 0, hits = 0;
-            int exactTests = 0;
+            int coverCellsExamined, exactTests = 0;
             if (indexed)
             {
                 int bin = LaneBin(lane);
@@ -118,40 +122,34 @@ namespace DirectedSearchlights
                 {
                     int cellIndex = laneBinCells[candidate];
                     if (lane < minimumLaneByCell[cellIndex] || lane > maximumLaneByCell[cellIndex]) continue;
-                    if (recordCandidateStatistics) exactTests++;
-                    if (profile) intersectionTests++;
-                    CoverCell cell = cells[cellIndex];
-                    if (!ray.GetExit(cell, true, out float exit)) continue;
-                    if (profile) hits++;
-                    if (!hitsByThing.TryGetValue(cell.ThingId, out Hit hit) || exit > hit.Exit)
-                        hitsByThing[cell.ThingId] = new Hit(cell, exit);
+                    exactTests++;
+                    CollectHit(ray, cells[cellIndex]);
                 }
             }
             else
             {
-                coverCellsExamined = cells.Count;
-                for (int i = 0; i < cells.Count; i++)
-                {
-                    CoverCell cell = cells[i];
-                    if (recordCandidateStatistics) exactTests++;
-                    if (profile) intersectionTests++;
-                    if (!ray.GetExit(cell, true, out float exit)) continue;
-                    if (profile) hits++;
-                    if (!hitsByThing.TryGetValue(cell.ThingId, out Hit hit) || exit > hit.Exit)
-                        hitsByThing[cell.ThingId] = new Hit(cell, exit);
-                }
+                coverCellsExamined = exactTests = cells.Count;
+                for (int i = 0; i < cells.Count; i++) CollectHit(ray, cells[i]);
             }
             if (recordCandidateStatistics)
             {
-                LastCoverCellsExamined = (int)coverCellsExamined;
+                LastCoverCellsExamined = coverCellsExamined;
                 LastIntersectionTests = exactTests;
             }
-            if (profile)
-            {
-                OpticsProfiler.Add(OpticsProfileCounter.ShadowCoverCandidates, coverCellsExamined);
-                OpticsProfiler.Add(OpticsProfileCounter.ShadowIntersectionTests, intersectionTests);
-                OpticsProfiler.Add(OpticsProfileCounter.ShadowHits, hits);
-            }
+#if OPTICS_PROFILER
+            OpticsProfiler.Add(OpticsProfileCounter.ShadowCoverCandidates, coverCellsExamined);
+            OpticsProfiler.Add(OpticsProfileCounter.ShadowIntersectionTests, exactTests);
+#endif
+        }
+
+        private void CollectHit(in LaneRay ray, CoverCell cell)
+        {
+            if (!ray.GetExit(cell, true, out float exit)) return;
+#if OPTICS_PROFILER
+            OpticsProfiler.Add(OpticsProfileCounter.ShadowHits);
+#endif
+            if (!hitsByThing.TryGetValue(cell.ThingId, out Hit hit) || exit > hit.Exit)
+                hitsByThing[cell.ThingId] = new Hit(cell, exit);
         }
 
         private bool EnsureLaneBinIndex(BeamPose pose, IReadOnlyList<CoverCell> cells, long snapshotRevision)
@@ -313,11 +311,6 @@ namespace DirectedSearchlights
         {
             private readonly float startX, startZ;
             private readonly float rateX, rateZ;
-
-            internal float StartX => startX;
-            internal float StartZ => startZ;
-            internal float RateX => rateX;
-            internal float RateZ => rateZ;
 
             internal LaneRay(BeamPose pose, float lane)
             {

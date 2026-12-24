@@ -50,20 +50,14 @@ namespace DirectedSearchlights
                 ") was not found. This version of Directed Searchlights does not support this game version.");
 
         /// <summary>
-        /// Sets one grayscale raw RGB channel value. Zero removes the entry.
-        /// Accumulated-glow reads are O(1); changed cells are dirtied on the
-        /// owning GlowGrid's update thread.
+        /// The published grayscale value of each lit cell. Only the simulation changes it,
+        /// through <see cref="SetCells"/> and <see cref="ClearMap"/>, so the simulation can
+        /// read it without the lock. Other readers must hold the lock, as the glow getter does.
         /// </summary>
-        internal static void SetCell(Map map, int index, byte intensity)
-        {
-            if (map == null) throw new ArgumentNullException(nameof(map));
-            if ((uint)index >= (uint)map.cellIndices.NumGridCells) throw new ArgumentOutOfRangeException(nameof(index));
-
-            var state = GetState(map);
-            lock (state) state.Set(index, intensity);
-        }
+        internal static Dictionary<int, byte> CellMaximums(Map map) => GetState(map).Intensities;
 
         // The simulation owns the change buffer. Queries see a complete published pose.
+        // Zero removes a cell. Changed cells are dirtied on the GlowGrid's update thread.
         internal static void SetCells(Map map, Dictionary<int, byte> changes)
         {
             if (changes.Count == 0) return;
@@ -79,13 +73,16 @@ namespace DirectedSearchlights
 
         private static MapState AddState(Map map) => States.GetValue(map.glowGrid, _ => new MapState(map));
 
-        internal static void ClearMap(Map map)
+        /// <summary>Removes all cells and returns how many there were.</summary>
+        internal static int ClearMap(Map map)
         {
-            if (map?.glowGrid == null || !States.TryGetValue(map.glowGrid, out var state)) return;
+            if (map?.glowGrid == null || !States.TryGetValue(map.glowGrid, out var state)) return 0;
             lock (state)
             {
+                int count = state.Intensities.Count;
                 foreach (int index in state.Intensities.Keys) state.Pending.Add(index);
                 state.Intensities.Clear();
+                return count;
             }
         }
 

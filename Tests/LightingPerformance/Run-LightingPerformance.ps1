@@ -21,6 +21,7 @@ $game = (Resolve-Path -LiteralPath $RimWorldPath).Path
 $modRoot = if ($ModPath) { $ModPath } else { Join-Path $PSScriptRoot '../..' }
 $mod = (Resolve-Path -LiteralPath $modRoot).Path
 . (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')
+. (Join-Path $PSScriptRoot '../DiagnosticBuild.ps1')
 $version = Get-Content -LiteralPath (Join-Path $game 'Version.txt') -TotalCount 1
 if ($version -notmatch '^1\.7\.') { throw "Expected RimWorld 1.7, found $version" }
 $gameVersion = '1.7'
@@ -80,7 +81,6 @@ $items = ($mods | ForEach-Object { '    <li>' + $_ + '</li>' }) -join "`r`n"
 '<Prefs><devMode>True</devMode><pauseOnLoad>False</pauseOnLoad><runInBackground>True</runInBackground><automaticPauseMode>Never</automaticPauseMode></Prefs>' |
     Set-Content -LiteralPath (Join-Path $config 'Prefs.xml') -Encoding utf8
 $assembly = Get-SearchlightAssemblyPath $mod
-$expectedMvid = Get-AssemblyMvid $assembly
 $result = Join-Path $profile 'lighting-performance.txt'
 Write-Output "Profile: $profile"
 Write-Output "Result: $result"
@@ -88,7 +88,10 @@ $junction = Join-Path $game 'Mods/SearchlightLightingPerformanceHarness'
 $checkoutJunction = $null
 $createdHarnessJunction = $false
 $process = $null
+$shippedAssembly = $null
 try {
+    if ($OpticsProfile) { $shippedAssembly = Install-DiagnosticAssembly $mod $game $harmonyAssembly $profile }
+    $expectedMvid = Get-AssemblyMvid $assembly
     $checkoutJunction = Add-SearchlightCheckoutToGame $game $mod 'SearchlightLightingPerformanceMod'
     if (Test-Path -LiteralPath $junction) { throw "Refusing to replace existing path: $junction" }
     New-Item -ItemType Junction -Path $junction -Target $harness | Out-Null
@@ -133,5 +136,6 @@ finally {
         }
         [IO.Directory]::Delete($junction, $false)
     }
-    Remove-SearchlightCheckoutJunction $checkoutJunction
+    try { Remove-SearchlightCheckoutJunction $checkoutJunction }
+    finally { Restore-ShippedAssembly $shippedAssembly }
 }

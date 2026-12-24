@@ -13,13 +13,13 @@ if ($RenderedPerformance) { $PreciseLighting = $true }
 $game = (Resolve-Path -LiteralPath $RimWorldPath).Path
 $mod = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 . (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')
+. (Join-Path $PSScriptRoot '../DiagnosticBuild.ps1')
 $exe = Join-Path $game 'RimWorld.exe'
 if (!(Test-Path -LiteralPath $exe -PathType Leaf) -or
     !(Test-Path -LiteralPath (Join-Path $game 'Assembly-CSharp.dll') -PathType Leaf)) {
     throw "The visual harness requires a RimWorld 1.7 installation: $game"
 }
 $gameVersion = '1.7'
-$expectedMvid = Get-AssemblyMvid (Join-Path $mod 'Assemblies/DirectedSearchlights.dll')
 $profileKind = if ($RenderedPerformance) {
     if ($EagerBaseline) { 'SearchlightVisual-rendered-baseline-' } else { 'SearchlightVisual-rendered-' }
 } elseif ($PreciseLighting) { 'SearchlightVisual-precise-' } else { 'SearchlightVisual-' }
@@ -56,7 +56,10 @@ if (Test-Path -LiteralPath $junction) { throw "Refusing to replace existing path
 $createdHarnessJunction = $false
 $checkoutJunction = $null
 $process = $null
+$shippedAssembly = $null
 try {
+    if ($RenderedPerformance) { $shippedAssembly = Install-DiagnosticAssembly $mod $game '' $profile }
+    $expectedMvid = Get-AssemblyMvid (Join-Path $mod 'Assemblies/DirectedSearchlights.dll')
     $checkoutJunction = Add-SearchlightCheckoutToGame $game $mod 'SearchlightVisualMod'
     New-Item -ItemType Junction -Path $junction -Target $harness | Out-Null
     $createdHarnessJunction = $true
@@ -103,5 +106,6 @@ finally {
         }
         [IO.Directory]::Delete($junction, $false)
     }
-    Remove-SearchlightCheckoutJunction $checkoutJunction
+    try { Remove-SearchlightCheckoutJunction $checkoutJunction }
+    finally { Restore-ShippedAssembly $shippedAssembly }
 }

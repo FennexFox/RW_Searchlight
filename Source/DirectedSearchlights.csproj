@@ -13,7 +13,16 @@
     <PathMap>$(MSBuildProjectDirectory)=/DirectedSearchlights/Source</PathMap>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <RimWorldDir Condition="'$(RimWorldDir)' == ''">$(MSBuildProjectDirectory)/../../..</RimWorldDir>
+    <!-- Diagnostic builds use another intermediate folder, so always leave this one out. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**</DefaultItemExcludes>
   </PropertyGroup>
+  <!-- Tests/DiagnosticBuild.ps1 sets this for profiled runs. Shipped builds leave the profiler out. -->
+  <PropertyGroup Condition="'$(OpticsProfiler)' == 'true'">
+    <DefineConstants>$(DefineConstants);OPTICS_PROFILER</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(OpticsProfiler)' != 'true'">
+    <Compile Remove="OpticsProfiler.cs" />
+  </ItemGroup>
   <!-- Build reference only. Players get Harmony from the brrainz.harmony mod. -->
   <PropertyGroup Condition="'$(HarmonyAssemblyPath)' == ''">
     <HarmonyAssemblyPath>$(RimWorldDir)/Mods/Harmony/1.7/Assemblies/0Harmony.dll</HarmonyAssemblyPath>

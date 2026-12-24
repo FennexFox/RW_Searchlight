@@ -60,57 +60,49 @@ namespace DirectedSearchlights
         internal static float Trace(int originX, int originZ, float dx, float dz, float limit,
             Func<int, int, bool> transparent, out int lastX, out int lastZ, float offsetX = 0f, float offsetZ = 0f)
         {
-            bool profile = OpticsProfiler.Enabled;
-            if (profile) OpticsProfiler.Add(OpticsProfileCounter.RayTraceCalls);
-            long cellTests = 0;
+#if OPTICS_PROFILER
+            OpticsProfiler.Add(OpticsProfileCounter.RayTraceCalls);
             using OpticsProfiler.Scope traceScope = OpticsProfiler.Measure(OpticsProfileStage.BeamTrace);
-            try
+#endif
+            int x = originX, z = originZ;
+            lastX = x;
+            lastZ = z;
+            int stepX = dx > 0f ? 1 : -1;
+            int stepZ = dz > 0f ? 1 : -1;
+            float nextX = Math.Abs(dx) < 0.000001f ? float.PositiveInfinity : (0.5f - stepX * offsetX) / Math.Abs(dx);
+            float nextZ = Math.Abs(dz) < 0.000001f ? float.PositiveInfinity : (0.5f - stepZ * offsetZ) / Math.Abs(dz);
+            float deltaX = Math.Abs(dx) < 0.000001f ? float.PositiveInfinity : 1f / Math.Abs(dx);
+            float deltaZ = Math.Abs(dz) < 0.000001f ? float.PositiveInfinity : 1f / Math.Abs(dz);
+            while (true)
             {
-                int x = originX, z = originZ;
+                float t = Math.Min(nextX, nextZ);
+                if (t > limit) return limit;
+#if OPTICS_PROFILER
+                // A blocked corner can stop before its third test, so this is an upper bound.
+                OpticsProfiler.Add(OpticsProfileCounter.RayCellTests, Math.Abs(nextX - nextZ) < 0.00001f ? 3 : 1);
+#endif
+                if (Math.Abs(nextX - nextZ) < 0.00001f)
+                {
+                    if (!transparent(x + stepX, z)) return t;
+                    if (!transparent(x, z + stepZ)) return t;
+                    if (!transparent(x + stepX, z + stepZ)) return t;
+                    x += stepX; z += stepZ;
+                    nextX += deltaX; nextZ += deltaZ;
+                }
+                else if (nextX < nextZ)
+                {
+                    x += stepX;
+                    if (!transparent(x, z)) return t;
+                    nextX += deltaX;
+                }
+                else
+                {
+                    z += stepZ;
+                    if (!transparent(x, z)) return t;
+                    nextZ += deltaZ;
+                }
                 lastX = x;
                 lastZ = z;
-                int stepX = dx > 0f ? 1 : -1;
-                int stepZ = dz > 0f ? 1 : -1;
-                float nextX = Math.Abs(dx) < 0.000001f ? float.PositiveInfinity : (0.5f - stepX * offsetX) / Math.Abs(dx);
-                float nextZ = Math.Abs(dz) < 0.000001f ? float.PositiveInfinity : (0.5f - stepZ * offsetZ) / Math.Abs(dz);
-                float deltaX = Math.Abs(dx) < 0.000001f ? float.PositiveInfinity : 1f / Math.Abs(dx);
-                float deltaZ = Math.Abs(dz) < 0.000001f ? float.PositiveInfinity : 1f / Math.Abs(dz);
-                while (true)
-                {
-                    float t = Math.Min(nextX, nextZ);
-                    if (t > limit) return limit;
-                    if (Math.Abs(nextX - nextZ) < 0.00001f)
-                    {
-                        if (profile) cellTests++;
-                        if (!transparent(x + stepX, z)) return t;
-                        if (profile) cellTests++;
-                        if (!transparent(x, z + stepZ)) return t;
-                        if (profile) cellTests++;
-                        if (!transparent(x + stepX, z + stepZ)) return t;
-                        x += stepX; z += stepZ;
-                        nextX += deltaX; nextZ += deltaZ;
-                    }
-                    else if (nextX < nextZ)
-                    {
-                        x += stepX;
-                        if (profile) cellTests++;
-                        if (!transparent(x, z)) return t;
-                        nextX += deltaX;
-                    }
-                    else
-                    {
-                        z += stepZ;
-                        if (profile) cellTests++;
-                        if (!transparent(x, z)) return t;
-                        nextZ += deltaZ;
-                    }
-                    lastX = x;
-                    lastZ = z;
-                }
-            }
-            finally
-            {
-                if (profile) OpticsProfiler.Add(OpticsProfileCounter.RayCellTests, cellTests);
             }
         }
     }

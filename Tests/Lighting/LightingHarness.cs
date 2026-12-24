@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -38,7 +39,7 @@ namespace SearchlightLightingHarness
         private int readyFrame;
         private int readyTick;
 
-        private MethodInfo setCell;
+        private MethodInfo setCells;
         private MethodInfo clearMap;
         private MethodInfo combatGlowAt;
         private MethodInfo getLightingShift;
@@ -119,9 +120,9 @@ namespace SearchlightLightingHarness
             bool available = (bool)adapter.GetProperty("Available", flags).GetValue(null);
             Record($"adapterAvailable={available}");
             Check(available, "lighting adapter is available");
-            setCell = adapter.GetMethod("SetCell", flags, null, new[] { typeof(Map), typeof(int), typeof(byte) }, null);
+            setCells = adapter.GetMethod("SetCells", flags, null, new[] { typeof(Map), typeof(Dictionary<int, byte>) }, null);
             clearMap = adapter.GetMethod("ClearMap", flags, null, new[] { typeof(Map) }, null);
-            Check(setCell != null && clearMap != null, "lighting adapter test entry points exist");
+            Check(setCells != null && clearMap != null, "lighting adapter test entry points exist");
 
             Check(fixtureSaved == (runPhase == "reload"), "runner opened the expected new game or saved fixture");
             if (!fixtureSaved)
@@ -354,7 +355,7 @@ namespace SearchlightLightingHarness
         }
 
         private void Publish(Map map, IntVec3 cell, byte intensity) =>
-            setCell.Invoke(null, new object[] { map, map.cellIndices.CellToIndex(cell), intensity });
+            setCells.Invoke(null, new object[] { map, new Dictionary<int, byte> { [map.cellIndices.CellToIndex(cell)] = intensity } });
 
         private static float Artificial(Map map, IntVec3 cell) =>
             map.glowGrid.GroundGlowAt(cell, ignoreSky: true);

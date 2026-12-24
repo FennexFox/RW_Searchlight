@@ -32,6 +32,8 @@ if ($libraries.Count -ne 1 -or $libraries[0].Name -ne 'DirectedSearchlights.dll'
 }
 $assembly = [Reflection.AssemblyName]::GetAssemblyName($libraries[0].FullName)
 if ($assembly.Name -ne 'DirectedSearchlights') { throw 'Unexpected assembly identity.' }
+. (Join-Path $PSScriptRoot 'DiagnosticBuild.ps1')
+if (Test-HasOpticsProfiler $libraries[0].FullName) { throw 'The package contains a diagnostic build. Run build.ps1 and package.ps1 again.' }
 
 $defs = @{}
 foreach ($file in Get-ChildItem -LiteralPath (Join-Path $root 'Defs') -Recurse -Filter '*.xml') {

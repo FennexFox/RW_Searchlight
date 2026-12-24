@@ -18,7 +18,8 @@ namespace SearchlightVisualHarness
         private static readonly float[] CameraSizes = { 10f, 27f, 8f, 15f, 16f, 12f, 12f };
         private const BindingFlags InstanceFields = BindingFlags.Instance | BindingFlags.NonPublic;
         private readonly FieldInfo beamField = typeof(Building_Searchlight).GetField("beam", InstanceFields);
-        private readonly FieldInfo meshField = typeof(BeamField).GetField("mesh", InstanceFields);
+        private readonly FieldInfo rendererField = typeof(Building_Searchlight).GetField("beamRenderer", InstanceFields);
+        private readonly FieldInfo meshField;
         private readonly MethodInfo sampleLight = typeof(BeamField).GetMethod("SampleLight", InstanceFields);
         private readonly Dictionary<int, byte> samples = new();
         private readonly Map map;
@@ -51,6 +52,7 @@ namespace SearchlightVisualHarness
             this.record = record;
             this.finish = finish;
             mask = map.GetComponent<VisualLightMask>();
+            meshField = rendererField?.FieldType.GetField("mesh", InstanceFields);
             Check(beamField != null && meshField != null && sampleLight != null && mask != null,
                 "visual fixture found the beam mesh and its authoritative cell sampler");
             Check(Math.Abs(SearchlightSettings.Diameter - 4f) < 0.01f, "visual fixture runs with the default four-cell diameter");
@@ -147,7 +149,7 @@ namespace SearchlightVisualHarness
                 "precise capture has no legacy endpoint glower");
             var beam = (BeamField)beamField.GetValue(lamp);
             sampleLight.Invoke(beam, new object[] { samples });
-            var mesh = (Mesh)meshField.GetValue(beam);
+            var mesh = (Mesh)meshField.GetValue(rendererField.GetValue(lamp));
             Check(mesh != null, "beam mesh uploaded before visual readback");
             var vertices = mesh.vertices;
             var triangles = mesh.triangles;
