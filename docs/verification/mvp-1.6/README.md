@@ -1,35 +1,14 @@
-# Directed Searchlights verification record
+# MVP verification record
 
-This page records observed results, test limitations, and reproduction commands.
-Measurements are labeled as observations; they are not claims of controlled
-performance or gameplay-balance testing.
+This record covers the first release on RimWorld 1.6 and early visual checks on
+1.7, from November 2026. It describes the DLLs of that time. RimWorld 1.6 is no
+longer supported. See the [documentation index](../../README.md) for current
+results and [AGENTS.md](../../../AGENTS.md) for current build and test commands.
 
-## Pawn lighting and cover shadows
+Measurements are observations. They are not controlled performance or
+gameplay-balance tests.
 
-The [pawn lighting report](partial-shadows/README.md) shows the same beam before
-and after an adult enters it, with measured light at the receiving pawn on
-1.6 and 1.7. A separate game capture shows which cells Combat Extended samples.
-
-The issue #4 [candidate performance record](issue-4/candidate/README.md)
-compares whole simulation ticks with endpoint lighting. The
-[stage timings](issue-4/diagnostics/README.md) break down the optics work, and
-the [rendered-frame results](issue-4/frames/README.md) cover camera culling,
-frame times and receiver illumination on both game branches. The
-[1.7 regression record](issue-4/regression/README.md) identifies the release
-candidate DLL used for gameplay, lifecycle, coordination and rendering checks.
-
-## Earlier per-cell beam illumination
-
-The [lighting verification record](illumination/README.md) covers vanilla
-ground glow, the rendered mesh, CE, overlapping lamps, old saves, and tick
-time for both lighting providers.
-
-## Target sharing and detection alerts
-
-The [coordination verification record](coordination/README.md) covers the
-post-MVP packages, including save migration and the night-raid fixture.
-
-## MVP results recorded on 2026-11-18
+## Results recorded on 2026-11-18
 
 **Core MVP acceptance is complete for RimWorld 1.6.** The latest scenario
 run passed the original mode/range/door/roof checks and the additional live
@@ -38,7 +17,7 @@ tracking tests: 15-to-60 range transition (68 intermediate dark ticks),
 60→59→58→59→60→61, resuming the configured 15-cell sweep, retained-target
 priority, visible/distance/ID acquisition ordering, manual validity, power
 loss while the switch remains on, recovery and destruction cleanup.
-See [scenario results](mvp-1.6/scenarios.txt).
+See [scenario results](scenarios.txt).
 
 The tests prohibit teleporting the endpoint glower to an unreached target.
 They intentionally allow a nearby endpoint's radial glow to touch a pawn
@@ -58,16 +37,16 @@ switch-off/on and save/reload. The final CE run also saved NaN/Infinity fixed
 and patrol headings on one lamp and verified they restored to building
 rotation. CE combat glow/penalty remained 0.5/0.5 ON and 0/1 OFF. A separate
 optics run confirmed the advanced goggles reduce the center penalty to 0.2.
-See [vanilla results](mvp-1.6/runtime-vanilla.txt),
-[final CE results](mvp-1.6/runtime-ce.txt) and [optics results](mvp-1.6/optics.txt).
+See [vanilla results](runtime-vanilla.txt),
+[final CE results](runtime-ce.txt) and [optics results](optics.txt).
 Vanilla and optics were run before the visual-only attenuation change; the
 final CE and visual runs used the final DLL above.
 
 The version-aware visual harness passed on 1.6 at 18 and 60 cells and with a
 wall at cell 30. The endpoint remained at cell 29 before that wall, and all
 reached endpoint cells measured 0.5 ground glow at sky glow 0. The [captured
-contact sheet](mvp-1.6/visual.jpg) was inspected for the rounded fade and clean
-wall clipping; [measurements](mvp-1.6/visual.txt) are retained. These figures
+contact sheet](visual.jpg) was inspected for the rounded fade and clean
+wall clipping; [measurements](visual.txt) are retained. These figures
 are not photometric or controlled performance measurements.
 
 The 1.7 DLL remains the earlier rounded-cap build: it was not rebuilt because
@@ -88,8 +67,8 @@ After an initial attempt was blocked by Windows application control
 - With a wall midway through a 60-cell aim, the light moved to cell 29. The
   capture showed the beam stopping at the wall.
 - A close-up confirmed the rounded visual tip and its fade. See the [rounded
-  tip](rounded-tip-1.7.jpg), [wall clipping](rounded-wall-1.7.jpg), and
-  [recorded measurements](visual-results-1.7.txt).
+  tip](../rounded-tip-1.7.jpg), [wall clipping](../rounded-wall-1.7.jpg), and
+  [recorded measurements](../visual-results-1.7.txt).
 
 This was a visual test of fixed aim, endpoint glow, and beam clipping. It did
 not re-verify the full gameplay scenarios, moving-target tracking, save/load,
@@ -179,31 +158,9 @@ incompatibility. To retry with a longer limit:
 .\Tests\Runtime\Run-Runtime.ps1 -Case ao -TimeoutSeconds 1200
 ```
 
-## Reproduction commands
+## Manual door check
 
-Run these commands from the mod root in Windows PowerShell. The build script
-detects the installed RimWorld version. The package check defaults to 1.6; pass
-`-GameVersion 1.7` to check the 1.7 package. Game tests require the relevant
-installed game executable and, for modded cases, the named mods.
-
-```powershell
-.\build.ps1
-.\Tests\VerifyPackage.ps1 -GameVersion 1.6
-.\Tests\VerifyPackage.ps1 -GameVersion 1.7
-dotnet run --project .\Tests\Geometry\GeometryTests.csproj -c Release
-.\Tests\Scenarios\Run-Scenarios.ps1
-.\Tests\Optics\Run-Optics.ps1
-.\Tests\Runtime\Run-Runtime.ps1 -Case vanilla
-.\Tests\Runtime\Run-Runtime.ps1 -Case ce
-.\Tests\Runtime\Run-Runtime.ps1 -Case ao -UseVanillaWeather
-.\Tests\Runtime\Run-Runtime.ps1 -Case both -UseVanillaWeather
-.\Tests\Visual\Run-Visual.ps1
-```
-
-Scenario and runtime harnesses retain result logs in their isolated temporary
-profiles. The visual harness stores its captures and result log in its
-temporary profile. For ordinary play, set a Fixed aim 60 cells away at night
-and place a door midway along the beam: closing the door should stop the beam
-before it, and opening it should restore the endpoint to the target. For CE
-comparisons, keep shooter, target, distance, and weather fixed and exclude
-other lights and muzzle flashes.
+Set a Fixed aim 60 cells away at night and place a door midway along the beam.
+Closing the door should stop the beam before it, and opening it should restore
+the endpoint to the target. For CE comparisons, keep shooter, target, distance
+and weather fixed and exclude other lights and muzzle flashes.

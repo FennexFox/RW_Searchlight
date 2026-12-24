@@ -1,0 +1,44 @@
+# Documentation
+
+## Current status
+
+The mod supports RimWorld 1.7. New games with Harmony start with **Pawns in
+beam** lighting. Games without Harmony, and saves without a lighting mode, use
+**Endpoint only**.
+
+- The [1.7.5041 record](verification/issue-4/5041/README.md) holds the latest
+  release performance run, Combat Extended checks and default-mode checks.
+- The performance limits are defined in the
+  [performance harness guide](../Tests/LightingPerformance/README.md).
+- Combat Extended was tested with a 17.0 development snapshot. Repeat the CE
+  checks when a stable CE release supports RimWorld 1.7.
+
+## Plans
+
+Plans keep the scope and decisions as they were made. Results are in the
+verification records.
+
+| Plan | Status |
+| --- | --- |
+| [Searchlights MVP](plan/searchlights/00-master-plan.md) | Complete on RimWorld 1.6 |
+| [Alerts, target sharing and per-cell lighting](plan/post-mvp/00-master-plan.md) | Complete. Pawn-centered lighting replaced the full per-cell field |
+| [Pawn and cover shadows](plan/partial-shadows/00-master-plan.md) | Complete |
+| [Performance of pawn cover, issue #4](plan/issue-4/00-master-plan.md) | Limits met on 1.7.5041 |
+
+## Verification records
+
+| Record | Contents |
+| --- | --- |
+| [Issue #4 on 1.7.5041](verification/issue-4/5041/README.md) | Current release run, CE checks and default-mode checks |
+| [Issue #4 on 1.7.5028](verification/issue-4/5028/README.md) | Profiling and the optimizations tried |
+| [Issue #4 candidate](verification/issue-4/candidate/README.md), [baseline](verification/issue-4/baseline/README.md), [stage timings](verification/issue-4/diagnostics/README.md), [rendered frames](verification/issue-4/frames/README.md), [regression](verification/issue-4/regression/README.md) | Earlier 1.6 and 1.7 measurements |
+| [Pawn lighting and shadows](verification/partial-shadows/README.md) | Measured light at pawns, and the cells CE samples |
+| [Lighting modes](verification/illumination/README.md) | Glow-grid adapter, save migration and the earlier full-field results |
+| [Target sharing and alerts](verification/coordination/README.md) | Assignment, notifications and save migration |
+| [Power balance](verification/power-balance.md) | Power draw compared with vanilla lights |
+| [MVP on 1.6](verification/mvp-1.6/README.md) | First release, including early CE and Atmosphere Overhaul results |
+
+The commands for each kind of change are in [AGENTS.md](../AGENTS.md#choose-verification-by-change).
+Each harness has its own guide: [coordination](../Tests/Coordination/README.md),
+[scenarios](../Tests/Scenarios/README.md), [CE optics](../Tests/Optics/README.md) and
+[lighting performance](../Tests/LightingPerformance/README.md).

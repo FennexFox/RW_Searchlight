@@ -10,7 +10,8 @@ The mod includes English and Korean in-game text.
 ## Installation and controls
 
 This folder is the mod root. Enable **Directed Searchlights** in RimWorld's
-Mods menu and restart the game. The mod includes a built assembly. After
+Mods menu and restart the game. The mod includes a built assembly. Harmony is
+optional and enables lighting for pawns inside the beam. After
 researching Electricity, build either light from the Security category and
 connect it to power:
 
@@ -102,8 +103,11 @@ diameter, the beam is about two cells wide where it is blocked halfway along a
 60-cell aim.
 
 In Mod Settings, **Lighting in this save** selects how a searchlight illuminates
-the ground. The default is **Endpoint only**. With Harmony enabled, select
-**Pawns in beam** to give gameplay light to every spawned pawn reached by the
+the ground. With Harmony enabled, new games start with **Pawns in beam**.
+Without Harmony they use **Endpoint only**. Existing saves keep their setting,
+and saves from versions without this setting open with **Endpoint only**.
+
+**Pawns in beam** gives gameplay light to every spawned pawn reached by the
 beam, including animals and friendlies. The beam and shadows remain visible
 across the ground. In vanilla only the occupied pawn cell receives gameplay
 light. With Combat Extended, each reached pawn also samples the surrounding
@@ -130,7 +134,8 @@ In endpoint mode, intermediate cells outside the endpoint radius remain dark. Th
 illuminate cells outside the visible beam near its endpoint because vanilla
 lighting spreads radially. Combat Extended (CE) combines vanilla lighting with
 the shooter's night-vision capability. The documented nighttime combat-glow
-cap of 0.5 was verified with CE 16.7.4.0.
+cap of 0.5 was verified with CE 16.7.4.0 on RimWorld 1.6. On RimWorld 1.7 the
+lighting checks used a CE 17.0 development snapshot.
 
 Power use is 150 W for the turret and 200 W for the tower. These are three and
 four times the researched vanilla floodlight's 50 W, respectively. The added
@@ -183,15 +188,17 @@ and
 
 ## Verification
 
-The [pawn lighting verification record](docs/verification/partial-shadows/README.md) includes night-time ground-light measurements and historical captures from RimWorld 1.6 and 1.7.
+The [1.7.5041 record](docs/verification/issue-4/5041/README.md) has the current
+performance and Combat Extended results. The [pawn lighting verification record](docs/verification/partial-shadows/README.md) includes night-time ground-light measurements and historical captures from RimWorld 1.6 and 1.7.
 
 The [coordination verification record](docs/verification/coordination/README.md)
 includes the shared-target night scene, migration checks and reproduction
 commands. Earlier lighting and compatibility results are in the
-[MVP verification record](docs/verification/README.md).
+[MVP verification record](docs/verification/mvp-1.6/README.md). The
+[documentation index](docs/README.md) lists every plan and record.
 
 Both screenshots were captured at night in RimWorld 1.7.5013. Each turret is
-in Fixed mode, aimed 18 cells away with the default
+in Fixed mode with endpoint lighting, aimed 18 cells away with the default
 four-cell beam diameter.
 
 ![A turret projects a widening beam to an illuminated spot 18 cells away at night](docs/verification/fixed-beam-1.7.5013.png)

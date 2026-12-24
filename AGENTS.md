@@ -1,6 +1,6 @@
 # Directed Searchlights
 
-These instructions apply throughout the RimWorld mod unless a nearer `AGENTS.md` overrides them. Start with [README.md](README.md) for player-facing behavior and [the verification record](docs/verification/README.md) for scenarios and measurements.
+These instructions apply throughout the RimWorld mod unless a nearer `AGENTS.md` overrides them. Start with [README.md](README.md) for player-facing behavior and [the documentation index](docs/README.md) for current status, plans and verification records.
 
 ## Where to make changes
 
@@ -14,6 +14,7 @@ These instructions apply throughout the RimWorld mod unless a nearer `AGENTS.md`
 - A tower can detect an unroofed enemy behind cover. The beam still stops at walls and closed doors. Test target acquisition, beam clipping and actual ground illumination separately.
 - Tracking uses the pawn's progress between cells. Keep the existing pan and tilt limits when changing how aim is updated.
 - A powered light with **Activate on detection** can scan while its beam is off and its draw is zero. **Night only** also gates scanning. With Atmosphere Overhaul active, the schedule follows the local solar horizon.
+- New games with Harmony start in precise mode. Games without Harmony, and saves without a lighting mode, use endpoint mode. Keep both modes working.
 - Endpoint mode uses one vanilla glower at the reached endpoint. In precise mode the finite-lens sampler publishes only reached pawn cells (CE also samples their clipped 3×3 neighborhoods). Overlapping searchlights use the maximum. For ground illumination, sample `GroundGlowAt` with sky light excluded and allow the glow grid to refresh. Combat Extended samples neighboring cells for combat glow. See the [lighting verification record](docs/verification/illumination/README.md).
 
 ## Build and package
@@ -37,9 +38,9 @@ Set `$game` to the same RimWorld installation used for the build.
 | Tracking, standby, power or save/load | `Tests/Scenarios/Run-Scenarios.ps1 -RimWorldPath $game` |
 | Target sharing, reservations or alerts | `Tests/Coordination/Run-Coordination.ps1 -RimWorldPath $game` |
 | Rendered beam shape or clipping | `Tests/Visual/Run-Visual.ps1 -RimWorldPath $game` |
-| Per-cell illumination, migration and new-game default | `Tests/Lighting/Run-Lighting.ps1 -RimWorldPath $game -Mode precise` and `-Lifecycle`; add `-PreciseLighting` to the coordination and visual runners |
+| Per-cell illumination, migration and new-game default | `Tests/Lighting/Run-Lighting.ps1 -RimWorldPath $game` with `-Mode precise`, `-Mode legacy` and `-Lifecycle`; add `-PreciseLighting` to the coordination and visual runners |
 | Pawn attenuation, wall clipping and overlapping lights | `Tests/Lighting/Run-Lighting.ps1 -RimWorldPath $game -PawnShadows` |
-| Lighting performance | `Tests/LightingPerformance/Run-LightingPerformance.ps1 -RimWorldPath $game -Full` |
+| Lighting performance | `Tests/LightingPerformance/Run-LightingPerformance.ps1 -RimWorldPath $game -Full`. [Limits](Tests/LightingPerformance/README.md) are in added ms per tick |
 | CE lighting or night vision | `Tests/Optics/Run-Optics.ps1 -RimWorldDir $game` with a compatible CE installation |
 | Game startup or optional-mod integration | `Tests/Runtime/Run-Runtime.ps1 -RimWorldDir $game` with the relevant `-Case` |
 | Packaged assembly, Defs or textures | `Tests/VerifyPackage.ps1` (defaults to RimWorld 1.7) |
@@ -50,51 +51,19 @@ Use the existing harness runners and their isolated save-data profiles. Keep the
 
 ## Working together
 
-Keep changes scoped and preserve unrelated worktree edits. For independent investigations, delegate bounded questions such as comparing a game API across versions or running a separate compatibility fixture. Avoid simultaneous builds or harness runs that write to the same outputs or staging junction. Prefer a lightweight worker for lookup, an implementation worker for bounded code changes and coordinator review for conflicting evidence or cross-version design decisions.
+Keep changes scoped and preserve unrelated worktree edits. Do not run builds or harnesses at the same time when they write to the same outputs or staging junction.
 
-### Model selection
+Delegate bounded, independent questions, such as comparing a game API across versions or running a separate compatibility fixture. The main session splits the work, decides what evidence is needed, combines the results and runs the final checks. It also keeps decisions that cross sources or change simulation semantics.
 
-When spawning a worker, explicitly select both the model and reasoning effort when the runtime supports it.
+The repository defines the same roles for each tool, with the model and reasoning effort set in each file: [`.codex/agents`](.codex/agents) for Codex and [`.claude/agents`](.claude/agents) for Claude Code.
 
-- **gpt-6.2-astra, low**: preferred root coordinator. Use for task decomposition,
-  deciding what evidence is needed, assigning workers, integrating worker
-  results, and final checks. Keep the root focused on orchestration and global
-  state rather than routine implementation.
-- **gpt-6-luna, low**: repository search, symbol/usages lookup, extraction,
-  inventory work, repetitive read-heavy inspection, and simple log/test-output
-  classification.
-- **gpt-6-luna, medium**: bounded analysis that needs modest reasoning but has
-  a clear question and narrow evidence set. Also suitable for very small,
-  mechanically specified code changes where implementation judgment is minimal.
-- **gpt-6-luna, xhigh**: preferred default implementation worker. Use for
-  ordinary implementation, refactoring, test writing, and debugging when the
-  task is reasonably well specified and the relevant code surface is bounded.
-  Prefer this over Luna max for routine software-engineering work.
-- **gpt-6-luna, max**: bounded reasoning escalation. Use when Luna xhigh has
-  produced an incomplete result, several plausible implementations or failure
-  causes must be explored and checked, or a difficult but still well-scoped task
-  benefits from deeper search, verification, and revision. Do not use max by
-  default merely because a task involves coding.
-- **gpt-6.2-sol, medium**: capability and context-integration escalation. Use
-  when the relevant scope is broad, several subsystems must be integrated,
-  abstraction or API choices have significant downstream effects, or Luna
-  repeatedly misses relevant context or produces structurally weak solutions.
-  Prefer Sol over simply increasing Luna effort when the likely limitation is
-  model capability or context breadth rather than insufficient deliberation.
-- **gpt-6.2-sol, high**: difficult implementation and engineering escalation.
-  Use for stubborn cross-cutting debugging, complex refactors or migrations,
-  subtle stateful/concurrent behavior, or other bounded technical work where Sol
-  medium is insufficient. Keep final cross-source synthesis and repository-level
-  semantic decisions with the Astra coordinator.
-- **gpt-6.2-astra, medium**: root-level escalation for conflicting worker
-  evidence, invalidated plans, parser/game-semantics disagreements, repeated
-  failures that suggest the problem framing itself may be wrong, or
-  architecture/simulation-semantics decisions requiring stronger global
-  reasoning.
-- **gpt-6.2-astra, high**: exceptional root escalation only for unresolved,
-  high-impact, structurally difficult problems where Astra medium has not been
-  sufficient.
+| Role | Use for |
+| --- | --- |
+| `lookup` | Finding files, symbols and usages, extraction, inventories and simple log classification |
+| `analyst` | A clear question over a narrow set of evidence, or a very small, fully specified edit |
+| `implementer` | Ordinary implementation, refactoring, tests and debugging in a bounded area. The default for code changes |
+| `implementer-deep` | A well-scoped task where `implementer` fell short or several causes or designs must be compared |
+| `integrator` | Broad changes across subsystems, API or abstraction choices with wide effects, or repeated missed context |
+| `specialist` | Stubborn cross-cutting bugs, complex migrations and subtle stateful behavior beyond `integrator` |
 
-Model names are routing preferences, not repository invariants. If a requested
-model or effort is unavailable, preserve the role separation and use the
-cheapest available worker that can reliably perform the bounded task.
+Start with the cheapest role that can do the task reliably. When a result falls short, use `implementer-deep` if it needed more checking and `integrator` if it missed context. When a tool or model is unavailable, keep the same division of work with what is available. Change a role in both folders together.

@@ -30,8 +30,9 @@ The runner prints a `Result:` path before launching RimWorld. Each completed
 window is appended there. For a full run, check the loaded assembly MVID, the
 72 sample rows, three map unloads and the terminal fixture result before
 interpreting the timing gate. An exit code of 1 also occurs when a complete
-run misses the thresholds. The [issue #4 release record](../../docs/verification/issue-4/candidate/README.md)
-links the complete 1.7 result and the separate crossing measurements.
+run misses the thresholds. The [1.7.5041 record](../../docs/verification/issue-4/5041/README.md) has
+the current full run. The [candidate record](../../docs/verification/issue-4/candidate/README.md)
+has the separate crossing measurements.
 
 Use `-WarmupTicks`, `-SampleTicks`, `-Repeats`, `-Counts` and `-Workloads` for
 smaller targeted runs. Workload names are comma-separated values from
@@ -78,7 +79,7 @@ the control does not register the expected bytes, results are labeled
 `managedHeapEstimate` instead.
 
 Combat Extended can be enabled for the same receiver-count comparison on
-RimWorld 1.6. The runner adds the CE package to its isolated mod list and
+RimWorld 1.6 only. The runner rejects this option on 1.7. The runner adds the CE package to its isolated mod list and
 finds it in `Mods` or Workshop; pass `-CombatExtendedPath` if installed
 elsewhere. The profiler includes CE's neighboring-cell receiver-test counter
 when the instrumented assembly exposes it.
@@ -92,7 +93,7 @@ lane, moving back and forth across each beam. Stationary and rotating fixtures
 use player-faction pawns so sweep lights keep rotating; the tracking fixture
 uses hostile pawns and assigns one target to each lamp. The workloads cover
 fixed stationary lamps, rotating lamps and lamps tracking their assigned pawn.
-Run all three with ten lamps using the same seed and window on each game version:
+Run all three with ten lamps using the same seed and window:
 
 ```powershell
 ./Tests/LightingPerformance/Run-LightingPerformance.ps1 -RimWorldPath $game -Seed SearchlightPawnCrossings -WarmupTicks 600 -SampleTicks 1200 -Repeats 3 -Counts 10 -Workloads 'CrossingStationary,CrossingRotating,CrossingTracking'
@@ -118,9 +119,12 @@ save-data profile and temporary mod junctions, then removes only junctions it
 created. It leaves the profile and result file under `%TEMP%` for review.
 
 For each workload the gate pairs each precise run with its legacy run and
-takes the median of the three percentage changes for median tick time and
-p95 tick time. All four ten-lamp workloads must stay below 10% and 20%,
-respectively. The comparison uses unrounded values. The zero-lamp baseline
+takes the median of the three differences in milliseconds for median tick time
+and p95 tick time. All four ten-lamp workloads must add less than 0.10 ms and
+0.20 ms per tick, respectively. The comparison uses unrounded values.
+Percentage changes are still printed for reference. They do not affect the
+result: endpoint ticks in these scenes take about 0.1 ms, so small timing
+shifts between runs move the percentages a lot. The zero-lamp baseline
 and fifty-lamp stress test are reported separately. The enforced gate also
 requires a terminal `PASS;` record as the last nonempty line and rejects any
 `FAIL;` record. Rerun the comparison on an existing result with:
