@@ -5,8 +5,6 @@ param(
     [switch]$Lifecycle,
     [switch]$PatchFailure,
     [switch]$PawnShadows,
-    # With -Gameplay, load this save from an earlier version instead of making a new one.
-    [string]$EarlierSave,
     [ValidateRange(1, 3600)][int]$TimeoutSeconds = 240,
     [string]$RimWorldPath = $env:RIMWORLD_DIR
 )
@@ -14,7 +12,6 @@ $ErrorActionPreference = 'Stop'
 if (@($Gameplay, $Lifecycle, $PatchFailure, $PawnShadows | Where-Object { $_ }).Count -gt 1) {
     throw 'Gameplay, lifecycle, patch failure and pawn shadow fixtures run separately.'
 }
-if ($EarlierSave -and !$Gameplay) { throw '-EarlierSave needs -Gameplay.' }
 if (!$RimWorldPath) { $RimWorldPath = Join-Path $PSScriptRoot '../../../..' }
 $game = (Resolve-Path -LiteralPath $RimWorldPath).Path
 $mod = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
@@ -74,7 +71,6 @@ function Invoke-LightingGame([string]$Phase) {
     if ($Phase -eq 'fresh') { $arguments += ' -quicktest' }
     if ($Case -eq 'ce') { $arguments += ' -ds-lighting-require-ce' }
     if ($Gameplay) { $arguments += ' -ds-lighting-gameplay' }
-    if ($EarlierSave) { $arguments += ' -ds-lighting-earlier-version' }
     if ($PatchFailure -and $Phase -eq 'fresh') { $arguments += ' -ds-lifecycle-fail-patch' }
     $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
     $process = Start-Process -FilePath $exe -ArgumentList $arguments -WorkingDirectory $game -WindowStyle Hidden `
@@ -107,35 +103,9 @@ try {
     New-Item -ItemType Junction -Path $link -Target $harness | Out-Null
     $harnessJunction = @{ Path = $link; Target = $harness }
     $autostart = Join-Path $saves 'autostart.rws'
-    if ($EarlierSave) {
-        Copy-Item -LiteralPath $EarlierSave -Destination $autostart
-        Invoke-LightingGame 'reload'
-        return
-    }
     Invoke-LightingGame 'fresh'
     if ($PawnShadows) { return }
-    if ($Lifecycle) {
-        # Earlier versions saved the lighting mode in this component. Endpoint mode was
-        # the default and left it empty. The oldest saves do not have the component.
-        foreach ($savedMode in 'none', 'endpoint', 'pawn') {
-            $save = New-Object System.Xml.XmlDocument
-            $save.PreserveWhitespace = $true
-            $save.Load((Join-Path $saves 'searchlight-lighting-lifecycle.rws'))
-            $components = $save.SelectNodes("//game/components/li[@Class='DirectedSearchlights.SearchlightLightingGame']")
-            if ($components.Count -ne 1 -or $components.Item(0).HasChildNodes) { throw "Expected one empty lighting component in the isolated fixture. Profile: $profile" }
-            $component = $components.Item(0)
-            if ($savedMode -eq 'none') { [void]$component.ParentNode.RemoveChild($component) }
-            elseif ($savedMode -eq 'pawn') {
-                $value = $save.CreateElement('searchlightLightingMode')
-                $value.InnerText = 'PreciseField'
-                [void]$component.AppendChild($value)
-            }
-            $save.Save($autostart)
-            Invoke-LightingGame "reload-$savedMode"
-        }
-        return
-    }
-    $saveName = if ($PatchFailure) { 'searchlight-lighting-lifecycle' } else { 'searchlight-lighting' }
+    $saveName = if ($Lifecycle -or $PatchFailure) { 'searchlight-lighting-lifecycle' } else { 'searchlight-lighting' }
     Copy-Item -LiteralPath (Join-Path $saves "$saveName.rws") -Destination $autostart
     Invoke-LightingGame 'reload'
 }

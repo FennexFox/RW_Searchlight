@@ -127,17 +127,7 @@ namespace DirectedSearchlights
             if (Scribe.mode == LoadSaveMode.Saving && !IsFinite(sweepHalfAngle))
                 sweepHalfAngle = DefaultSweepHalfAngle;
             Scribe_Values.Look(ref mode, "searchlightMode", SearchlightMode.Automatic);
-            PowerMode defaultPowerMode = PowerMode.AlwaysOn;
-            if (Scribe.mode == LoadSaveMode.LoadingVars)
-            {
-                bool nightOnly = false, enemyOnly = false;
-                Scribe_Values.Look(ref nightOnly, "searchlightNightOnly");
-                Scribe_Values.Look(ref enemyOnly, "searchlightEnemyOnly");
-                // Preserve the enemy trigger when an older save enabled both restrictions.
-                if (enemyOnly) defaultPowerMode = PowerMode.EnemyOnly;
-                else if (nightOnly) defaultPowerMode = PowerMode.NightOnly;
-            }
-            Scribe_Values.Look(ref powerMode, "searchlightPowerMode", defaultPowerMode);
+            Scribe_Values.Look(ref powerMode, "searchlightPowerMode", PowerMode.AlwaysOn);
             Scribe_Values.Look(ref policy, "searchlightAssignmentPolicy", AssignmentPolicy.Independent);
             Scribe_Values.Look(ref alertMode, "searchlightAlertMode", DetectionAlertMode.Visual);
             Scribe_Values.Look(ref fixedHeading, "searchlightFixedHeading", float.NaN);

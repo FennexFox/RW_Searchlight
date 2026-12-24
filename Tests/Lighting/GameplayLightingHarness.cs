@@ -29,7 +29,6 @@ namespace SearchlightLightingHarness
         private readonly string output;
         private readonly string runPhase;
         private readonly bool requireCe;
-        private readonly bool earlierVersion;
         private readonly Queue<(string name, int ticks, Action action, Func<bool> ready)> steps = new();
 
         private readonly PauseRecorder pauseRecorder = new PauseRecorder();
@@ -78,7 +77,6 @@ namespace SearchlightLightingHarness
             GenCommandLine.TryGetCommandLineArg("ds-lighting-output", out output);
             GenCommandLine.TryGetCommandLineArg("ds-lighting-phase", out runPhase);
             requireCe = GenCommandLine.CommandLineArgPassed("ds-lighting-require-ce");
-            earlierVersion = GenCommandLine.CommandLineArgPassed("ds-lighting-earlier-version");
         }
 
         public override void ExposeData()
@@ -139,7 +137,7 @@ namespace SearchlightLightingHarness
         {
             map = currentMap;
             var assembly = typeof(Building_Searchlight).Assembly;
-            Record($"game={VersionControl.CurrentVersionString}; phase={runPhase}; earlierVersion={earlierVersion}; assemblyMvid={assembly.ManifestModule.ModuleVersionId:D}");
+            Record($"game={VersionControl.CurrentVersionString}; phase={runPhase}; assemblyMvid={assembly.ManifestModule.ModuleVersionId:D}");
             var harmony = ModLister.GetModWithIdentifier("brrainz.harmony");
             Record("Harmony modVersion=" + harmony?.ModVersion);
             var ce = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == "CombatExtended");
@@ -571,9 +569,7 @@ namespace SearchlightLightingHarness
             CheckNoLoadErrors(Record);
             ExpectLit(East(30), "light at the held pawn returned after loading");
             ExpectDark(East(15), "empty mid-beam ground is dark after loading");
-            // An earlier version may have saved the brightness of its endpoint light.
-            if (!earlierVersion)
-                Check(ColorAt(East(30)).r == expectedSavedLight, "pawn light has the saved brightness after loading");
+            Check(ColorAt(East(30)).r == expectedSavedLight, "pawn light has the saved brightness after loading");
             Record($"reload; pawn={Describe(East(30))}; mid={Describe(East(15))}");
             lamp.Destroy();
             Queue("reload-despawn", () =>

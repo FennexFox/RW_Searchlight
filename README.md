@@ -31,8 +31,7 @@ roofed. Click **Power Mode** on either building to cycle through three settings.
    power draw until it detects an eligible enemy. Fixed lights illuminate their
    designated area. Sweep and Automatic lights track the target.
 
-Each light saves its power mode. Older saves with both options enabled use
-Activate on detection.
+Each light saves its power mode.
 
 | Mode | Behavior |
 |---|---|

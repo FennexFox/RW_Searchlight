@@ -7,9 +7,8 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="Coordination*.cs" Condition="'$(LegacyOnly)' != 'True'" />
-    <Compile Include="../PauseRecorder.cs" Condition="'$(LegacyOnly)' != 'True'" />
-    <Compile Include="LegacySaveHarness.cs" Condition="'$(LegacyOnly)' == 'True'" />
+    <Compile Include="Coordination*.cs" />
+    <Compile Include="../PauseRecorder.cs" />
     <Reference Include="../../Assemblies/DirectedSearchlights.dll" Private="false" />
   </ItemGroup>
   <ItemGroup>

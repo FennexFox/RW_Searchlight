@@ -8,7 +8,7 @@ Without a switch, it checks how published values are added to and removed from t
 | --- | --- |
 | `-Gameplay` | Light on pawns from a working lamp, darkness on empty ground, daylight, saving and loading |
 | `-PawnShadows` | Shadows from pawns and cover, wall clipping and overlapping lights |
-| `-Lifecycle` | Light from a new game and after loading saves with an old, empty or missing lighting component |
+| `-Lifecycle` | Light on two maps at once, removing one of them, and loading the save |
 | `-PatchFailure` | A failed `GlowGrid` patch: one logged error, a drawn beam and no light, then normal light once the patch works |
 
 After a lighting change, run the default fixture and the first two. Run `-Lifecycle` or `-PatchFailure` when changing startup, loading or the patches.
