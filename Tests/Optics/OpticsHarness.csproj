@@ -15,6 +15,7 @@
     <Compile Include="Yard.cs" />
     <Compile Include="SuppressionCheck.cs" />
     <Compile Include="GunfireMeasurement.cs" />
+    <Compile Include="WalkCheck.cs" />
     <Compile Include="SettingsCapture.cs" />
     <Reference Include="../../Assemblies/DirectedSearchlights.dll" Private="false" />
   </ItemGroup>

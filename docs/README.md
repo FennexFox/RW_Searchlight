@@ -36,6 +36,7 @@ verification records.
 
 | Record | Contents |
 | --- | --- |
+| [Issue #39 result](verification/issue-39/README.md) | Walking speed of lit hostiles before and after the fix, with and without Combat Extended |
 | [Control box result](verification/control-box/README.md) | The control box on the operator's side: directions, night, walls, previews and blueprints |
 | [Issue #36 result](verification/issue-36/README.md) | The operator until Gun Turrets is researched: modes, rotations, saves and the end of the research |
 | [Issue #30 result](verification/issue-30/README.md) | Suppression of lit hostiles with Combat Extended: cases, and rounds needed at each multiplier |

@@ -30,6 +30,12 @@ The part multiplies the stat according to the contrast that `LightingIntegration
 
 The part can run wherever the stat is read, for example for the info card, for gear or for a pawn off the map. It keeps no state, so there is nothing to save or clean up. If the `GlowGrid` patches fail, there is no contrast and the stat stays as it is.
 
+## Walking speed
+
+The game's `StatPart_Glow` slows humanlike pawns in the dark, and a beam would take that away. `LitMoveSpeed` patches that part. While it works out `MoveSpeed` for a hostile on a lit cell, the same flag hides searchlights from the glow grid, so the pawn walks as fast as without them. The part also serves work speeds, which are left alone.
+
+This matters most with Combat Extended. The game sets the cost of a step when a pawn enters a cell. Without Combat Extended only the pawn's own cell is lit, so the new cell is usually still dark at that moment. With it the cells around the pawn are lit too.
+
 ## Heights and walls
 
 `Building_Searchlight` holds the lamp heights: `TurretLampHeight` (2 cells) and `TowerLampHeight` (6). `BeamShadowGeometry` holds the height of walls and of standing pawns and the shadow length formula. `PawnStature` lowers pawns that lie down or, with the setting on, crouch in Combat Extended. `ShadowCasters` watches for the change, because a pawn can lie down without moving. Everything that casts a shadow uses that formula. `AimHeightCells` only sets the tilt speed.
@@ -114,6 +120,7 @@ The two cannot chase each other. Concentrate needs strictly more lights on the n
 | Shadows from pawns and cover | `BeamShadowField.cs`, and `ShadowCasters.cs` for changes that affect a beam |
 | The beam of one lamp, light on a map, and the `GlowGrid` patches | `BeamField.cs`, `BeamLightingMap.cs`, `LightingIntegration.cs` |
 | Suppression with Combat Extended | `StatPart_LitBySearchlight.cs`, `../Patches/CombatExtended.xml` |
+| Walking speed of lit hostiles | `LitMoveSpeed.cs` |
 | Mod settings | `SearchlightSettings.cs` |
 | Drawing | `BeamRenderer.cs`, `BeamShade.cs`, `PawnLight.cs`, `../Shaders`, `../Defs/Shaders_Searchlight.xml` |
 | Timing for profiled test builds | `OpticsProfiler.cs` |
