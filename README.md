@@ -63,8 +63,7 @@ In Sweep mode, choose **Adjust sweep sector** to open the map preview.
    to 60 cells away. Left-click to apply, or right-click or press Escape to cancel.
 
 Each light saves its own sector and shows the outline when selected. Editing
-the sector preserves the patrol range set with **Set direction**. Lights from
-saves created before the sector editor start with the original 90-degree width.
+the sector preserves the patrol range set with **Set direction**.
 
 ### Sharing targets and reporting hostiles
 
@@ -74,12 +73,11 @@ light chooses among eligible hostiles on its map.
 | Policy | When the light needs a target |
 |---|---|
 | Spread | Prefer the least-reserved target it can see. A light sharing a lock can move to a free, visible target after holding its lock for at least 120 ticks and finding the same alternative on two consecutive scans. |
-| Independent | Use the original target selection and keep a valid lock. |
+| Independent | Choose the best eligible target without counting other lights' reservations, and keep a valid lock. |
 | Concentrate | Choose the best eligible target regardless of other lights' reservations. Several lights can choose the same pawn. |
 
-New lights start in Spread. Lights already in a pre-coordination save start
-in Independent. A manual target takes priority in all three policies. Several
-lights can be assigned to the same pawn by hand.
+New lights start in Spread. A manual target takes priority in all three
+policies. Several lights can be assigned to the same pawn by hand.
 
 **Detection alerts** offers Off, Visual, or Visual + sound. Visual is the
 default. You can change the default for newly built lights in Mod Settings.
@@ -94,7 +92,6 @@ operating detector's coverage. Switching targets while an enemy remains
 detectable does not rearm the alert. Lights with alerts turned off still
 contribute to detection coverage.
 
-The sweep editor is included in the RimWorld 1.7 package.
 Combat Extended is optional.
 
 ## Beam and illumination
@@ -191,12 +188,13 @@ See [the power comparison](docs/verification/power-balance.md).
 Targets are detected up to 60 cells away. Light past the aim point can reach
 farther.
 
-The overlay dims as its cross-section grows. A softened inverse-area curve
-multiplies opacity by `1 / (1 + (local diameter / 6)^2)`: at six cells across,
-half of the original opacity remains. This is an artistic approximation,
-not a lux simulation. Auto-zoom preserves the same attenuation for equal
-target widths at different ranges. This effect does not alter the ground
-light or CE calculations.
+The light weakens as the beam widens, in the drawing and in the light the game
+and CE use. Both follow `1 / (1 + (beam width / 6)^2)`: at six cells across, half
+remains. This is an artistic approximation, not a lux simulation. With the
+default diameter, a pawn at the aim point gets a ground glow of 0.5. The beam
+has the same width at the aim point at every distance, so targets near and far
+are equally bright. A larger diameter in the settings lights more ground, but
+less brightly.
 
 ## Build
 
@@ -215,8 +213,7 @@ folder or in the Steam Workshop folder. Pass `-HarmonyPath` with the path of
 its `0Harmony.dll` when it is elsewhere.
 
 The script checks that the selected game installation is RimWorld 1.7 and
-writes `Assemblies/DirectedSearchlights.dll`. The target builds from the
-shared C# source and uses the game's compatibility assemblies. Make building
+writes `Assemblies/DirectedSearchlights.dll`. Make building
 Def changes in `Defs`. Game and Harmony assemblies are not distributed with
 the mod.
 
@@ -253,8 +250,10 @@ and
 
 ## Verification
 
-The [latest record](docs/verification/issue-11/README.md) has the current
-performance and Combat Extended results. The [pawn lighting verification record](docs/verification/partial-shadows/README.md) includes night-time ground-light measurements and historical captures from RimWorld 1.6 and 1.7.
+The [issue #12 record](docs/verification/issue-12/README.md) has the current
+performance and Combat Extended results, and the
+[issue #13 record](docs/verification/issue-13/README.md) covers the tower's
+picture and the checks since then. The [pawn lighting verification record](docs/verification/partial-shadows/README.md) includes night-time ground-light measurements and historical captures from RimWorld 1.6 and 1.7.
 
 The [coordination verification record](docs/verification/coordination/README.md)
 includes the shared-target night scene, migration checks and reproduction
@@ -264,15 +263,21 @@ commands. Earlier lighting and compatibility results are in the
 
 These screenshots were captured at night in RimWorld 1.7.5041, with the default
 four-cell beam diameter. In the first, a turret in Fixed mode aims 18 cells away.
+The ground near the lamp stays dark, and the light continues past the aim point.
 
-![A turret projects a widening beam 18 cells across the ground at night](docs/verification/issue-10/fixed-beam.jpg)
+![A turret's beam passes above dark ground and lights the ground around its aim point](docs/verification/issue-13/fixed-beam.jpg)
 
 In the second, a wall clips the upper edge of a beam aimed 60 cells away. The
 lower part passes the corner.
 
-![The beam's upper edge stops at a steel wall while the lower part continues past the corner](docs/verification/issue-10/partial-wall.jpg)
+![The beam's upper edge stops at a steel wall while the lower part continues past the corner](docs/verification/issue-13/partial-wall.jpg)
 
 In the third, three turrets in Spread each light a different hostile. The ground
 glow at each hostile is 0.5.
 
-![Three turrets light three separate hostile pawns](docs/verification/issue-10/target-sharing.jpg)
+![Three turrets light three separate hostile pawns](docs/verification/issue-13/target-sharing.jpg)
+
+The tower's beam starts at its raised lamp and passes over walls. The last
+picture shows it at night, and the tower among pawns and walls by day.
+
+![Tower beams over walls at night, and the tower among pawns and walls by day](docs/verification/issue-13/tower.jpg)

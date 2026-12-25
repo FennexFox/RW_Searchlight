@@ -18,6 +18,8 @@ Measured on 2026-12-25 for [issue #13](https://github.com/FennexFox/RW_Searchlig
 - The selection brackets are on the base cell. The blueprint and the build preview show the whole tower. The frame shows only its cell.
 - The head and beam stay visible when the base is just below the screen.
 
+`Run-Visual.ps1` on the same DLL also captured a [fixed beam](fixed-beam.jpg), a [beam clipped by a wall](partial-wall.jpg) and [three turrets sharing targets](target-sharing.jpg). The mod's README shows them.
+
 ## Lamp height
 
 Heights of 4, 5 and 6 cells were compared in night captures. The user kept 6. A lower lamp shortens the dark ground in front of the tower by only one or two cells, but lengthens the dark strip behind a wall.

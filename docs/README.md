@@ -7,6 +7,7 @@ reaches.
 
 - The light is a cone from the lamp's height down to the aim point. A shader draws
   it on the ground and on pawns, with soft shadow edges.
+- The tower is drawn tall, and its visible beam starts at the raised lamp.
 - The [issue #12 result](verification/issue-12/README.md) holds the latest full
   performance run, the latest Combat Extended checks and the comparison with the
   build before it.

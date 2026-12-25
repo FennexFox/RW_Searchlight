@@ -37,8 +37,7 @@ candidate evaluations over 120 game ticks. Wall-clock time is diagnostic because
 it also reflects the game's pacing, rendering, and other simulation work.
 
 The moving-target case follows one walking pawn with ten lamps for 120 ticks
-in open terrain. In a 1.6.4871 run, 1,191 mesh poses required 11 obstacle
-scans. In a 1.7.5014 run, 1,191 poses required 5 scans. Both runs performed
-zero visual strip ray traces. Blockers and map edges retain per-strip clipping.
+in open terrain. The beam must follow it without a single ray trace for the
+drawing, because nothing stands in the way.
 At the end of the walk, each lamp must light the pawn's cell and aim at its
 progress between cells.

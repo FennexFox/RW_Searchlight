@@ -74,6 +74,8 @@ Line of sight is separate. The turret's detection, alerts and manual targets use
 | Beam geometry and grid traversal, without game types | `BeamGrid.cs`, `BeamCells.cs`, `BeamPose.cs`, `BeamLightField.cs`, `BeamShadowGeometry.cs` |
 | How tall a pawn is now | `PawnStature.cs` |
 | Shadows from pawns and cover | `BeamShadowField.cs`, and `ShadowCasters.cs` for changes that affect a beam |
+| The beam of one lamp, light on a map, and the `GlowGrid` patches | `BeamField.cs`, `BeamLightingMap.cs`, `LightingIntegration.cs` |
+| Mod settings | `SearchlightSettings.cs` |
 | Drawing | `BeamRenderer.cs`, `BeamShade.cs`, `PawnLight.cs`, `../Shaders`, `../Defs/Shaders_Searchlight.xml` |
 | Timing for profiled test builds | `OpticsProfiler.cs` |
 
