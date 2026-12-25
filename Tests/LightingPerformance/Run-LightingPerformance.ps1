@@ -33,7 +33,7 @@ if ($Full) {
     if (!$PSBoundParameters.ContainsKey('SampleTicks')) { $SampleTicks = 3600 }
     if (!$PSBoundParameters.ContainsKey('Repeats')) { $Repeats = 3 }
     if (!$PSBoundParameters.ContainsKey('Counts')) { $Counts = '0,10,50' }
-    if (!$PSBoundParameters.ContainsKey('Workloads')) { $Workloads = 'Static,Rotating,MovingTarget,ToggledDoor' }
+    if (!$PSBoundParameters.ContainsKey('Workloads')) { $Workloads = 'Static,Rotating,MovingTarget,ToggledDoor,TowerWalls' }
 } else {
     if (!$PSBoundParameters.ContainsKey('WarmupTicks')) { $WarmupTicks = 30 }
     if (!$PSBoundParameters.ContainsKey('SampleTicks')) { $SampleTicks = 120 }
@@ -121,7 +121,7 @@ try {
     if ($text -notmatch '(?m) PASS;' -or $text -notmatch ('assemblyMvid=' + [regex]::Escape($expectedMvid))) {
         throw "Performance harness did not report PASS with the packaged checkout assembly. Profile: $profile"
     }
-    $requiredWorkloads = @('Static', 'Rotating', 'MovingTarget', 'ToggledDoor')
+    $requiredWorkloads = @('Static', 'Rotating', 'MovingTarget', 'ToggledDoor', 'TowerWalls')
     $enforce = $Full -and $WarmupTicks -ge 600 -and $SampleTicks -ge 3600 -and
         $Repeats -ge 3 -and '10' -in $Counts.Split(',') -and
         @($requiredWorkloads | Where-Object { $_ -notin $Workloads.Split(',') }).Count -eq 0

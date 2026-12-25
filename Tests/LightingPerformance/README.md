@@ -10,7 +10,7 @@ Tests/LightingPerformance/Run-LightingPerformance.ps1 -RimWorldPath $game -Full
 The default is a smoke fixture: 30 warmup ticks, 120 measured ticks, one repeat,
 zero and one lamp, and the static workload. `-Full` uses the plan's 600 warmup
 ticks, 3,600 measured ticks and three repeats for zero, ten and fifty lamps in
-static, rotating, moving-target and toggled-door scenes. Each scene is measured
+static, rotating, moving-target, toggled-door and tower-walls scenes. Each scene is measured
 twice, with its lamps switched off (`LampsOff`) and switched on (`LampsOn`), so
 the difference is the whole running cost of the lamps. The result files name the
 condition in `mode=`. Both samples of a pair run on the same map in one isolated
@@ -40,6 +40,9 @@ fixture suspends ticking on those pawns to hold their positions, checks them
 before and after each sample, and removes them at the end of the case. The
 receiver must be lit through an open door in `LampsOn` only.
 
+In TowerWalls, towers sweep over a wall and a roofed building with fifty held pawns
+around and inside it. The light must reach pawns in `LampsOn` only. Ambient pawns are held as in MovingTarget, in both conditions.
+
 In MovingTarget the harness holds ambient pawns, pauses the storyteller and
 wildlife spawning, and drives a seeded hostile pawn along six adjacent cells
 with its native path follower. Switched-on lamps must all retain their lock
@@ -48,7 +51,7 @@ case.
 
 The runner prints a `Result:` path before launching RimWorld. Each completed
 window is appended there. For a full run, check the loaded assembly MVID, the
-72 sample rows, three map unloads and the terminal fixture result before
+90 sample rows, three map unloads and the terminal fixture result before
 interpreting the timing gate. An exit code of 1 also occurs when a complete
 run misses the thresholds. The [issue #9 result](../../docs/verification/issue-9/result/README.md)
 and the [candidate record](../../docs/verification/issue-4/candidate/README.md)
@@ -59,7 +62,7 @@ not lamps off against on. The summary script does not read those result files.
 
 Use `-WarmupTicks`, `-SampleTicks`, `-Repeats`, `-Counts` and `-Workloads` for
 smaller targeted runs. Workload names are comma-separated values from
-`Static,Rotating,MovingTarget,ToggledDoor,CrossingStationary,CrossingRotating,CrossingTracking,NoCover,StaticCover,DenseCover`. The runner finds Harmony in the installation's Mods folder
+`Static,Rotating,MovingTarget,ToggledDoor,TowerWalls,CrossingStationary,CrossingRotating,CrossingTracking,NoCover,StaticCover,DenseCover`. The runner finds Harmony in the installation's Mods folder
 or Steam Workshop (`294100/2009463077/<version>`); pass `-HarmonyPath` when it
 is elsewhere.
 
@@ -138,7 +141,7 @@ created. It leaves the profile and result file under `%TEMP%` for review.
 
 For each workload the gate pairs each `LampsOn` sample with its `LampsOff` sample
 and takes the median of the three differences in milliseconds for median tick time
-and p95 tick time. All four ten-lamp workloads must add less than 0.10 ms and
+and p95 tick time. All five ten-lamp workloads must add less than 0.10 ms and
 0.20 ms per tick, respectively. The same limits once applied to a
 comparison of two lighting modes. They were kept in issue #10, so they now cover
 almost the whole cost of the lamps. The comparison uses unrounded values.

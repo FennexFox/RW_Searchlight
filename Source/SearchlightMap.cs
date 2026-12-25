@@ -20,6 +20,7 @@ namespace DirectedSearchlights
         private bool sunAboveHorizon;
         private ThingListChangedCallbacks obstacleCallbacks;
         private int edificeRevision;
+        private int roofRevision;
         private readonly ShadowCasters shadowCasters;
         private int lastShadowPollTick = int.MinValue;
 
@@ -67,12 +68,22 @@ namespace DirectedSearchlights
             }
         }
 
+        internal int RoofRevision
+        {
+            get
+            {
+                EnsureThingCallbacks();
+                return roofRevision;
+            }
+        }
+
         private void EnsureThingCallbacks()
         {
             if (obstacleCallbacks != null) return;
             obstacleCallbacks = map.thingListChangedCallbacks;
             obstacleCallbacks.onThingAdded += ThingAdded;
             obstacleCallbacks.onThingRemoved += ThingRemoved;
+            map.events.RoofChanged += RoofChanged;
         }
 
         private void ThingAdded(Thing thing)
@@ -86,6 +97,8 @@ namespace DirectedSearchlights
             EdificeChanged(thing);
             shadowCasters.ThingRemoved(thing);
         }
+
+        private void RoofChanged(IntVec3 cell) => roofRevision++;
 
         private void EdificeChanged(Thing thing)
         {
@@ -166,6 +179,7 @@ namespace DirectedSearchlights
             {
                 obstacleCallbacks.onThingAdded -= ThingAdded;
                 obstacleCallbacks.onThingRemoved -= ThingRemoved;
+                map.events.RoofChanged -= RoofChanged;
                 obstacleCallbacks = null;
             }
             foreach (Building_Searchlight light in lights)

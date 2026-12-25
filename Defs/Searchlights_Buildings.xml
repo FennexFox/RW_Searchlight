@@ -57,7 +57,7 @@
   <ThingDef ParentName="BuildingBase">
     <defName>DS_SearchlightTower</defName>
     <label>searchlight tower</label>
-    <description>A tall, high-powered directional searchlight. Its elevated mount must remain outdoors.</description>
+    <description>A tall, high-powered directional searchlight. Its light passes over walls and leaves a dark strip behind them. Its elevated mount must remain outdoors.</description>
     <thingClass>DirectedSearchlights.Building_SearchlightTower</thingClass>
     <drawerType>MapMeshAndRealTime</drawerType>
     <tickerType>Normal</tickerType>
@@ -87,9 +87,10 @@
       <Mass>14</Mass>
       <Beauty>-3</Beauty>
     </statBases>
+    <!-- This cost and the power draw below are provisional. See docs/verification/power-balance.md. -->
     <costList>
-      <Steel>75</Steel>
-      <ComponentIndustrial>1</ComponentIndustrial>
+      <Steel>100</Steel>
+      <ComponentIndustrial>2</ComponentIndustrial>
     </costList>
     <building>
       <destroySound>BuildingDestroyed_Metal_Medium</destroySound>
@@ -97,7 +98,7 @@
     <comps>
       <li Class="CompProperties_Power">
         <compClass>CompPowerTrader</compClass>
-        <basePowerConsumption>200</basePowerConsumption>
+        <basePowerConsumption>250</basePowerConsumption>
       </li>
       <li Class="CompProperties_Flickable"/>
       <li Class="CompProperties_Breakdownable"/>

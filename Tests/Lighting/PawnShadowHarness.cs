@@ -235,8 +235,9 @@ namespace SearchlightLightingHarness
             Check(chunkDef != null && chunkDef.category == ThingCategory.Item, "vanilla granite chunk is an item");
             Check(Math.Abs(chunkDef.fillPercent - 0.5f) < 0.001f && chunkDef.Fillage == FillCategory.Partial,
                 "vanilla granite chunk retains its 0.50 partial fill value");
-            chunk = GenSpawn.Spawn(ThingMaker.MakeThing(chunkDef), East(20), map);
-            blocker = SpawnPawn(East(20));
+            // Half a cell tall, its shadow is a third of its distance: from 30 it covers the receiver, from 20 it does not.
+            chunk = GenSpawn.Spawn(ThingMaker.MakeThing(chunkDef), East(30), map);
+            blocker = SpawnPawn(East(30));
             SetFill(blocker.def, 0f);
             SetSize(blocker, 1f);
         }

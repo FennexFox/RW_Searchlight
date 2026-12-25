@@ -5,13 +5,16 @@ namespace DirectedSearchlights
 {
     internal sealed class BeamShadowGeometry
     {
+        // Walls and closed doors, as in Combat Extended.
+        internal const float WallHeight = 2f;
         private const float GeometryTolerance = 0.00001f;
         private const float SaturatedIntensity = 0.5f / 3.6f * 255f;
+        // Settles ties toward light when a shadow ends exactly at a sampled point.
+        private const float ShadowEndTolerance = 0.001f;
         private const float LanePrefilterTolerance = 0.002f;
         private const int DirectScanThreshold = 24;
         private const int LaneBinCount = 64;
-        private readonly Dictionary<int, Hit> hitsByThing = new Dictionary<int, Hit>();
-        private readonly List<Hit> orderedHits = new List<Hit>();
+        private readonly List<Hit> hits = new List<Hit>();
         private readonly bool recordCandidateStatistics;
         private int[] laneBinCounts;
         private int[] laneBinOffsets;
@@ -37,6 +40,21 @@ namespace DirectedSearchlights
         internal static float PawnOpacity(float explicitCover, float bodySize)
             => explicitCover > 0f ? Math.Min(1f, explicitCover) : Math.Min(0.9f, 0.35f * Math.Max(0f, bodySize));
 
+        // Combat Extended measures the sprites of animals and mechanoids. Across its 134 vanilla
+        // and DLC races those heights follow the square root of body size, and a human is one cell.
+        internal static float PawnHeight(float bodySize) => (float)Math.Sqrt(Math.Max(0f, bodySize));
+
+        /// <summary>
+        /// Ratio between the distances from the lamp to a shadow's end and to the object casting it.
+        /// It is infinite for an object as tall as the lamp or taller.
+        /// </summary>
+        internal static float ShadowScale(float lampHeight, float objectHeight)
+            => objectHeight >= lampHeight ? float.PositiveInfinity : lampHeight / (lampHeight - Math.Max(0f, objectHeight));
+
+        // Lane depths start at the lens, while shadow lengths are measured from the lamp's center.
+        internal static float ShadowEnd(float depth, float scale)
+            => float.IsPositiveInfinity(scale) ? scale : (depth + BeamPose.LensForward) * scale - BeamPose.LensForward;
+
         internal static bool PreferCover(float candidateOpacity, int candidateThingId, float opacity, int thingId)
             => candidateOpacity > opacity || (candidateOpacity > 0f && candidateOpacity == opacity && candidateThingId < thingId);
 
@@ -47,11 +65,35 @@ namespace DirectedSearchlights
             int? receiverThingId = null, long snapshotRevision = long.MinValue)
         {
             CollectHits(pose, cells, lane, snapshotRevision);
+            return TransmissionAt(hits, depth, receiverThingId);
+        }
+
+        /// <summary>Share of the light left at a depth on the lane whose hits were collected.</summary>
+        internal static float TransmissionAt(List<Hit> hits, float depth, int? receiverThingId = null)
+        {
             float transmission = 1f;
-            foreach (Hit hit in hitsByThing.Values)
-                if (depth > hit.Exit + GeometryTolerance && hit.Cell.ThingId != receiverThingId)
-                    transmission *= hit.Cell.Transmission;
+            for (int i = 0; i < hits.Count; i++)
+            {
+                Hit hit = hits[i];
+                if (!hit.Shades(depth) || hit.Cell.ThingId == receiverThingId) continue;
+                if (hit.Cell.SharesCell && StrongerInSameCell(hits, i, depth, receiverThingId)) continue;
+                transmission *= hit.Cell.Transmission;
+            }
             return transmission;
+        }
+
+        // Things in one cell do not stack. The strongest one whose shadow still reaches this depth counts.
+        private static bool StrongerInSameCell(List<Hit> hits, int index, float depth, int? receiverThingId)
+        {
+            CoverCell cell = hits[index].Cell;
+            for (int i = 0; i < hits.Count; i++)
+            {
+                CoverCell other = hits[i].Cell;
+                if (i != index && other.X == cell.X && other.Z == cell.Z && (other.Transmission < cell.Transmission ||
+                        (other.Transmission == cell.Transmission && other.ThingId < cell.ThingId)) &&
+                    other.ThingId != receiverThingId && hits[i].Shades(depth)) return true;
+            }
+            return false;
         }
 
         internal static void AddCornerLanes(BeamPose pose, IReadOnlyList<CoverCell> cells, List<float> lanes)
@@ -61,17 +103,19 @@ namespace DirectedSearchlights
                 CoverCell cell = cells[i];
                 for (int dx = -1; dx <= 1; dx += 2)
                 for (int dz = -1; dz <= 1; dz += 2)
-                {
-                    float x = cell.X + 0.5f * dx;
-                    float z = cell.Z + 0.5f * dz;
-                    float depth = x * pose.ForwardX + z * pose.ForwardZ - BeamPose.LensForward;
-                    if (depth < 0f) continue;
-                    float halfWidth = BeamPose.LensHalfWidth + depth * pose.Spread;
-                    if (Math.Abs(halfWidth) <= GeometryTolerance) continue;
-                    float lane = (x * pose.RightX + z * pose.RightZ) / halfWidth;
-                    if (Math.Abs(lane) < 1f) lanes.Add(lane);
-                }
+                    AddCornerLane(pose, cell.X + 0.5f * dx, cell.Z + 0.5f * dz, lanes);
             }
+        }
+
+        // Adds the lane through a point relative to the center of the lamp's cell, if the beam covers it.
+        internal static void AddCornerLane(BeamPose pose, float x, float z, List<float> lanes)
+        {
+            float depth = x * pose.ForwardX + z * pose.ForwardZ - BeamPose.LensForward;
+            if (depth < 0f) return;
+            float halfWidth = BeamPose.LensHalfWidth + depth * pose.Spread;
+            if (Math.Abs(halfWidth) <= GeometryTolerance) return;
+            float lane = (x * pose.RightX + z * pose.RightZ) / halfWidth;
+            if (Math.Abs(lane) < 1f) lanes.Add(lane);
         }
 
         internal List<Hit> VisualHits(BeamPose pose, IReadOnlyList<CoverCell> cells, float leftLane, float rightLane,
@@ -82,13 +126,11 @@ namespace DirectedSearchlights
             using OpticsProfiler.Scope visualHitsScope = OpticsProfiler.Measure(OpticsProfileStage.VisualHits);
 #endif
             CollectHits(pose, cells, 0.5f * (leftLane + rightLane), snapshotRevision);
-            orderedHits.Clear();
-            foreach (Hit hit in hitsByThing.Values) orderedHits.Add(hit);
-            orderedHits.Sort(CompareHits);
+            hits.Sort(CompareHits);
 #if OPTICS_PROFILER
-            OpticsProfiler.Add(OpticsProfileCounter.VisualCoverHits, orderedHits.Count);
+            OpticsProfiler.Add(OpticsProfileCounter.VisualCoverHits, hits.Count);
 #endif
-            return orderedHits;
+            return hits;
         }
 
         internal static float BoundaryExit(BeamPose pose, CoverCell cell, float lane)
@@ -105,7 +147,7 @@ namespace DirectedSearchlights
             OpticsProfiler.Add(OpticsProfileCounter.CollectHitsCalls);
             using OpticsProfiler.Scope collectHitsScope = OpticsProfiler.Measure(OpticsProfileStage.CollectHits);
 #endif
-            hitsByThing.Clear();
+            hits.Clear();
             var ray = new LaneRay(pose, lane);
             // Convergent poses and unversioned callers stay on the exact scan.
             bool indexed = pose.IsValid && cells.Count > DirectScanThreshold && snapshotRevision != long.MinValue &&
@@ -148,8 +190,14 @@ namespace DirectedSearchlights
 #if OPTICS_PROFILER
             OpticsProfiler.Add(OpticsProfileCounter.ShadowHits);
 #endif
-            if (!hitsByThing.TryGetValue(cell.ThingId, out Hit hit) || exit > hit.Exit)
-                hitsByThing[cell.ThingId] = new Hit(cell, exit);
+            // A lane crosses few things, so a scan is cheaper than hashing.
+            for (int i = 0; i < hits.Count; i++)
+            {
+                if (hits[i].Cell.ThingId != cell.ThingId) continue;
+                if (exit > hits[i].Exit) hits[i] = new Hit(cell, exit);
+                return;
+            }
+            hits.Add(new Hit(cell, exit));
         }
 
         private bool EnsureLaneBinIndex(BeamPose pose, IReadOnlyList<CoverCell> cells, long snapshotRevision)
@@ -282,9 +330,14 @@ namespace DirectedSearchlights
             internal readonly int Z;
             internal readonly int ThingId;
             internal readonly float Transmission;
+            internal readonly float ShadowScale;
+            // Another, taller or stronger thing in this cell also casts a shadow.
+            internal readonly bool SharesCell;
 
-            internal CoverCell(int x, int z, int thingId, float transmission)
+            internal CoverCell(int x, int z, int thingId, float transmission, float shadowScale, bool sharesCell = false)
             {
+                ShadowScale = shadowScale;
+                SharesCell = sharesCell;
                 X = x;
                 Z = z;
                 ThingId = thingId;
@@ -292,19 +345,24 @@ namespace DirectedSearchlights
             }
 
             internal bool Equals(CoverCell other)
-                => X == other.X && Z == other.Z && ThingId == other.ThingId && Transmission == other.Transmission;
+                => X == other.X && Z == other.Z && ThingId == other.ThingId && Transmission == other.Transmission &&
+                   ShadowScale == other.ShadowScale && SharesCell == other.SharesCell;
         }
 
         internal readonly struct Hit
         {
             internal readonly CoverCell Cell;
             internal readonly float Exit;
+            internal readonly float End;
 
             internal Hit(CoverCell cell, float exit)
             {
                 Cell = cell;
                 Exit = exit;
+                End = ShadowEnd(exit, cell.ShadowScale);
             }
+
+            internal bool Shades(float depth) => depth > Exit + GeometryTolerance && depth < End - ShadowEndTolerance;
         }
 
         private readonly struct LaneRay

@@ -5,12 +5,13 @@ param(
     [switch]$Lifecycle,
     [switch]$PatchFailure,
     [switch]$PawnShadows,
+    [switch]$Heights,
     [ValidateRange(1, 3600)][int]$TimeoutSeconds = 240,
     [string]$RimWorldPath = $env:RIMWORLD_DIR
 )
 $ErrorActionPreference = 'Stop'
-if (@($Gameplay, $Lifecycle, $PatchFailure, $PawnShadows | Where-Object { $_ }).Count -gt 1) {
-    throw 'Gameplay, lifecycle, patch failure and pawn shadow fixtures run separately.'
+if (@($Gameplay, $Lifecycle, $PatchFailure, $PawnShadows, $Heights | Where-Object { $_ }).Count -gt 1) {
+    throw 'Gameplay, lifecycle, patch failure, pawn shadow and height fixtures run separately.'
 }
 if (!$RimWorldPath) { $RimWorldPath = Join-Path $PSScriptRoot '../../../..' }
 $game = (Resolve-Path -LiteralPath $RimWorldPath).Path
@@ -25,7 +26,7 @@ if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Game executable miss
 $expectedMvid = Get-AssemblyMvid (Join-Path $mod 'Assemblies/DirectedSearchlights.dll')
 
 $fixtureId = [guid]::NewGuid().ToString('N')
-$variant = if ($PawnShadows) { "$Case-pawn-shadows" } elseif ($Lifecycle) { "$Case-lifecycle" } elseif ($PatchFailure) { "$Case-patch-failure" } elseif ($Gameplay) { "$Case-gameplay" } else { $Case }
+$variant = if ($Heights) { "$Case-heights" } elseif ($PawnShadows) { "$Case-pawn-shadows" } elseif ($Lifecycle) { "$Case-lifecycle" } elseif ($PatchFailure) { "$Case-patch-failure" } elseif ($Gameplay) { "$Case-gameplay" } else { $Case }
 $profile = Join-Path $env:TEMP "SearchlightLighting-$variant-$fixtureId"
 $config = Join-Path $profile 'Config'
 $harness = Join-Path $profile 'HarnessMod'
@@ -66,7 +67,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Lighting harness build failed. Build the match
 
 function Invoke-LightingGame([string]$Phase) {
     $result = Join-Path $profile "$Phase-results.txt"
-    $fixtureArgs = if ($PawnShadows) { 'ds-pawn-shadow' } elseif ($Lifecycle -or $PatchFailure) { 'ds-lifecycle' } else { 'ds-lighting' }
+    $fixtureArgs = if ($Heights) { 'ds-height-shadow' } elseif ($PawnShadows) { 'ds-pawn-shadow' } elseif ($Lifecycle -or $PatchFailure) { 'ds-lifecycle' } else { 'ds-lighting' }
     $arguments = '-savedatafolder="' + $profile + '" -' + $fixtureArgs + '-output="' + $result + '" -' + $fixtureArgs + '-phase=' + $Phase
     if ($Phase -eq 'fresh') { $arguments += ' -quicktest' }
     if ($Case -eq 'ce') { $arguments += ' -ds-lighting-require-ce' }
@@ -104,7 +105,7 @@ try {
     $harnessJunction = @{ Path = $link; Target = $harness }
     $autostart = Join-Path $saves 'autostart.rws'
     Invoke-LightingGame 'fresh'
-    if ($PawnShadows) { return }
+    if ($PawnShadows -or $Heights) { return }
     $saveName = if ($Lifecycle -or $PatchFailure) { 'searchlight-lighting-lifecycle' } else { 'searchlight-lighting' }
     Copy-Item -LiteralPath (Join-Path $saves "$saveName.rws") -Destination $autostart
     Invoke-LightingGame 'reload'

@@ -40,6 +40,11 @@ namespace DirectedSearchlights
         private readonly List<Vector2> uvs = new List<Vector2>();
         private readonly List<float> lanes = new List<float>();
         private readonly List<int> triangles = new List<int>();
+        private readonly List<DepthMark> marks = new List<DepthMark>();
+        private readonly List<LightEdge> edges = new List<LightEdge>();
+        private readonly BeamCells cells = new BeamCells();
+        // The beam has shadows or passes over walls, so its strips are split into bands.
+        private bool banded;
         private Mesh mesh;
         private Material material;
         private bool meshDirty;
@@ -73,7 +78,7 @@ namespace DirectedSearchlights
                 OpticsProfiler.Add(OpticsProfileCounter.MeshUploads);
 #endif
                 UploadMesh();
-                material.mainTexture = beam.Shadows.HasCover
+                material.mainTexture = banded
                     ? ShadowGradients[gradientDiameterStep] ?? (ShadowGradients[gradientDiameterStep] =
                         BeamShadowGradient.Create((float)gradientDiameterStep / GradientStepsPerCell))
                     : GradientTexture(gradientDiameterStep);
@@ -177,6 +182,7 @@ namespace DirectedSearchlights
 #endif
             builtRevision = beam.VisualRevision;
             pose = beam.Pose;
+            if (beam.NeedsVisualClipping) beam.PrepareSnapshot();
             // Short aims can hit the angle limit and be narrower than the configured diameter.
             gradientDiameterStep = Mathf.Clamp(Mathf.RoundToInt(2f * pose.CapDepth * GradientStepsPerCell),
                 0, Gradients.Length - 1);
@@ -184,10 +190,11 @@ namespace DirectedSearchlights
             vertices.Clear();
             uvs.Clear();
             triangles.Clear();
+            banded = beam.Shadows.HasCover || PassesOverWalls;
             BuildLanes();
-            if (beam.NeedsVisualClipping || beam.Shadows.HasCover) SortLanes();
+            if (beam.NeedsVisualClipping || banded) SortLanes();
             var lens = new Vector3(pose.OriginX + 0.5f, AltitudeLayer.MoteLow.AltitudeFor(), pose.OriginZ + 0.5f);
-            if (beam.Shadows.HasCover) BuildShadowedMesh(lens);
+            if (banded) BuildBandedMesh(lens);
             else BuildOpenMesh(lens);
             meshDirty = true;
 #if OPTICS_PROFILER
@@ -195,6 +202,8 @@ namespace DirectedSearchlights
             OpticsProfiler.Add(OpticsProfileCounter.MeshTriangles, triangles.Count / 3);
 #endif
         }
+
+        private bool PassesOverWalls => beam.LightsOverWalls && beam.NeedsVisualClipping;
 
         private void BuildLanes()
         {
@@ -209,7 +218,12 @@ namespace DirectedSearchlights
             // Corner event rays preserve sharp occlusion transitions; create them
             // only when the conservative view bounds require the visual mesh.
             IReadOnlyList<IntVec3> blockers = beam.Blockers;
-            for (int i = 0; i < blockers.Count; i++)
+            if (PassesOverWalls)
+            {
+                beam.CaptureCells(cells);
+                cells.AddCornerLanes(pose, lanes);
+            }
+            else for (int i = 0; i < blockers.Count; i++)
             {
                 int x = blockers[i].x, z = blockers[i].z;
                 for (int ix = -1; ix <= 1; ix += 2)
@@ -300,7 +314,7 @@ namespace DirectedSearchlights
             float u = (lane + 1f) * 0.5f;
             float limit = BeamGrid.VisualRayLimit(pose.BodyLength, pose.CapDepth, u);
             float depth = limit;
-            if (beam.NeedsVisualClipping)
+            if (beam.NeedsVisualClipping && !beam.LightsOverWalls)
             {
                 float rayScale = ray.magnitude;
                 Vector3 direction = ray / rayScale;
@@ -313,7 +327,7 @@ namespace DirectedSearchlights
             return new RenderLane(start, ray, u, limit, depth);
         }
 
-        private void BuildShadowedMesh(Vector3 lens)
+        private void BuildBandedMesh(Vector3 lens)
         {
 #if OPTICS_PROFILER
             using OpticsProfiler.Scope shadowedMeshScope = OpticsProfiler.Measure(OpticsProfileStage.BuildShadowedMesh);
@@ -325,35 +339,85 @@ namespace DirectedSearchlights
                 float rightLane = lanes[i];
                 if (rightLane - leftLane < 0.00001f) continue;
                 RenderLane right = GetRenderLane(lens, rightLane);
-                float leftStart = 0f, rightStart = 0f;
-                float transmission = 1f;
-                int level = BeamShadowGradient.FullTransmission;
-
-                // Between corner lanes the same cell faces bound the strips.
-                // End one band at each object's exit before reducing the alpha.
-                foreach (BeamShadowGeometry.Hit hit in beam.Shadows.VisualHits(leftLane, rightLane))
-                {
-                    transmission *= hit.Cell.Transmission;
-                    int nextLevel = BeamShadowGradient.Level(transmission);
-                    if (nextLevel == level) continue;
-
-                    float leftExit = Mathf.Clamp(BeamShadowGeometry.BoundaryExit(pose, hit.Cell, leftLane), leftStart, left.Depth);
-                    float rightExit = Mathf.Clamp(BeamShadowGeometry.BoundaryExit(pose, hit.Cell, rightLane), rightStart, right.Depth);
-                    AddShadowBand(left, right, leftStart, rightStart, leftExit, rightExit, level);
-                    leftStart = leftExit;
-                    rightStart = rightExit;
-                    level = nextLevel;
-                    if (level == 0) break;
-                }
-                AddShadowBand(left, right, leftStart, rightStart, left.Depth, right.Depth, level);
+                AddBandedStrip(lens, left, right, leftLane, rightLane);
                 leftLane = rightLane;
                 left = right;
             }
         }
 
+        // Between corner lanes the same cell faces bound the strip, so each shadow starts and ends
+        // on a straight line across it. Split the strip there and give each band its transmission.
+        private void AddBandedStrip(Vector3 lens, RenderLane left, RenderLane right, float leftLane, float rightLane)
+        {
+            List<BeamShadowGeometry.Hit> hits = beam.Shadows.VisualHits(leftLane, rightLane);
+            marks.Clear();
+            foreach (BeamShadowGeometry.Hit hit in hits)
+            {
+                float leftExit = BeamShadowGeometry.BoundaryExit(pose, hit.Cell, leftLane);
+                float rightExit = BeamShadowGeometry.BoundaryExit(pose, hit.Cell, rightLane);
+                marks.Add(new DepthMark(hit.Exit, leftExit, rightExit));
+                if (hit.End < Mathf.Max(left.Limit, right.Limit))
+                    marks.Add(new DepthMark(hit.End, BeamShadowGeometry.ShadowEnd(leftExit, hit.Cell.ShadowScale),
+                        BeamShadowGeometry.ShadowEnd(rightExit, hit.Cell.ShadowScale)));
+            }
+            if (PassesOverWalls) MarkWallEdges(lens, leftLane, rightLane);
+            marks.Sort(CompareMarks);
+
+            float leftStart = 0f, rightStart = 0f;
+            int level = BeamShadowGradient.FullTransmission;
+            for (int i = 0; i < marks.Count; i++)
+            {
+                DepthMark mark = marks[i];
+                float next = i + 1 < marks.Count ? marks[i + 1].Middle : mark.Middle + 1f;
+                if (next - mark.Middle < 0.0001f) continue;
+                float middle = 0.5f * (mark.Middle + next);
+                int nextLevel = PassesOverWalls && !LitAt(middle) ? 0
+                    : BeamShadowGradient.Level(BeamShadowGeometry.TransmissionAt(hits, middle));
+                if (nextLevel == level) continue;
+
+                float leftEnd = Mathf.Clamp(mark.Left, leftStart, left.Depth);
+                float rightEnd = Mathf.Clamp(mark.Right, rightStart, right.Depth);
+                AddShadowBand(left, right, leftStart, rightStart, leftEnd, rightEnd, level);
+                leftStart = leftEnd;
+                rightStart = rightEnd;
+                level = nextLevel;
+            }
+            AddShadowBand(left, right, leftStart, rightStart, left.Depth, right.Depth, level);
+        }
+
+        // Follows the light over walls along the strip's middle lane and marks where the ground turns dark or lit.
+        private void MarkWallEdges(Vector3 lens, float leftLane, float rightLane)
+        {
+            RenderLane middle = GetRenderLane(lens, 0.5f * (leftLane + rightLane));
+            float rayScale = middle.Ray.magnitude;
+            Vector3 direction = middle.Ray / rayScale;
+            Vector3 offset = middle.Start - lens;
+            BeamGrid.TraceOver(pose.OriginX, pose.OriginZ, direction.x, direction.z, middle.Limit * rayScale, cells.At,
+                beam.WallShadowScale, beam.WallShadowOffset(rayScale), offset.x, offset.z, edges);
+            VisualRayTraceCount++;
+            for (int i = 0; i < edges.Count; i++)
+            {
+                LightEdge edge = edges[i];
+                // Work in lane depths from here on.
+                edges[i] = edge = edge.At(edge.Distance / rayScale);
+                marks.Add(new DepthMark(edge.Distance, edge.DepthOn(pose, leftLane, beam.WallShadowScale),
+                    edge.DepthOn(pose, rightLane, beam.WallShadowScale)));
+            }
+        }
+
+        private bool LitAt(float depth)
+        {
+            bool lit = true;
+            for (int i = 0; i < edges.Count && edges[i].Distance <= depth; i++) lit = edges[i].Lit;
+            return lit;
+        }
+
+        private static int CompareMarks(DepthMark left, DepthMark right) => left.Middle.CompareTo(right.Middle);
+
         private void AddShadowBand(RenderLane left, RenderLane right, float leftStart, float rightStart,
             float leftEnd, float rightEnd, int level)
         {
+            if (level == 0) return;
             // Gradient V has a slope change at the focus, even within one band.
             float leftFocus = Mathf.Clamp(pose.BodyLength, leftStart, leftEnd);
             float rightFocus = Mathf.Clamp(pose.BodyLength, rightStart, rightEnd);
@@ -382,6 +446,21 @@ namespace DirectedSearchlights
         {
             vertices.Add(lane.Start + lane.Ray * depth);
             uvs.Add(BeamShadowGradient.UV(lane.U, BeamGrid.GradientV(pose.BodyLength, lane.Limit, depth), level));
+        }
+
+        // Where one shadow starts or ends, on a strip's middle and side lanes.
+        private readonly struct DepthMark
+        {
+            internal readonly float Middle;
+            internal readonly float Left;
+            internal readonly float Right;
+
+            internal DepthMark(float middle, float left, float right)
+            {
+                Middle = middle;
+                Left = left;
+                Right = right;
+            }
         }
 
         private readonly struct RenderLane

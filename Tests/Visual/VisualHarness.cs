@@ -17,6 +17,7 @@ namespace SearchlightVisualHarness
         private readonly bool renderedPerformance;
         private PreciseVisualFixture preciseFixture;
         private RenderedFrameFixture renderedFixture;
+        private RotatingFrameFixture rotatingFixture;
         private Building_Searchlight lamp;
         private IntVec3 origin;
         private bool finished;
@@ -48,6 +49,11 @@ namespace SearchlightVisualHarness
                 if (renderedFixture != null)
                 {
                     renderedFixture.Update();
+                    return;
+                }
+                if (rotatingFixture != null)
+                {
+                    rotatingFixture.Update();
                     return;
                 }
                 lamp.GetComp<CompPowerTrader>().PowerOn = true;
@@ -112,7 +118,9 @@ namespace SearchlightVisualHarness
             ticks.CurTimeSpeed = TimeSpeed.Superfast;
             Find.UIRoot.screenshotMode.Active = true;
             Record($"setup; game={VersionControl.CurrentVersionString}; map={map.Size}; origin={origin}; diameter={SearchlightSettings.Diameter}");
-            if (renderedPerformance)
+            if (GenCommandLine.CommandLineArgPassed("ds-visual-rotating"))
+                rotatingFixture = new RotatingFrameFixture(map, lamp, origin, Record, Exit);
+            else if (renderedPerformance)
                 renderedFixture = new RenderedFrameFixture(map, lamp, origin,
                     GenCommandLine.CommandLineArgPassed("ds-visual-eager-baseline"), Record, Exit);
             else preciseFixture = new PreciseVisualFixture(map, lamp, origin, output, Record, SetUpDetectionScene);

@@ -103,7 +103,7 @@ namespace SearchlightScenarioHarness
                     Check(tower.LockedTarget == target, "valid manual selection persists across automatic acquisition polls");
                     lastLitCell = probe.Position;
                     Check(Lit(lastLitCell), "tower emits light before power loss");
-                    Check(Dark(target.Position), "wall keeps the tower's light off the occluded pawn");
+                    Check(Dark(target.Position), "the dark strip behind the wall covers the occluded pawn");
                     tower.GetComp<CompPowerTrader>().PowerOn = false;
                     NextTracking(TrackingPhase.LosePower);
                     break;
@@ -276,7 +276,8 @@ namespace SearchlightScenarioHarness
             lamps.Clear();
             tower = SpawnLamp("DS_SearchlightTower", origin);
             trackingWall = GenSpawn.Spawn(ThingMaker.MakeThing(ThingDefOf.Wall, ThingDefOf.Steel), East(6), Find.CurrentMap);
-            SpawnTarget(East(14));
+            // The tower's light resumes 9.75 cells out, so the pawn stands in the dark strip before that.
+            SpawnTarget(East(9));
             probe = SpawnProbe(East(4));
             Check(!BeamField.Clear(Find.CurrentMap, origin, target.Position), "tower's first target is occluded");
             NextTracking(TrackingPhase.AcquireOccluded);

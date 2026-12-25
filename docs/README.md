@@ -5,7 +5,9 @@
 The mod supports RimWorld 1.7. It requires Harmony. A beam lights the pawns it
 reaches.
 
-- The [issue #10 result](verification/issue-10/README.md) holds the latest full
+- Shadows end where the heights of the lamp and the object put their end, and the
+  tower's light passes over walls.
+- The [issue #11 result](verification/issue-11/README.md) holds the latest full
   performance run, the latest Combat Extended checks and the comparison with the
   build before it.
 - The performance limits are defined in the
@@ -29,7 +31,8 @@ verification records.
 
 | Record | Contents |
 | --- | --- |
-| [Issue #10 result](verification/issue-10/README.md) | Removal of the endpoint mode: loading of older saves, CE checks, comparison with the previous build and the current full performance run |
+| [Issue #11 result](verification/issue-11/README.md) | Shadow length from height and tower light over walls: light in game, CE accuracy, pawn heights, rendered frames and the current full performance run |
+| [Issue #10 result](verification/issue-10/README.md) | Removal of the endpoint mode: loading of older saves, CE checks and comparison with the previous build |
 | [Issue #9 result](verification/issue-9/result/README.md) | Last full run measured against endpoint lighting, CE checks, and a direct comparison of light, targets and saves with the previous build |
 | [Issue #9 baseline](verification/issue-9/baseline/README.md) | Full performance run taken before issue #9 |
 | [Issue #4 on 1.7.5041](verification/issue-4/5041/README.md) | Earlier full run, CE checks and default-mode checks |
@@ -38,7 +41,7 @@ verification records.
 | [Pawn lighting and shadows](verification/partial-shadows/README.md) | Measured light at pawns, and the cells CE samples |
 | [Lighting modes](verification/illumination/README.md) | Glow-grid adapter, save migration and the earlier full-field results |
 | [Target sharing and alerts](verification/coordination/README.md) | Assignment, notifications and save migration |
-| [Power balance](verification/power-balance.md) | Power draw compared with vanilla lights |
+| [Power balance](verification/power-balance.md) | Power draw compared with vanilla lights, and the tower's provisional values from issue #11 |
 | [MVP on 1.6](verification/mvp-1.6/README.md) | First release, including early CE and Atmosphere Overhaul results |
 
 The commands for each kind of change are in [AGENTS.md](../AGENTS.md#choose-verification-by-change).
