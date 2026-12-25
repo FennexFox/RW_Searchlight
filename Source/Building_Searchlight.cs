@@ -570,10 +570,11 @@ namespace DirectedSearchlights
             Direct = direct;
         }
 
-        public bool Precedes(TargetCandidate other, int reservations, int otherReservations)
+        /// <summary>The policy sets the ranks. The lower one goes first.</summary>
+        public bool Precedes(TargetCandidate other, int rank, int otherRank)
         {
             if (Direct != other.Direct) return Direct;
-            if (reservations != otherReservations) return reservations < otherReservations;
+            if (rank != otherRank) return rank < otherRank;
             if (DistanceSquared != other.DistanceSquared) return DistanceSquared < other.DistanceSquared;
             return Pawn.thingIDNumber < other.Pawn.thingIDNumber;
         }

@@ -238,27 +238,6 @@ namespace SearchlightCoordinationHarness
             });
         }
 
-        private void BeginConcentratePolicy()
-        {
-            ClearFixtures();
-            Building_Searchlight reserved = Lamp(0, 0);
-            Building_Searchlight concentrate = Lamp(0, 8);
-            reserved.SetAlertMode(DetectionAlertMode.Off);
-            concentrate.SetAlertMode(DetectionAlertMode.Off);
-            concentrate.SetPolicy(AssignmentPolicy.Concentrate);
-            Pawn nearerReserved = Hostile(18, 8);
-            Pawn fartherFree = Hostile(28, 8);
-            reserved.SelectManualTarget(nearerReserved);
-            After(ScanInterval, () =>
-            {
-                Require(concentrate.LockedTarget == nearerReserved &&
-                    Reserved(Network, nearerReserved) == 2 && Reserved(Network, fartherFree) == 0,
-                    "Concentrate chooses the nearer pawn even when it already has a reservation");
-                Write("Concentrate preferred the nearer reserved pawn over a farther free pawn");
-                BeginSaveFixture();
-            });
-        }
-
         private void BeginSaveFixture()
         {
             ClearFixtures();

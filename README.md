@@ -73,11 +73,15 @@ light chooses among eligible hostiles on its map.
 | Policy | When the light needs a target |
 |---|---|
 | Spread | Prefer the least-reserved target it can see. A light sharing a lock can move to a free, visible target after holding its lock for at least 120 ticks and finding the same alternative on two consecutive scans. |
-| Independent | Choose the best eligible target without counting other lights' reservations, and keep a valid lock. |
-| Concentrate | Choose the best eligible target regardless of other lights' reservations. Several lights can choose the same pawn. |
+| Independent | Prefer the nearest target it can see, whatever other lights do, and keep a valid lock. |
+| Concentrate | Prefer the most-reserved target it can see, then the nearest. A light also moves from a valid lock to a visible target that more lights have reserved, after the same 120 ticks and two scans. Groups of equal size stay as they are, and any number of lights can gather. |
 
 New lights start in Spread. A manual target takes priority in all three
 policies. Several lights can be assigned to the same pawn by hand.
+
+With Concentrate, lights that stand apart reach the target from several
+directions, so it can stay lit when something blocks one beam. For the game's
+light, overlapping beams do not add up.
 
 **Detection alerts** offers Off, Visual, or Visual + sound. Visual is the
 default. You can change the default for newly built lights in Mod Settings.

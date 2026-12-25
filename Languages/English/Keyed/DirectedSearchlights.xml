@@ -20,7 +20,7 @@
   <DS_SweepEditorValues>Direction: {0}° · Sweep: {1}°</DS_SweepEditorValues>
   <DS_SweepWidthHelp>Move toward the light to narrow the sector or away to widen it. Middle-click to lock the width · Left-click to apply · Right-click/Esc to cancel · Ctrl for reachable cells</DS_SweepWidthHelp>
   <DS_AssignmentPolicy>Target sharing</DS_AssignmentPolicy>
-  <DS_AssignmentPolicyDesc>Choose how the selected searchlights share targets in Sweep and Automatic modes. Independent keeps the original targeting behavior. Spread favors reachable targets that other lights have left unassigned. Concentrate allows lights to share their preferred target.</DS_AssignmentPolicyDesc>
+  <DS_AssignmentPolicyDesc>Choose how the selected searchlights share targets in Sweep and Automatic modes.\n\nIndependent: the nearest target.\nSpread: the target with the fewest lights.\nConcentrate: the target with the most lights, to keep it lit when one beam is blocked.</DS_AssignmentPolicyDesc>
   <DS_PolicyIndependent>Independent</DS_PolicyIndependent>
   <DS_PolicySpread>Spread</DS_PolicySpread>
   <DS_PolicyConcentrate>Concentrate</DS_PolicyConcentrate>

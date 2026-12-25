@@ -1,0 +1,41 @@
+RimWorld 1.7.5041 rev1065 coordination
+harness created; assemblyMvid=dba9bd3e-8855-42f8-88bd-aa3bc60cf8b9
+fresh map=(250, 1, 250); origin=(95, 0, 125)
+spread three-by-three; settledTicks=21; ids=39189,39196,39204
+shared redistribution, manual collision/release, power and destruction passed
+two consecutive scans required for a new alternative after the hold
+retained ray reuse, movement, door changes and wall construction passed in one tick
+visibility precedes occupancy; roof invalidation and light over a wall passed
+game-state; tick=813; paused=False; forcePaused=False; speed=Normal; automaticPauseMode=Never; pausingWindows=; letters=GameEnded/AnyLetter:Game Over
+independent ids=39268/39275; sweep range 60/61 passed
+perf; policy=Spread; lamps=1; ticks=120; elapsedMs=1987; scans=4; snapshots=1; candidateEvaluations=3; settledTicks=9; notifications=0
+perf; policy=Spread; lamps=10; ticks=120; elapsedMs=1991; scans=40; snapshots=40; candidateEvaluations=30; settledTicks=20; notifications=0
+perf; policy=Spread; lamps=50; ticks=120; elapsedMs=1987; scans=200; snapshots=120; candidateEvaluations=150; settledTicks=30; notifications=0
+perf; policy=Concentrate; lamps=1; ticks=120; elapsedMs=1984; scans=4; snapshots=1; candidateEvaluations=3; settledTicks=13; notifications=0
+perf; policy=Concentrate; lamps=10; ticks=120; elapsedMs=1989; scans=40; snapshots=10; candidateEvaluations=30; settledTicks=19; notifications=0
+perf; policy=Concentrate; lamps=50; ticks=120; elapsedMs=1985; scans=200; snapshots=30; candidateEvaluations=150; settledTicks=30; notifications=0
+moving-perf; lamps=10; ticks=120; start=(131, 0, 117); end=(137, 0, 123); next=(138, 0, 124); progress=0.138; opticsUpdates=1190; meshBuilds=1180; visualRayTraces=0
+game-state; tick=2306; running; letters=
+map isolation; home Dietrich/Dietrich operating=True scans=3; away Kitten/Kitten operating=True scans=3; home hostile ids=42995; away hostile ids=43003
+two-map view switching and removal cleared reservations, markers and notification locations
+game-state; tick=2574; paused=False; forcePaused=False; speed=Normal; automaticPauseMode=Never; pausingWindows=; letters=PositiveEvent/AnyLetter:Man in black
+Off lamp locked to a different pawn preserves continuous detectability across cooldown
+ten-lamp deduplication, no repeat after power/continuous tracking, 60/180/119/120-tick boundaries passed
+coalesced same-cell alert retained pawn count, marker, and opt-in sound
+blocked cell is dark; cell=(109, 0, 125); rawRgb=RGBA(0, 0, 0, 0); searchlightAggregate=none; terrain=Soil; fires=[]; glowers=[]
+batch of two sends one real message with static cell targets and one opt-in sound; fog/Off clear markers
+Concentrate chose the farther reserved pawn and Independent the nearer one
+Concentrate joined a larger group only after the hold and a second matching scan
+Concentrate ignored a larger group behind a wall; candidateEvaluations=8 in 8 scans
+three groups of two Concentrate lamps kept their locks for 900 ticks without a candidate snapshot
+mixed policies; moves=0,1,1,1,1,1,1,1; lastMoveTick=189
+Concentrate lamps chose again after death and loss of range; the manual target stayed
+save fixture; alert tick=9381; pawn=43288; reservations=2
+PASS fresh
+harness created; assemblyMvid=dba9bd3e-8855-42f8-88bd-aa3bc60cf8b9
+harness created; assemblyMvid=dba9bd3e-8855-42f8-88bd-aa3bc60cf8b9
+harness created; assemblyMvid=dba9bd3e-8855-42f8-88bd-aa3bc60cf8b9
+harness created; assemblyMvid=dba9bd3e-8855-42f8-88bd-aa3bc60cf8b9
+game-state; tick=9382; paused=False; forcePaused=False; speed=Normal; automaticPauseMode=Never; pausingWindows=; letters=PositiveEvent/AnyLetter:Man in black
+current save/load restores policies, manual references and reservations, clears markers, and respects ticks 2499/2500 of the persisted cooldown
+PASS current

@@ -259,17 +259,21 @@ namespace SearchlightCoordinationHarness
                     Require(Read(lamp, "manualTarget") == null && Reserved(Network, atLimit) == 0,
                         "rotating an unpowered sector away and back cancels the old manual order");
                     Write("independent ids=" + smallId.thingIDNumber + "/" + bigId.thingIDNumber + "; sweep range 60/61 passed");
-                    BeginPerformance(0);
+                    BeginPerformance(0, AssignmentPolicy.Spread);
                 });
             });
         }
 
-        private void BeginPerformance(int index)
+        private void BeginPerformance(int index, AssignmentPolicy policy)
         {
             ClearFixtures();
             int count = PerformanceCounts[index];
             for (int i = 0; i < count; i++)
-                Lamp(-i / 10, i % 10 - 5).SetAlertMode(DetectionAlertMode.Off);
+            {
+                Building_Searchlight lamp = Lamp(-i / 10, i % 10 - 5);
+                lamp.SetAlertMode(DetectionAlertMode.Off);
+                lamp.SetPolicy(policy);
+            }
             for (int z = -6; z <= 6; z += 6) Hostile(24, z);
             const int sampleTicks = 120;
             int startTick = Now;
@@ -298,18 +302,22 @@ namespace SearchlightCoordinationHarness
                 Require(evaluations > 0 && evaluations <= count * pawns.Count * sampleTicks / ScanInterval,
                     "candidate evaluations scale with due scans and relevant hostiles");
                 Require(Count(Network, "ReservationCount") == count, "every active lamp holds exactly one reservation");
-                Require(lamps.Select(l => l.LockedTarget).Distinct().Count() == Math.Min(count, pawns.Count),
-                    "more lamps than enemies share while covering all reachable enemies");
+                int covered = policy == AssignmentPolicy.Concentrate ? 1 : Math.Min(count, pawns.Count);
+                Require(lamps.Select(l => l.LockedTarget).Distinct().Count() == covered,
+                    "Spread lamps cover all reachable enemies and Concentrate lamps gather on one");
+                if (policy == AssignmentPolicy.Concentrate)
+                    Require(evaluations == count * pawns.Count, "gathered lamps evaluate candidates only in their first scan");
                 int messages = Alerts(Network, "NotificationsSent") - startMessages;
                 Require(messages == 0, "Off produces zero notifications throughout the sampled scan workload");
-                Write("perf; lamps=" + count + "; ticks=" + sampleTicks + "; elapsedMs=" + clock.ElapsedMilliseconds +
+                Write("perf; policy=" + policy + "; lamps=" + count + "; ticks=" + sampleTicks + "; elapsedMs=" + clock.ElapsedMilliseconds +
                     "; scans=" + lamps.Sum(l => l.AcquisitionCount) + "; snapshots=" + snapshots + "; candidateEvaluations=" + evaluations +
                     "; settledTicks=" + (lamps.Max(l => Count(l, "LockSinceTick")) - startTick) + "; notifications=" + messages);
                 Pawn[] assigned = lamps.Select(l => l.LockedTarget).ToArray();
                 After(2 * ScanInterval, () =>
                 {
                     Require(lamps.Select(l => l.LockedTarget).SequenceEqual(assigned), "existing shared locks remain stable after their hold");
-                    if (index + 1 < PerformanceCounts.Length) BeginPerformance(index + 1);
+                    if (index + 1 < PerformanceCounts.Length) BeginPerformance(index + 1, policy);
+                    else if (policy == AssignmentPolicy.Spread) BeginPerformance(0, AssignmentPolicy.Concentrate);
                     else BeginMovingPerformance();
                 });
             };

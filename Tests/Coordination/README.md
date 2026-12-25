@@ -32,9 +32,17 @@ live must receive its own marker and opt-in sound while sharing the message.
 The fixture also checks that a current save restores the configured policies
 and manual target without replaying a detection or restoring its marker.
 
-The 1-, 10-, and 50-lamp scenarios check bounds on candidate snapshot builds and
-candidate evaluations over 120 game ticks. Wall-clock time is diagnostic because
-it also reflects the game's pacing, rendering, and other simulation work.
+`CoordinationConcentrate.cs` compares Concentrate with Independent in the same
+place, and checks when a lamp with a valid lock joins a larger group: after 120
+ticks, on the second matching scan, and only for a pawn its light reaches. Equal
+groups must keep their locks for 900 ticks. Five Spread and three Concentrate
+lamps must settle without any lamp moving twice. Lamps must choose again when
+the shared pawn dies or leaves their range, while a manual target stays.
+
+The 1-, 10-, and 50-lamp scenarios run with Spread and with Concentrate. They
+check bounds on candidate snapshot builds and candidate evaluations over 120 game
+ticks. Wall-clock time is diagnostic because it also reflects the game's pacing,
+rendering, and other simulation work.
 
 The moving-target case follows one walking pawn with ten lamps for 120 ticks
 in open terrain. The beam must follow it without a single ray trace for the

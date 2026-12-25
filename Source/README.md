@@ -64,6 +64,14 @@ Drawn shadows and sampled light may differ only:
 
 Line of sight is separate. The turret's detection, alerts and manual targets use `BeamField.Clear` and `ClearRetainedRay`, which walls always block. The tower's only need an unroofed hostile in range. `BeamField.LightReaches` follows the light. Only two things use it: whether a candidate counts as visible when targets are chosen, and the cells shown in the sweep editor.
 
+## Choosing targets
+
+`TargetCoordinator` counts the lights that have reserved each pawn. Every light scans once in 30 ticks and takes the best candidate: visible ones first, then by the policy's rank of that count, then the nearest, then the lowest pawn ID. Independent ignores the count, Spread prefers the lowest and Concentrate the highest.
+
+A light with a valid lock looks for a better target only under Spread, while it shares its target, and under Concentrate, while some target has more lights than its own. `MayFindBetterTarget` decides this from the counts, so lights in the largest group, or in groups of equal size, cost no candidate list. Both policies move only to a visible target, after 120 ticks on the lock and the same alternative in two consecutive scans.
+
+The two cannot chase each other. Concentrate needs strictly more lights on the new target than on the present one, so a target with one light gains no more by moves. Spread moves only from a shared target to a free one, and is then alone there. Keep both conditions strict when changing them.
+
 ## Where things are
 
 | Area | Files |
