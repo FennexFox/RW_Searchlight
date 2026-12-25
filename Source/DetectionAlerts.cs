@@ -109,9 +109,7 @@ namespace DirectedSearchlights
                     continue;
                 }
 
-                IntVec3 cell = record.Pawn.Position;
-                if (Find.CameraDriver.CurrentViewRect.Contains(cell))
-                    GenDraw.DrawCircleOutline(cell.ToVector3ShiftedWithAltitude(AltitudeLayer.MetaOverlays), 0.65f, SimpleColor.Yellow);
+                DetectionMark.Draw(record.Pawn);
             }
         }
 

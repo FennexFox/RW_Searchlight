@@ -60,6 +60,8 @@ Drawn shadows and sampled light may differ only:
 
 `Tests/Geometry/DrawnShadeTests.cs` checks this rule.
 
+`DetectionMark` draws the mark over a detected pawn the way the game draws its own overlays, with the `MetaOverlay` shader above light and darkness. Its tip stays just above the pawn's picture. People have a fixed height. Animals and mechanoids fill very different parts of their pictures, so `Measure` reads each texture's outline once, when a mark first needs it.
+
 Line of sight is separate. The turret's detection, alerts and manual targets use `BeamField.Clear` and `ClearRetainedRay`, which walls always block. The tower's only need an unroofed hostile in range. `BeamField.LightReaches` follows the light. Only two things use it: whether a candidate counts as visible when targets are chosen, and the cells shown in the sweep editor.
 
 ## Where things are
@@ -69,7 +71,7 @@ Line of sight is separate. The turret's detection, alerts and manual targets use
 | Lamp state, power, aim, saved settings | `Building_Searchlight.cs` |
 | Per-map registration and drawing | `SearchlightMap.cs` |
 | Target assignment and reservations | `TargetCoordinator.cs` |
-| Detection alerts | `DetectionAlerts.cs` |
+| Detection alerts, and the mark over a detected pawn | `DetectionAlerts.cs`, `DetectionMark.cs` |
 | Lamp commands and the sweep editor | `SearchlightCoordinationUI.cs`, `SearchlightSweepUI.cs` |
 | Beam geometry and grid traversal, without game types | `BeamGrid.cs`, `BeamCells.cs`, `BeamPose.cs`, `BeamLightField.cs`, `BeamShadowGeometry.cs` |
 | How tall a pawn is now | `PawnStature.cs` |
