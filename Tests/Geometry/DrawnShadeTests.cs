@@ -301,6 +301,25 @@ static partial class Program
             Check(dark && noAir, $"the ground stays dark past {roofs} separate roofs, and no light is drawn over them");
         }
 
+        // Roofs that fill the list must leave room for shadows on the lit ground past them.
+        foreach (float opacity in new[] { 1f, 0.5f })
+        {
+            var roofed = new BeamShade();
+            var runs = new List<DarkRun> { new DarkRun(7f, 40f, false) };
+            for (int i = 0; i < BeamShade.MaxSpans - 1; i++) runs.Add(new DarkRun(8f + i, 8.5f + i, true));
+            for (int lane = 0; lane < BeamShade.Lanes; lane++) roofed.AddRuns(lane, runs, 1f);
+            roofed.AddCover(pose, 0f, 45f, opacity, 1.2f, 1, 1);
+            BeamShadeReader drawn = Read(pose, roofed);
+            bool noAir = true;
+            for (int i = 0; i < BeamShade.MaxSpans - 1; i++)
+            {
+                drawn.Transmission(0f, 8.25f + i, out float air);
+                noAir &= air < 0.001f;
+            }
+            Check(Math.Abs(drawn.Transmission(0f, 50f, out _) - (1f - opacity)) < 0.001f && drawn.Transmission(0f, 42.5f, out _) > 0.99f &&
+                  drawn.Transmission(0f, 30f, out _) < 0.001f && noAir, $"a shadow of {opacity} past many roofs is drawn");
+        }
+
         // Low things in a row, whose shadows do not touch.
         var row = new List<BeamShadowGeometry.CoverCell>();
         for (int z = 8; z <= 65; z += 3) row.Add(new BeamShadowGeometry.CoverCell(0, z, z, 0.6f, 1.01f));

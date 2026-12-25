@@ -234,19 +234,43 @@ namespace DirectedSearchlights
                     if (span.End > spans[i].End || (span.End == spans[i].End && span.Start > spans[i].Start)) spans[i] = span;
                     return;
                 }
-            if (counts[lane] == MaxSpans)
+            if (counts[lane] == MaxSpans && !(span.Ground > 0f && JoinRoofs(first, out slot)))
             {
                 // Leave out the shadow that takes the least light over its length. What stops the light always stays.
                 int weakest = first;
-                for (int i = first + 1; i < slot; i++)
+                for (int i = first + 1; i < first + MaxSpans; i++)
                     if (Weight(spans[i]) < Weight(spans[weakest])) weakest = i;
                 if (Weight(spans[weakest]) >= Weight(span)) return;
                 slot = weakest;
             }
-            else counts[lane]++;
+            else if (counts[lane] < MaxSpans) counts[lane]++;
             spans[slot] = span;
             cells[slot] = cell;
             things[slot] = thing;
+        }
+
+        // Makes room in a full list for a shadow on the ground. The two roofs closest to each other share a span,
+        // which only takes the light in the air between them.
+        private bool JoinRoofs(int first, out int freed)
+        {
+            freed = -1;
+            int before = -1, joined = -1;
+            float gap = float.PositiveInfinity;
+            // Roofs are listed in the order the light meets them.
+            for (int i = first; i < first + MaxSpans; i++)
+            {
+                if (spans[i].Ground > 0f || spans[i].Air < 1f) continue;
+                if (before >= 0 && spans[i].Start - spans[before].End < gap)
+                {
+                    gap = spans[i].Start - spans[before].End;
+                    joined = before;
+                    freed = i;
+                }
+                before = i;
+            }
+            if (freed < 0) return false;
+            spans[joined].End = spans[freed].End;
+            return true;
         }
 
         private static float Weight(Span span)

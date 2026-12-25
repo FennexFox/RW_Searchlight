@@ -112,13 +112,13 @@ Two changes brought the cost down. The engine makes a new texture whenever one c
 
 ## Changes after review
 
-A review of the pull request led to these changes. The results above are for the DLL named at the top. The ones below are for SHA-256 `357a69b22345048d29d1d3717960daac255c6efdde454059ff591c383762ec5d`.
+A review of the pull request led to these changes. The results above are for the DLL named at the top. The ones below are for SHA-256 `8fd5e870943595b2ab578f2becbae655ca79cb699a8b48941da62e742bce62f5`.
 
-- A lane holds 24 shadows instead of 12. When it is full, whatever stops the light stays, and the shadow that takes the least light is left out. Before, a full lane could draw light behind roofs where the calculated light was blocked. The new geometry tests fail on the old code.
+- A lane holds 24 shadows instead of 12. When roofs fill it, the two closest to each other share an entry, so that a shadow past them still fits. Otherwise the shadow that takes the least light is left out. Before, a full lane could draw light behind roofs where the calculated light was blocked. The new geometry tests fail on the old code.
 - Where pawns overlap on screen, each keeps its light off the others. In a night capture, a pawn standing north of a lit one got 0.7 of the light on its body, although it was outside the beam. Now its body gets none. The light is divided by boxes around the pawns, so a strip of about 0.1 cell above the front pawn's head can still get that pawn's light. Only the four nearest pawns are considered.
 - A beam whose graphics setup fails is set up again in the next frame. No test causes such a failure.
 - The visual test again checks that the beam's mesh has triangles.
 
 Passed again: build, geometry, `package.ps1`, `Run-Lighting.ps1` (default, `-Lifecycle`, `-PatchFailure`), all four `Run-Visual.ps1` cases above, and `Run-Runtime.ps1` (`vanilla`, `ce`). The remaining checks were not repeated, because the calculated light did not change.
 
-Drawing took 0.26 / 0.37 ms for turrets, 0.30 / 0.43 ms for towers and 0.06 / 0.08 ms for walking pawns, measured as in the table above.
+Drawing took 0.17 / 0.25 ms for turrets, 0.24 / 0.37 ms for towers and 0.05 / 0.06 ms for walking pawns, measured as in the table above. A run just before the last change gave 0.26 / 0.37, 0.30 / 0.43 and 0.06 / 0.08.
