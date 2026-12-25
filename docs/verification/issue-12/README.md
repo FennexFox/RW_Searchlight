@@ -119,6 +119,6 @@ A review of the pull request led to these changes. The results above are for the
 - A beam whose graphics setup fails is set up again in the next frame. No test causes such a failure.
 - The visual test again checks that the beam's mesh has triangles.
 
-Passed again: build, geometry, `package.ps1`, `Run-Lighting.ps1` (default, `-Lifecycle`, `-PatchFailure`), all four `Run-Visual.ps1` cases above, and `Run-Runtime.ps1` (`vanilla`, `ce`). The remaining checks were not repeated, because the calculated light did not change.
+Passed again: build, geometry, `package.ps1`, `Run-Lighting.ps1` (default, `-Lifecycle`, `-PatchFailure`, `-Heights`), `Run-Lighting.ps1 -Case ce -Heights`, all four `Run-Visual.ps1` cases above, and `Run-Runtime.ps1` (`vanilla`, `ce`). `-Heights` compares the drawn beam with the calculated light in the game: 120 points in the base game and 127 with Combat Extended, 71 and 75 of them away from soft edges. The remaining checks were not repeated. The review changed only the drawing, not the calculated light, and they do not compare the two.
 
 Drawing took 0.17 / 0.25 ms for turrets, 0.24 / 0.37 ms for towers and 0.05 / 0.06 ms for walking pawns, measured as in the table above. A run just before the last change gave 0.26 / 0.37, 0.30 / 0.43 and 0.06 / 0.08.
