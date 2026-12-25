@@ -20,7 +20,7 @@ Update these guides in the same change when what they describe changes.
 
 ## Behavior to preserve
 
-- A tower can detect an unroofed enemy behind cover. The beam still stops at walls and closed doors. Test target acquisition, beam clipping and actual ground illumination separately.
+- A tower can detect an unroofed enemy behind cover. The turret's beam stops at walls and closed doors. The tower's light passes over them, leaves a dark strip behind, does not enter roofed cells past them, and stops at natural rock. Test target acquisition, beam clipping and actual ground illumination separately.
 - Tracking uses the pawn's progress between cells. Keep the existing pan and tilt limits when changing how aim is updated.
 - A powered light with **Activate on detection** can scan while its beam is off and its draw is zero. **Night only** also gates scanning. With Atmosphere Overhaul active, the schedule follows the local solar horizon.
 - A beam lights only the pawns it reaches. With Combat Extended it also lights the reached cells around them. Overlapping searchlights use the maximum. When testing ground light, exclude sky light and let the glow grid refresh first.

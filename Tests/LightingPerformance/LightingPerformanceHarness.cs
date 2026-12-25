@@ -136,11 +136,15 @@ namespace SearchlightLightingPerformanceHarness
 
     public sealed class LightingPerformanceCheck : GameComponent
     {
-        private enum Workload { Static, Rotating, MovingTarget, ToggledDoor, CrossingStationary, CrossingRotating, CrossingTracking, NoCover, StaticCover, DenseCover }
+        private enum Workload { Static, Rotating, MovingTarget, ToggledDoor, CrossingStationary, CrossingRotating, CrossingTracking, NoCover, StaticCover, DenseCover, TowerWalls }
         private enum Phase { Setup, Warmup, Sample, FinishSample, Cleanup, MemoryCheck, Finished }
         private const int DoorToggleInterval = 90;
         private const int DoorGlowSampleDelay = 60;
-        private static readonly Workload[] Workloads = { Workload.Static, Workload.Rotating, Workload.MovingTarget, Workload.ToggledDoor };
+        private static readonly Workload[] Workloads = { Workload.Static, Workload.Rotating, Workload.MovingTarget, Workload.ToggledDoor, Workload.TowerWalls };
+        private const int TowerWallsPawns = 50;
+        private static readonly List<Thing> towerWalls = new List<Thing>();
+        private static readonly List<IntVec3> towerRoofs = new List<IntVec3>();
+        private static int towerLitTicks, towerLitTicksAtSampleStart;
         private static readonly int[] FullCounts = { 0, 10, 50 };
         private static readonly List<Building_Searchlight> Lamps = new List<Building_Searchlight>();
         private static readonly BindingFlags AnyInstance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
@@ -450,7 +454,7 @@ namespace SearchlightLightingPerformanceHarness
             Workload workload = workloads[workloadIndex];
             int count = counts[countIndex];
             origin = baseOrigin;
-            SetMovingTargetIsolation(workload == Workload.MovingTarget);
+            SetAmbientIsolation(workload == Workload.MovingTarget || workload == Workload.TowerWalls);
             if (workload == Workload.MovingTarget && count > 0)
             {
                 if (!movingTargetOrigin.IsValid) movingTargetOrigin = FindOpenMovingTargetFixture(map, baseOrigin);
@@ -484,7 +488,8 @@ namespace SearchlightLightingPerformanceHarness
                 lastWalkerPosition = walker.Position;
                 walkerTransitions = 0;
             }
-            ThingDef lightDef = DefDatabase<ThingDef>.GetNamed("DS_SearchlightTurret", true);
+            ThingDef lightDef = DefDatabase<ThingDef>.GetNamed(workload == Workload.TowerWalls ? "DS_SearchlightTower" : "DS_SearchlightTurret", true);
+            if (workload == Workload.TowerWalls) BuildTowerWalls();
             for (int i = 0; i < count; i++)
             {
                 int lane = count <= 1 ? 0 : (int)Math.Round(i * 49.0 / (count - 1));
@@ -493,7 +498,7 @@ namespace SearchlightLightingPerformanceHarness
                 var breakdown = lamp.GetComp<CompBreakdownable>();
                 if (breakdown != null) map.GetComponent<BreakdownManager>().Deregister(breakdown);
                 lamp.GetComp<CompPowerTrader>().PowerOn = true;
-                lamp.SetMode(workload == Workload.Rotating || workload == Workload.MovingTarget || workload == Workload.CrossingRotating
+                lamp.SetMode(IsRotatingWorkload(workload) || workload == Workload.MovingTarget
                     ? SearchlightMode.Sweep : SearchlightMode.Fixed);
                 int aimDistance = workload == Workload.ToggledDoor ? 30 : 60;
                 lamp.SetAimCell(p + new IntVec3(aimDistance, 0, 0));
@@ -528,10 +533,11 @@ namespace SearchlightLightingPerformanceHarness
                     doorReceiverCells.Add(receiverCell);
                 }
             }
-            if (workload == Workload.Rotating || workload == Workload.CrossingRotating)
+            if (IsRotatingWorkload(workload))
                 foreach (Building_Searchlight lamp in Lamps) lamp.SetSweepAngle(180f);
             if (IsCoverWorkload(workload)) BuildCoverPawns(configuredPawnCount, workload);
             rotationChanges = 0;
+            towerLitTicks = 0;
             if (Lamps.Count > 0) lastRotationHeading = Lamps[0].AimHeading;
             nextDoorToggle = Find.TickManager.TicksGame + DoorToggleInterval;
             nextDoorGlowSample = int.MaxValue;
@@ -567,6 +573,10 @@ namespace SearchlightLightingPerformanceHarness
             coverBlockers.Clear();
             coverBlockerCells.Clear();
             coverBlockerKinds.Clear();
+            foreach (Thing wall in towerWalls) if (!wall.Destroyed) wall.Destroy(DestroyMode.Vanish);
+            towerWalls.Clear();
+            foreach (IntVec3 cell in towerRoofs) map.roofGrid.SetRoof(cell, null);
+            towerRoofs.Clear();
             foreach (Building_Door door in Doors.ToArray()) if (!door.Destroyed) door.Destroy(DestroyMode.Vanish);
             Doors.Clear();
             foreach (Pawn pawn in doorReceivers.ToArray()) if (!pawn.Destroyed) pawn.Destroy(DestroyMode.Vanish);
@@ -574,13 +584,14 @@ namespace SearchlightLightingPerformanceHarness
             doorReceiverCells.Clear();
         }
 
-        private static void SetMovingTargetIsolation(bool active)
+        private static void SetAmbientIsolation(bool active)
         {
             if (movingTargetIsolation == active) return;
             movingTargetIsolation = active;
             if (active)
             {
-                // A wild rat killed the tracked pawn in a long run. Hold ambient actors for all moving-target cases.
+                // A wild rat killed the tracked pawn in a long run. In TowerWalls, ticks with the lamps off
+                // varied threefold between repeats. Hold ambient actors in both conditions of these cases.
                 storytellerWasEnabled = DebugSettings.enableStoryteller;
                 DebugSettings.enableStoryteller = false;
                 pausedAmbientPawns.AddRange(map.mapPawns.AllPawnsSpawned);
@@ -594,6 +605,34 @@ namespace SearchlightLightingPerformanceHarness
                 pausedAmbientPawns.Clear();
                 DebugSettings.enableStoryteller = storytellerWasEnabled;
             }
+        }
+
+        private static bool IsRotatingWorkload(Workload workload) =>
+            workload == Workload.Rotating || workload == Workload.CrossingRotating || workload == Workload.TowerWalls;
+
+        // Towers sweeping over a wall six cells ahead and a roofed building behind it, with held pawns
+        // on both sides of the building and inside. Every ray that reaches a pawn passes over walls.
+        private static void BuildTowerWalls()
+        {
+            IntVec3 lampLine = origin + new IntVec3(-12, 0, 0);
+            for (int z = -30; z <= 31; z++)
+            {
+                foreach (int x in new[] { 6, 24, 32 })
+                {
+                    IntVec3 cell = lampLine + new IntVec3(x, 0, z);
+                    towerWalls.Add(GenSpawn.Spawn(ThingMaker.MakeThing(ThingDefOf.Wall, ThingDefOf.Steel), cell, map));
+                }
+                for (int x = 24; x <= 32; x++)
+                {
+                    IntVec3 cell = lampLine + new IntVec3(x, 0, z);
+                    if (cell.Roofed(map)) continue;
+                    map.roofGrid.SetRoof(cell, RoofDefOf.RoofConstructed);
+                    towerRoofs.Add(cell);
+                }
+            }
+            int[] columns = { 12, 18, 28, 50, 56 };
+            for (int i = 0; i < TowerWallsPawns; i++)
+                SpawnHeldFixturePawn(lampLine + new IntVec3(columns[i % columns.Length], 0, -24 + 5 * (i / columns.Length) + i % columns.Length), i, hostile: false);
         }
 
         private static bool IsCrossingWorkload(Workload workload) =>
@@ -857,6 +896,7 @@ namespace SearchlightLightingPerformanceHarness
             crossingPawnMoveCountsAtSampleStart.Clear();
             crossingPawnMoveCountsAtSampleStart.AddRange(crossingPawnMoveCounts);
             rotationChangesAtSampleStart = rotationChanges;
+            towerLitTicksAtSampleStart = towerLitTicks;
             rotatingHeadingStart = Lamps.Count == 0 ? 0f : Lamps[0].AimHeading;
             doorToggleCyclesAtSampleStart = doorToggleCycles;
             doorOpenSamplesAtSampleStart = doorOpenLitSamples;
@@ -936,7 +976,10 @@ namespace SearchlightLightingPerformanceHarness
                 "; shadowAffectedLampsPerMove=" + (shadowInvalidationCountersSupported ? RatioOrUnavailable(shadowAffectedLamps, pawnMoves) : "unsupported") +
                 OpticsProfileFields());
             int minimumRotationChanges = Math.Max(1, sampleTicks / 60);
-            if ((workloads[workloadIndex] == Workload.Rotating || workloads[workloadIndex] == Workload.CrossingRotating) && Lamps.Count > 0 &&
+            if (workloads[workloadIndex] == Workload.TowerWalls && Lamps.Count > 0 &&
+                (towerLitTicks > towerLitTicksAtSampleStart) != LampsOn(modeIndex))
+                throw new InvalidOperationException("Tower light over walls reached pawns in " + (towerLitTicks - towerLitTicksAtSampleStart) + " ticks.");
+            if (IsRotatingWorkload(workloads[workloadIndex]) && Lamps.Count > 0 &&
                 LampsOn(modeIndex) && rotationChanges - rotationChangesAtSampleStart < minimumRotationChanges)
                 throw new InvalidOperationException("Rotating fixture changed heading too few times: " + (rotationChanges - rotationChangesAtSampleStart));
             if (workloads[workloadIndex] == Workload.MovingTarget && Lamps.Count > 0 &&
@@ -1017,7 +1060,8 @@ namespace SearchlightLightingPerformanceHarness
         private static void DriveWorkload()
         {
             Workload workload = workloads[workloadIndex];
-            if ((workload == Workload.Rotating || workload == Workload.CrossingRotating) && Lamps.Count > 0)
+            if (workload == Workload.TowerWalls && publishedCells.Count > 0) towerLitTicks++;
+            if (IsRotatingWorkload(workload) && Lamps.Count > 0)
             {
                 float current = Lamps[0].AimHeading;
                 if (Mathf.Abs(Mathf.DeltaAngle(lastRotationHeading, current)) > 0.01f) rotationChanges++;
@@ -1422,7 +1466,7 @@ namespace SearchlightLightingPerformanceHarness
             countIndex = 0;
             if (++workloadIndex < workloads.Length) { BuildCase(); StartMode(0); return; }
             ClearCase();
-            SetMovingTargetIsolation(false);
+            SetAmbientIsolation(false);
             SetDiagnosticCollection(false);
             managedMemoryBefore = GC.GetTotalMemory(true);
             unloadCycle = 0;

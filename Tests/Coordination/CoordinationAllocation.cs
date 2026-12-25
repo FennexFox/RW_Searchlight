@@ -134,9 +134,10 @@ namespace SearchlightCoordinationHarness
             tower.SetAlertMode(DetectionAlertMode.Off);
             turret.SetAlertMode(DetectionAlertMode.Off);
             Pawn reachable = Hostile(20, 8);
-            Pawn blocked = Hostile(10, 0);
+            // The tower's light resumes 8.25 cells out, so this pawn stands in the dark strip before that.
+            Pawn blocked = Hostile(7, 0);
             Wall(5, 0);
-            Wall(5, 4);
+            Wall(3, 4);
             turret.SelectManualTarget(reachable);
             After(ScanInterval, () =>
             {
@@ -153,8 +154,17 @@ namespace SearchlightCoordinationHarness
                 {
                     Require(Reserved(Network, blocked) == 0 && tower.LockedTarget != blocked, "roof invalidates tower detection immediately");
                     home.roofGrid.SetRoof(blocked.Position, null);
-                    Write("visibility precedes occupancy; roof invalidation passed");
-                    BeginIndependentAndSweep();
+                    blocked.Position = Cell(12, 0);
+                    tower.SelectManualTarget(null);
+                    After(ScanInterval, () =>
+                    {
+                        Require(!BeamField.Clear(home, tower.Position, blocked.Position) &&
+                            BeamField.LightReaches(home, tower.Position, blocked.Position, 6f), "the tower's light reaches the pawn past the dark strip");
+                        Require(tower.LockedTarget == blocked && turret.LockedTarget == reachable,
+                            "tower counts a pawn its light reaches over a wall as visible and takes it before a reserved one");
+                        Write("visibility precedes occupancy; roof invalidation and light over a wall passed");
+                        BeginIndependentAndSweep();
+                    });
                 });
             });
         }

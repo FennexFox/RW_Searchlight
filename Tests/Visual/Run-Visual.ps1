@@ -2,11 +2,13 @@ param(
     [switch]$CombatExtended,
     [switch]$RenderedPerformance,
     [switch]$EagerBaseline,
+    [switch]$Rotating,
     [int]$TimeoutSeconds = 180,
     [string]$RimWorldPath = (Join-Path $PSScriptRoot '..\..\..\..')
 )
 $ErrorActionPreference = 'Stop'
 if ($EagerBaseline -and !$RenderedPerformance) { throw '-EagerBaseline requires -RenderedPerformance.' }
+if ($Rotating -and !$RenderedPerformance) { throw '-Rotating requires -RenderedPerformance.' }
 $game = (Resolve-Path -LiteralPath $RimWorldPath).Path
 $mod = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 . (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')
@@ -65,6 +67,7 @@ try {
     if ($CombatExtended) { $argLine += ' -ds-visual-ce' }
     if ($RenderedPerformance) {
         $argLine += ' -ds-visual-rendered -ds-optics-profile'
+        if ($Rotating) { $argLine += ' -ds-visual-rotating' }
         if ($EagerBaseline) { $argLine += ' -ds-visual-eager-baseline' }
     }
     $process = Start-Process -FilePath $exe -ArgumentList $argLine -WorkingDirectory $game -WindowStyle Hidden -PassThru `

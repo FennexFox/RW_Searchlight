@@ -1,4 +1,21 @@
-# Searchlight power balance (2026-11-18)
+# Searchlight power balance
+
+## Update for issue #11 (2026-12-25)
+
+| Tower | Power | Steel | Components |
+|---|---:|---:|---:|
+| Before | 200 W | 75 | 1 |
+| Now | 250 W | 100 | 2 |
+
+**These values are provisional.** Balancing is not finished, and they have not
+been tested in play. They were raised because the tower's light now passes over
+walls, so a tower can stand inside a perimeter wall and light the ground
+outside. The turret keeps 150 W, 50 steel and 1 component. The tower still has
+limits the turret does not: it must stay outdoors.
+
+The rest of this page is the earlier decision from before that change.
+
+## Earlier decision (2026-11-18)
 
 **Decision:** retain 150 W for the turret and 200 W for the tower. These
 outputs are plausible for real LED searchlights, while in the game these

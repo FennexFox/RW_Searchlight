@@ -40,7 +40,7 @@ namespace SearchlightVisualHarness
         }
 
         private enum TimingScene { Visible, Offscreen, Noncurrent }
-        private enum TimingSpeed { Normal, Superfast }
+        internal enum TimingSpeed { Normal, Superfast }
 
         private const int TimingFrames = 180;
         private const int HoldFrames = 30;
@@ -186,7 +186,8 @@ namespace SearchlightVisualHarness
                 receiver.Position + "; ground=" + unshadowedIntensity.ToString("F5") +
                 "; rgb=" + map.glowGrid.VisualGlowAt(receiver.Position));
             Check(unshadowedIntensity > 0f, "receiver receives precise beam light without a blocker");
-            blocker = SpawnPawn(East(20));
+            // Its shadow is as long as its distance from the turret, so it covers the receiver at 48.
+            blocker = SpawnPawn(East(26));
             SetFill(blocker.def, 0f);
             SetSize(blocker, 1f);
             readyTick = Find.TickManager.TicksGame + TickSettle;
@@ -304,7 +305,7 @@ namespace SearchlightVisualHarness
             TimingScene scene = timingScenes[timingIndex];
             TimingSpeed speed = timingSpeeds[timingIndex];
             CheckTimingScene(scene, phaseStartedSnapshot, current);
-            record(TimingLine(scene, speed, frameIntervalsMs, phaseStartedSnapshot, current));
+            record(TimingLine(scene.ToString(), speed, frameIntervalsMs, phaseStartedSnapshot, current));
             timingIndex++;
             frameIntervalsMs.Clear();
             ConfigureNextTimingCase();
@@ -573,7 +574,7 @@ namespace SearchlightVisualHarness
         private static TimeSpeed ToTimeSpeed(TimingSpeed speed) =>
             speed == TimingSpeed.Normal ? TimeSpeed.Normal : TimeSpeed.Superfast;
 
-        private static string TimingLine(TimingScene scene, TimingSpeed speed, List<double> frames,
+        internal static string TimingLine(string scene, TimingSpeed speed, List<double> frames,
             Snapshot before, Snapshot after)
         {
             double[] sorted = frames.Where(value => value > 0d && !double.IsNaN(value) && !double.IsInfinity(value))
@@ -584,10 +585,10 @@ namespace SearchlightVisualHarness
             double drawMs = (after.DrawTicks - before.DrawTicks) * 1000d / Stopwatch.Frequency;
             double buildMs = (after.VisualBuildTicks - before.VisualBuildTicks) * 1000d / Stopwatch.Frequency;
             double uploadMs = (after.MeshUploadTicks - before.MeshUploadTicks) * 1000d / Stopwatch.Frequency;
-            return $"frame-timing; scene={scene.ToString().ToLowerInvariant()}; speed={speed.ToString().ToLowerInvariant()}; " +
+            return $"frame-timing; scene={scene.ToLowerInvariant()}; speed={speed.ToString().ToLowerInvariant()}; " +
                 $"frames={sorted.Length}; medianMs={median:F3}; p95Ms={p95:F3}; medianFps={1000d / median:F1}; " +
                 $"draws={after.DrawCalls - before.DrawCalls}; meshBuilds={after.MeshBuilds - before.MeshBuilds}; " +
-                $"meshUploads={after.MeshUploads - before.MeshUploads}; drawStageCalls={after.DrawStageCalls - before.DrawStageCalls}; " +
+                $"meshUploads={after.MeshUploads - before.MeshUploads}; meshVertices={after.MeshVertices - before.MeshVertices}; drawStageCalls={after.DrawStageCalls - before.DrawStageCalls}; " +
                 $"drawStageMs={drawMs:F2}; " +
                 $"visualBuildStageMs={buildMs:F2}; meshUploadStageMs={uploadMs:F2}";
         }
@@ -633,7 +634,7 @@ namespace SearchlightVisualHarness
             if (!condition) throw new InvalidOperationException(message);
         }
 
-        private sealed class Profiler
+        internal sealed class Profiler
         {
             private const BindingFlags StaticFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
             private readonly Type type;
@@ -660,6 +661,7 @@ namespace SearchlightVisualHarness
                     DrawCalls = ReadCounter("DrawCalls"),
                     MeshBuilds = ReadCounter("MeshBuilds"),
                     MeshUploads = ReadCounter("MeshUploads"),
+                    MeshVertices = ReadCounter("MeshVertices"),
                     DrawTicks = ReadStageInclusive("Draw"),
                     VisualBuildTicks = ReadStageInclusive("VisualBuild"),
                     MeshUploadTicks = ReadStageInclusive("MeshUpload"),
@@ -679,11 +681,12 @@ namespace SearchlightVisualHarness
             }
         }
 
-        private struct Snapshot
+        internal struct Snapshot
         {
             internal long DrawCalls;
             internal long MeshBuilds;
             internal long MeshUploads;
+            internal long MeshVertices;
             internal long DrawTicks;
             internal long VisualBuildTicks;
             internal long MeshUploadTicks;

@@ -24,6 +24,9 @@ namespace DirectedSearchlights
         private const float TurnDegreesPerTick = 2f;
         // Effective height above the ground plane for the head's tilt axis.
         private const float AimHeightCells = 2f;
+        // Heights of the light sources above the ground, in cells. They set how long shadows are.
+        internal const float TurretLampHeight = 2f;
+        internal const float TowerLampHeight = 6f;
 
         private SearchlightMode mode = SearchlightMode.Automatic;
         private AssignmentPolicy policy = AssignmentPolicy.Spread;
@@ -78,6 +81,7 @@ namespace DirectedSearchlights
 
         protected virtual bool DetectThroughWalls => false;
         protected virtual bool RequiresOpenSky => false;
+        protected virtual float LampHeight => TurretLampHeight;
 
         private float SweepHalfAngle => IsFinite(sweepHalfAngle) ?
             Mathf.Clamp(sweepHalfAngle, MinSweepHalfAngle, MaxSweepHalfAngle) : DefaultSweepHalfAngle;
@@ -98,7 +102,7 @@ namespace DirectedSearchlights
                 fixedHeading = Rotation.AsAngle;
             if (beam == null)
             {
-                beam = new BeamField();
+                beam = new BeamField(LampHeight);
                 beamRenderer = new BeamRenderer(beam);
             }
             searchlights.Register(this, respawningAfterLoad);
@@ -284,7 +288,7 @@ namespace DirectedSearchlights
             candidate = default;
             if (!WithinDetectionArea(pawn.Position, out int distanceSquared)) return false;
             candidate = new TargetCandidate(pawn, distanceSquared,
-                !DetectThroughWalls || BeamField.Clear(Map, Position, pawn.Position));
+                !DetectThroughWalls || BeamField.LightReaches(Map, Position, pawn.Position, LampHeight));
             return true;
         }
 
@@ -570,5 +574,6 @@ namespace DirectedSearchlights
     {
         protected override bool DetectThroughWalls => true;
         protected override bool RequiresOpenSky => true;
+        protected override float LampHeight => TowerLampHeight;
     }
 }

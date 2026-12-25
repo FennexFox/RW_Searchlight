@@ -19,7 +19,9 @@ connect it to power:
 | Building | Power | Cost |
 |---|---:|---|
 | Searchlight turret | 150 W | 50 steel, 1 industrial component |
-| Searchlight tower | 200 W | 75 steel, 1 industrial component |
+| Searchlight tower | 250 W | 100 steel, 2 industrial components |
+
+The tower's power and cost are provisional. Balancing is not finished.
 
 The turret operates under a roof. The tower stops operating if its cell becomes
 roofed. Click **Power Mode** on either building to cycle through three settings.
@@ -44,7 +46,9 @@ range. In Sweep and Automatic modes, **Select target** gives a valid hostile
 pawn priority. The turret can acquire hostiles it can see. The tower can also
 detect unroofed hostiles behind cover and prefers visible targets under all
 three sharing policies. Walls and closed doors
-block both beams. When tracking a moving target, the head can pan and tilt by
+stop the turret's beam. The tower's lamp is higher, so its light passes over
+them and leaves a dark strip behind. For the tower, a target past that strip
+counts as visible. When tracking a moving target, the head can pan and tilt by
 up to 2 degrees per tick on each axis. Tilt projects onto the ground from an
 effective pivot height of two cells, so a small tilt moves the beam farther
 at long range. With the head already facing the target, moving the aim from
@@ -82,7 +86,7 @@ default. You can change the default for newly built lights in Mod Settings.
 Detections on the same map within 60 ticks share a message. Click it to visit
 the original detection cell. A brief marker identifies hostiles that a light
 can still detect, including unroofed targets a tower detects behind a wall.
-The beam still has to reach a pawn to illuminate it.
+The light still has to reach a pawn to illuminate it.
 
 A repeat alert requires a fresh acquisition, at least 2,500 ticks since the
 previous notification, and a period of 120 consecutive ticks outside every
@@ -99,7 +103,7 @@ The mod setting controls the beam diameter at the aim distance, from 2 to 6
 cells. For aim distance `d` and diameter `w`, the full beam angle is
 `min(24 degrees, 2 * atan(w / (2 * d)))`. An obstruction does not change the
 zoom: it remains based on the aim distance. With the default four-cell
-diameter, the beam is about two cells wide where it is blocked halfway along a
+diameter, a turret's beam is about two cells wide where it is blocked halfway along a
 60-cell aim.
 
 The beam gives gameplay light to every spawned pawn it reaches, including
@@ -121,21 +125,40 @@ of the light behind it. Pawns with a positive cover value use it. Other pawns
 block 35% per unit of current body size, up to 90%. The cell occupied by the
 first pawn still gets the incoming light. Two ordinary adults in successive
 cells leave about 42% of the original searchlight contribution behind them.
-In a shared cell only the strongest cover counts.
+In a shared cell the strongest cover counts, for as far as its shadow reaches.
+
+The shadow's length depends on height. The turret's lamp counts as 2 cells
+high and the tower's as 6. Behind an object, the shadow ends at
+`distance from the lamp to the object's far side * lamp height / (lamp height - object height)`.
+An object as tall as the lamp, or taller, shades to the end of the beam.
+
+| Object | Height in cells |
+|---|---|
+| Wall, closed door | 2 |
+| Partial cover | Its cover value, such as 0.5 for a stone chunk |
+| Pawn | Square root of its body size: hare 0.45, human 1, elephant 2 |
+
+A human 10 cells from the lamp shades the next 10 cells for a turret and 2 for
+a tower. The strip behind a wall is 2 cells long when the tower stands 4 cells
+from it, and 10 cells long at 20.
+
+Light that has passed over a wall does not reach roofed cells. Natural rock and
+the edge of the map stop the tower's light completely.
 
 Combat Extended (CE) combines this light with the shooter's night-vision
 capability. On RimWorld 1.7 the lighting checks used a CE 17.0 development
 snapshot.
 
-Power use is 150 W for the turret and 200 W for the tower. These are three and
-four times the researched vanilla floodlight's 50 W, respectively. The added
-cost is for long-range tracking and the tower's additional detection ability.
+Power use is 150 W for the turret and 250 W for the tower. These are three and
+five times the researched vanilla floodlight's 50 W, respectively. The added
+cost is for long-range tracking, and for the tower's additional detection
+ability and light over walls.
 See [the power comparison](docs/verification/power-balance.md).
 
 The beam has a rounded visual falloff beyond the aim point. At the
 default diameter, the visible cap can extend up to 2 cells past the aim point;
-target detection and actual light range remain capped at 60 cells. Walls and
-closed doors also clip the visual cap.
+target detection and actual light range remain capped at 60 cells. Walls,
+closed doors and shadows shape the visual cap as they do the rest of the beam.
 
 The overlay dims as its cross-section grows. A softened inverse-area curve
 multiplies opacity by `1 / (1 + (local diameter / 6)^2)`: at six cells across,
@@ -199,7 +222,7 @@ and
 
 ## Verification
 
-The [latest record](docs/verification/issue-10/README.md) has the current
+The [latest record](docs/verification/issue-11/README.md) has the current
 performance and Combat Extended results. The [pawn lighting verification record](docs/verification/partial-shadows/README.md) includes night-time ground-light measurements and historical captures from RimWorld 1.6 and 1.7.
 
 The [coordination verification record](docs/verification/coordination/README.md)

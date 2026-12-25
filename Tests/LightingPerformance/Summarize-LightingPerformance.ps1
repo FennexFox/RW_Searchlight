@@ -192,7 +192,7 @@ if ($EnforceGate) {
     $valid = @($summary | Where-Object {
         $_.Lamps -eq 10 -and $_.Repeats -ge 3 -and $_.MinimumTicks -ge 3600 -and $_.WithinBudget
     })
-    if (@('Static','Rotating','MovingTarget','ToggledDoor' | Where-Object { $_ -notin $valid.Workload }).Count) {
+    if (@('Static','Rotating','MovingTarget','ToggledDoor','TowerWalls' | Where-Object { $_ -notin $valid.Workload }).Count) {
         throw "Ten-lamp release gate failed or measurements are incomplete. See $ResultPath"
     }
 }

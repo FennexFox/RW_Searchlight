@@ -12,6 +12,7 @@ namespace DirectedSearchlights
         internal const float LensForward = 35f / 128f;
         private const float RangeTolerance = 0.001f;
         private const float LaneTolerance = 0.0001f;
+        private const float CoverTolerance = 0.00001f;
 
         internal readonly int OriginX;
         internal readonly int OriginZ;
@@ -109,6 +110,34 @@ namespace DirectedSearchlights
             float across = relativeX * RightX + relativeZ * RightZ;
             float slope = CapDepth / Range;
             return along >= -1f && Math.Abs(across) <= Math.Max(0f, along) * slope + 1f;
+        }
+
+        /// <summary>Whether something in this cell, relative to the lamp, can shade any part of the beam.</summary>
+        internal bool CouldCoverAffect(int x, int z)
+        {
+            if (!IsValid || (x == 0 && z == 0)) return false;
+            float depth = x * ForwardX + z * ForwardZ - LensForward;
+            float cellExtent = 0.5f * (Math.Abs(ForwardX) + Math.Abs(ForwardZ));
+            float near = Math.Max(0f, depth - cellExtent);
+            float far = Math.Min(BodyLength + CapDepth, depth + cellExtent);
+            if (near >= far) return false;
+
+            float lateral = Math.Abs(x * RightX + z * RightZ);
+            float width = Math.Max(Math.Abs(LensHalfWidth + near * Spread), Math.Abs(LensHalfWidth + far * Spread));
+            return lateral <= width + cellExtent + CoverTolerance;
+        }
+
+        /// <summary>
+        /// Half the number of cells to search for cover on one row of the scan, from the beam's axis.
+        /// Solves the test above for the farthest cell that can pass it, so the search follows the cone.
+        /// </summary>
+        internal float CoverRowHalfSpan(int row)
+        {
+            if (Spread < 0f) return float.PositiveInfinity;
+            float cellExtent = 0.5f * (Math.Abs(ForwardX) + Math.Abs(ForwardZ));
+            float growth = ScanMajorMagnitude - Math.Abs(ScanMinorComponent) * Spread;
+            return growth <= 0f ? float.PositiveInfinity
+                : (LensHalfWidth + cellExtent + Spread * (row / ScanMajorMagnitude + cellExtent)) / growth + 0.001f;
         }
 
         /// <summary>Return the physical lane and forward depth for a point center-relative to the building.</summary>
