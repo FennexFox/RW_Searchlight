@@ -18,6 +18,9 @@ namespace DirectedSearchlights
         private static readonly ConditionalWeakTable<GlowGrid, MapState> States =
             new ConditionalWeakTable<GlowGrid, MapState>();
 
+        // While set, this thread reads the game's light as if there were no searchlights.
+        [ThreadStatic] private static bool withoutSearchlights;
+
         /// <summary>False when the glow grid could not be patched. The startup log has the reason.</summary>
         internal static bool Available { get; }
 
@@ -31,7 +34,7 @@ namespace DirectedSearchlights
             catch (Exception exception)
             {
                 Log.Error("[Directed Searchlights] Could not patch GlowGrid on RimWorld " + VersionControl.CurrentVersionString +
-                    ". Searchlight beams are drawn but light nothing. " + exception);
+                    ". Searchlight beams are drawn but light nothing, and do not make pawns easier to suppress. " + exception);
             }
         }
 
@@ -55,6 +58,21 @@ namespace DirectedSearchlights
         /// read it without the lock. Other readers must hold the lock, as the glow getter does.
         /// </summary>
         internal static Dictionary<int, byte> CellMaximums(Map map) => GetState(map).Intensities;
+
+        /// <summary>
+        /// How much brighter the searchlights make a cell for the game: its ground glow with them minus the glow without.
+        /// The game works out both, so sky, other lamps, caps and vacuum count as they do everywhere else.
+        /// </summary>
+        internal static float AddedGlow(Map map, IntVec3 cell)
+        {
+            if (!Available || !States.TryGetValue(map.glowGrid, out var state)) return 0f;
+            lock (state)
+                if (!state.Intensities.ContainsKey(map.cellIndices.CellToIndex(cell))) return 0f;
+            float with = map.glowGrid.GroundGlowAt(cell);
+            withoutSearchlights = true;
+            try { return with - map.glowGrid.GroundGlowAt(cell); }
+            finally { withoutSearchlights = false; }
+        }
 
         // The simulation owns the change buffer. Queries see a complete published pose.
         // Zero removes a cell. Changed cells are dirtied on the GlowGrid's update thread.
@@ -100,6 +118,7 @@ namespace DirectedSearchlights
             byte intensity;
             lock (state)
                 if (!state.Intensities.TryGetValue(index, out intensity)) return;
+            if (withoutSearchlights) return;
             if (state.Map.terrainGrid.TerrainAt(index).exposesToVacuum) return;
             if (__result.r < intensity) __result.r = intensity;
             if (__result.g < intensity) __result.g = intensity;

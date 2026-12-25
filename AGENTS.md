@@ -25,6 +25,7 @@ Update these guides in the same change when what they describe changes.
 - Tracking uses the pawn's progress between cells. Keep the existing pan and tilt limits when changing how aim is updated.
 - A powered light with **Activate on detection** can scan while its beam is off and its draw is zero. **Night only** also gates scanning. With Atmosphere Overhaul active, the schedule follows the local solar horizon.
 - A beam lights only the pawns it reaches. With Combat Extended it also lights the reached cells around them. Overlapping searchlights use the maximum. When testing ground light, exclude sky light and let the glow grid refresh first.
+- With Combat Extended, light from searchlights makes gunfire suppress a hostile more easily, by the glow they add on the pawn's own cell. Light alone never suppresses anyone. Without Combat Extended nothing changes.
 - Harmony is required. If patching the game's lighting fails, the mod logs an error, draws the beams without lighting anything, and says so in the settings window.
 
 ## Build and package
@@ -46,6 +47,7 @@ Set `$game` to the same RimWorld installation used for the build. Build the DLL 
 | Light on pawns, shadows, or a failed lighting patch | `Tests/Lighting/Run-Lighting.ps1 -RimWorldPath $game` with the switches in [its guide](Tests/Lighting/README.md) |
 | Lighting performance | `Tests/LightingPerformance/Run-LightingPerformance.ps1 -RimWorldPath $game -Full`. Its limits are in [its guide](Tests/LightingPerformance/README.md) |
 | CE lighting or night vision | `Tests/Optics/Run-Optics.ps1 -RimWorldDir $game` with a compatible CE installation |
+| Suppression with CE | `Tests/Optics/Run-Optics.ps1 -RimWorldDir $game -Check Suppression`, and `-Check Gunfire` when the strength of the effect changes |
 | Game startup or optional-mod integration | `Tests/Runtime/Run-Runtime.ps1 -RimWorldDir $game` with `-Case vanilla`, `ce`, `ao` or `both` |
 | Packaged assembly, Defs, languages or textures | `package.ps1`, which also verifies the packaged copy |
 

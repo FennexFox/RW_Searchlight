@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!--
+    Hostiles lit by a searchlight are easier to suppress. Only Combat Extended has this stat, so nothing happens without it.
+    The stat is looked up instead of the mod, because PatchOperationFindMod misses a mod whose ID is not in lower case in the mod list.
+  -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/StatDef[defName="Suppressability"]/parts</xpath>
+    <match Class="PatchOperationAdd">
+      <xpath>Defs/StatDef[defName="Suppressability"]/parts</xpath>
+      <value>
+        <li Class="DirectedSearchlights.StatPart_LitBySearchlight" />
+      </value>
+    </match>
+    <nomatch Class="PatchOperationConditional">
+      <xpath>Defs/StatDef[defName="Suppressability"]</xpath>
+      <match Class="PatchOperationAdd">
+        <xpath>Defs/StatDef[defName="Suppressability"]</xpath>
+        <value>
+          <parts>
+            <li Class="DirectedSearchlights.StatPart_LitBySearchlight" />
+          </parts>
+        </value>
+      </match>
+    </nomatch>
+  </Operation>
+</Patch>

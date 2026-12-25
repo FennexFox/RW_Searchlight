@@ -8,6 +8,9 @@ namespace DirectedSearchlights
         private float diameter = 4f;
         private DetectionAlertMode defaultAlertMode = DetectionAlertMode.Visual;
         private bool crouchingCounts;
+        private bool litPawnsEasierToSuppress = true;
+        private float suppressionMultiplier = DefaultSuppressionMultiplier;
+        private const float DefaultSuppressionMultiplier = 1.5f, LargestSuppressionMultiplier = 2f;
         public static float Diameter => SearchlightsMod.Settings?.diameter ?? 4f;
         public static DetectionAlertMode DefaultAlertMode =>
             SearchlightsMod.Settings?.defaultAlertMode ?? DetectionAlertMode.Visual;
@@ -15,11 +18,22 @@ namespace DirectedSearchlights
         /// <summary>Whether pawns that Combat Extended treats as crouching are lower, although they are drawn standing.</summary>
         internal static bool CrouchingCounts => SearchlightsMod.Settings?.crouchingCounts ?? false;
 
+        /// <summary>
+        /// What Combat Extended's suppression of a hostile is multiplied by where a searchlight stands out the most.
+        /// One when the option is off.
+        /// </summary>
+        internal static float SuppressionMultiplier =>
+            SearchlightsMod.Settings is SearchlightSettings settings && settings.litPawnsEasierToSuppress ? settings.suppressionMultiplier : 1f;
+
         public override void ExposeData()
         {
             Scribe_Values.Look(ref diameter, "beamDiameter", 4f);
             Scribe_Values.Look(ref defaultAlertMode, "defaultAlertMode", DetectionAlertMode.Visual);
             Scribe_Values.Look(ref crouchingCounts, "crouchingCounts", false);
+            Scribe_Values.Look(ref litPawnsEasierToSuppress, "litPawnsEasierToSuppress", true);
+            Scribe_Values.Look(ref suppressionMultiplier, "suppressionMultiplier", DefaultSuppressionMultiplier);
+            suppressionMultiplier = float.IsNaN(suppressionMultiplier) ? DefaultSuppressionMultiplier
+                : Mathf.Clamp(suppressionMultiplier, 1f, LargestSuppressionMultiplier);
             diameter = float.IsNaN(diameter) ? 4f : Mathf.Clamp(diameter, 2f, 6f);
         }
 
@@ -45,6 +59,18 @@ namespace DirectedSearchlights
             {
                 listing.Gap();
                 listing.CheckboxLabeled("DS_CrouchingCounts".Translate(), ref crouchingCounts, "DS_CrouchingCountsDesc".Translate());
+            }
+            if (StatPart_LitBySearchlight.Installed)
+            {
+                listing.Gap();
+                listing.CheckboxLabeled("DS_LitPawnsEasierToSuppress".Translate(), ref litPawnsEasierToSuppress,
+                    "DS_LitPawnsEasierToSuppressDesc".Translate());
+                listing.Label("DS_LitPawnsEasierToSuppressNote".Translate());
+                if (litPawnsEasierToSuppress)
+                {
+                    listing.Label("DS_SuppressionMultiplier".Translate(suppressionMultiplier.ToString("0.00")));
+                    suppressionMultiplier = Mathf.Round(listing.Slider(suppressionMultiplier, 1f, LargestSuppressionMultiplier) * 20f) / 20f;
+                }
             }
             listing.End();
         }
