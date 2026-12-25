@@ -136,7 +136,8 @@ namespace SearchlightScenarioHarness
             CheckTiltStep(60f);
             if (turret.LockedTarget == null) return;
             Check(turret.LockedTarget == target, "automatic mode acquires the 60-cell pawn");
-            if (turret.AimRange < 59.99f)
+            // The light ends at twice the aim distance.
+            if (turret.AimRange < 29.99f)
             {
                 Check(Dark(target.Position), "target remains dark while the beam is short of it");
                 darkSamples++;
@@ -275,10 +276,11 @@ namespace SearchlightScenarioHarness
             turret.Destroy(DestroyMode.Vanish);
             lamps.Clear();
             tower = SpawnLamp("DS_SearchlightTower", origin);
-            trackingWall = GenSpawn.Spawn(ThingMaker.MakeThing(ThingDefOf.Wall, ThingDefOf.Steel), East(6), Find.CurrentMap);
-            // The tower's light resumes 9.75 cells out, so the pawn stands in the dark strip before that.
-            SpawnTarget(East(9));
-            probe = SpawnProbe(East(4));
+            trackingWall = GenSpawn.Spawn(ThingMaker.MakeThing(ThingDefOf.Wall, ThingDefOf.Steel), East(7), Find.CurrentMap);
+            // The tower's light resumes 11.25 cells out, so the pawn stands in the dark strip before that.
+            // Aimed at that pawn, the light passes above anyone closer to the tower than the probe.
+            SpawnTarget(East(10));
+            probe = SpawnProbe(East(6));
             Check(!BeamField.Clear(Find.CurrentMap, origin, target.Position), "tower's first target is occluded");
             NextTracking(TrackingPhase.AcquireOccluded);
         }

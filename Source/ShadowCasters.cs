@@ -12,7 +12,11 @@ namespace DirectedSearchlights
         private readonly IReadOnlyList<Building_Searchlight> lights;
         private readonly Dictionary<Thing, CellRect> rects = new Dictionary<Thing, CellRect>();
         private readonly List<Pawn> pawns = new List<Pawn>();
+        // How each of those pawns stood when it was last looked at, in the same order.
+        private readonly List<Stature> statures = new List<Stature>();
         private readonly HashSet<Building_Searchlight> invalidatedThisTick = new HashSet<Building_Searchlight>();
+        // Ticks between two looks at how a pawn stands.
+        private const int StatureInterval = 8;
         private int invalidatedTick = int.MinValue;
 
         private bool tracking;
@@ -37,6 +41,7 @@ namespace DirectedSearchlights
         {
             rects.Clear();
             pawns.Clear();
+            statures.Clear();
             invalidatedThisTick.Clear();
             tracking = false;
         }
@@ -66,7 +71,11 @@ namespace DirectedSearchlights
 
             // Keep pawns whose current growth stage gives them zero opacity:
             // their cell moves must still be observed when their body size changes.
-            if (thing is Pawn pawn && !rects.ContainsKey(pawn)) pawns.Add(pawn);
+            if (thing is Pawn pawn && !rects.ContainsKey(pawn))
+            {
+                pawns.Add(pawn);
+                statures.Add(PawnStature.Of(pawn));
+            }
             rects[thing] = thing.OccupiedRect();
             return true;
         }
@@ -74,10 +83,36 @@ namespace DirectedSearchlights
         private void Forget(Thing thing)
         {
             rects.Remove(thing);
-            if (thing is Pawn pawn) pawns.Remove(pawn);
+            int index = thing is Pawn pawn ? pawns.IndexOf(pawn) : -1;
+            if (index < 0) return;
+            pawns.RemoveAt(index);
+            statures.RemoveAt(index);
         }
 
-        internal void PollPawns()
+        // Where every pawn is drawn in this frame. The game moves only the pawns in view, but a shadow
+        // can be in view when its pawn is not.
+        internal void CollectDrawnPawns(List<DrawnPawn> drawn)
+        {
+            drawn.Clear();
+            foreach (Pawn pawn in pawns)
+            {
+                if (pawn.Destroyed || !pawn.Spawned || pawn.Map != map) continue;
+                IntVec3 cell = pawn.Position;
+                float x = cell.x, z = cell.z;
+                PawnTweener tweener = pawn.Drawer.tweener;
+                tweener.PreDrawPosCalculation();
+                float drawnX = tweener.TweenedPos.x - 0.5f, drawnZ = tweener.TweenedPos.z - 0.5f;
+                // A standing pawn settles in its cell, where its shadow agrees with the sampled light.
+                if (pawn.pather.Moving || Math.Abs(drawnX - x) + Math.Abs(drawnZ - z) > 0.02f)
+                {
+                    x = drawnX;
+                    z = drawnZ;
+                }
+                drawn.Add(new DrawnPawn(pawn, x, z));
+            }
+        }
+
+        internal void PollPawns(int tick)
         {
 #if OPTICS_PROFILER
             OpticsProfiler.Add(OpticsProfileCounter.PawnPollCalls);
@@ -95,6 +130,15 @@ namespace DirectedSearchlights
                     continue;
                 }
 
+                // A pawn that lies down or gets up casts another shadow and is lit at another height.
+                // Looking at each pawn now and then is soon enough, and keeps this loop short.
+                bool changedStature = false;
+                if ((tick + i) % StatureInterval == 0)
+                {
+                    Stature stature = PawnStature.Of(pawn);
+                    changedStature = stature != statures[i];
+                    statures[i] = stature;
+                }
                 CellRect currentRect = pawn.OccupiedRect();
                 if (!rects.TryGetValue(pawn, out CellRect oldRect))
                 {
@@ -102,7 +146,11 @@ namespace DirectedSearchlights
                     Invalidate(currentRect);
                     continue;
                 }
-                if (SameRect(oldRect, currentRect)) continue;
+                if (SameRect(oldRect, currentRect))
+                {
+                    if (changedStature) Invalidate(currentRect);
+                    continue;
+                }
 
                 rects[pawn] = currentRect;
                 Invalidate(oldRect);
@@ -150,6 +198,20 @@ namespace DirectedSearchlights
                 OpticsProfiler.Add(OpticsProfileCounter.DistinctLampInvalidations);
 #endif
             }
+        }
+    }
+
+    // A pawn and the point it is drawn at, in cells.
+    internal readonly struct DrawnPawn
+    {
+        internal readonly Pawn Pawn;
+        internal readonly float X, Z;
+
+        internal DrawnPawn(Pawn pawn, float x, float z)
+        {
+            Pawn = pawn;
+            X = x;
+            Z = z;
         }
     }
 }

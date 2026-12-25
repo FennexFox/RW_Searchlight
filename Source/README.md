@@ -8,20 +8,50 @@ Read this before changing code here. The rules for the whole mod are in [AGENTS.
 2. `BeamField` works out the pose, blockers, shadows and light samples. Line-of-sight checks also use it, but follow their own rule (see below).
 3. `BeamLightingMap` keeps every lamp's samples on a map and finds the brightest value per cell.
 4. `LightingIntegration` holds the only copy of those values. Its `GlowGrid` patches add them to the game's light. The glow getter reads them under a lock, and other readers outside the simulation must do the same.
-5. When the lamp is drawn, `BeamRenderer` reads the state of `BeamField` and builds, uploads and draws the mesh.
+5. When the lamp is drawn, `BeamRenderer` reads the state of `BeamField`, uploads the outline of the beam and its shadows, and draws them with the shader in `Shaders`.
 
 Light is sampled only at pawns the beam reaches. With Combat Extended, the cells around each of those pawns are sampled too, where the beam reaches them. If the `GlowGrid` patches fail, the beam is still drawn but lights nothing.
 
+## The cone
+
+`BeamPose` splits the beam, seen from above, into straight lanes from the lens. The lane is the sideways part of the angle from the cone's axis, and the lamp's height adds the vertical part. `ConeShare` combines them as a share of the cone's half angle: up to 1 is lit.
+
+- `LitPart` is the share of a thing's height that is inside the cone.
+- `Falloff` thins the light out past the aim point and ends it at twice the aim distance (`FadeTo`).
+- `BeamLightField.IntensityAt` turns these into the game's light. Cells around a pawn use that pawn's height.
+
+`Landing` in `Shaders/DS_BeamLight.glsl` repeats the cone for the drawn ground, and `Tests/BeamShadeReader.cs` repeats the shader for tests. Change them together.
+
 ## Heights and walls
 
-`Building_Searchlight` holds the lamp heights: `TurretLampHeight` (2 cells) and `TowerLampHeight` (6). `BeamShadowGeometry` holds the height of walls and pawns and the shadow length formula. Everything that casts a shadow uses that formula. `AimHeightCells` only sets the tilt speed.
+`Building_Searchlight` holds the lamp heights: `TurretLampHeight` (2 cells) and `TowerLampHeight` (6). `BeamShadowGeometry` holds the height of walls and of standing pawns and the shadow length formula. `PawnStature` lowers pawns that lie down or, with the setting on, crouch in Combat Extended. `ShadowCasters` watches for the change, because a pawn can lie down without moving. Everything that casts a shadow uses that formula. `AimHeightCells` only sets the tilt speed.
 
 Walls and closed doors are read from the grid along each ray. Pawns and partial cover are collected in a list, `BeamShadowField`. After the aim moves, the list is collected only when a ray or a draw asks for it.
 
 - For a lamp no taller than a wall, a ray ends at the first wall (`BeamGrid.Trace`).
-- For a taller lamp, it continues (`BeamGrid.TraceOver`). The ground is dark to the end of the wall's shadow. Roofed cells past a wall stay dark, and mineable buildings such as rock end the light.
+- For a taller lamp, it continues (`BeamGrid.TraceOver`). The ground is dark to the end of the wall's shadow. Roofed cells past a wall stay dark and shade the ground behind them like a wall, and mineable buildings such as rock end the light.
 
-Sampled light and the mesh must use the same rule. `Tests/Geometry` compares them.
+Sampled light and the drawn beam must use the same rule. `Tests/Geometry` compares them.
+
+## Drawing
+
+`BeamShade` stores, for each lane, the depths where something shades the beam. `BeamRenderer` copies that into a buffer, because the engine makes a new texture for every change to one, and the shader softens every edge in one place. A pawn's shadow is drawn from where the pawn is drawn, while light is sampled by cell.
+
+The beam's mesh lies below pawns and does not light them. `PawnLight` lights each pawn's picture by the part of its height in the cone, from the head down, or evenly when it lies down. It takes two draws per pawn:
+
+1. `DS_PawnMark` draws a square just below the layers pawns are drawn in. Where something hides the square, it sets stencil bit 32.
+2. `DS_PawnLight` lights only the marked pixels. A mark does not say whose pixel it is, so the shader also gets the boxes of up to four pawns close by. The pawn in front lights its whole box, and one behind lights what is left of its own.
+
+The mark does not tell a pawn from other things drawn above that square. Trees, doors and smoke are not visibly lit. Two overlapping beams add up in the picture, while sampled light uses the maximum.
+
+Drawn shadows and sampled light may differ only:
+
+- within the soft edge on either side of the sampled edge, whose middle lies on the sampled edge for things standing still
+- in the caster's own cell, where the drawn shadow starts below the middle of the thing
+- at the rounded end corners, on the outer 30% of the shadow's width
+- for a pawn between two cells
+
+`Tests/Geometry/DrawnShadeTests.cs` checks this rule.
 
 Line of sight is separate. The turret's detection, alerts and manual targets use `BeamField.Clear` and `ClearRetainedRay`, which walls always block. The tower's only need an unroofed hostile in range. `BeamField.LightReaches` follows the light. Only two things use it: whether a candidate counts as visible when targets are chosen, and the cells shown in the sweep editor.
 
@@ -35,7 +65,9 @@ Line of sight is separate. The turret's detection, alerts and manual targets use
 | Detection alerts | `DetectionAlerts.cs` |
 | Lamp commands and the sweep editor | `SearchlightCoordinationUI.cs`, `SearchlightSweepUI.cs` |
 | Beam geometry and grid traversal, without game types | `BeamGrid.cs`, `BeamCells.cs`, `BeamPose.cs`, `BeamLightField.cs`, `BeamShadowGeometry.cs` |
+| How tall a pawn is now | `PawnStature.cs` |
 | Shadows from pawns and cover | `BeamShadowField.cs`, and `ShadowCasters.cs` for changes that affect a beam |
+| Drawing | `BeamRenderer.cs`, `BeamShade.cs`, `PawnLight.cs`, `../Shaders`, `../Defs/Shaders_Searchlight.xml` |
 | Timing for profiled test builds | `OpticsProfiler.cs` |
 
 `OpticsProfiler.cs` and its call sites compile only with `OPTICS_PROFILER`, so put new call sites inside `#if OPTICS_PROFILER`. `Tests/DiagnosticBuild.ps1` builds the profiled DLL.

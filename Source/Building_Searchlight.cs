@@ -349,9 +349,9 @@ namespace DirectedSearchlights
             beam?.Update(Map, Position, aimHeading, 0f, SearchlightSettings.Diameter);
         }
 
-        internal void DrawBeam()
+        internal void DrawBeam(List<DrawnPawn> pawns)
         {
-            if (IsOperating) beamRenderer?.Draw();
+            if (IsOperating) beamRenderer?.Draw(Map, pawns);
         }
 
         internal bool BeamVisibleIn(CellRect view)

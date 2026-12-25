@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using DirectedSearchlights;
 
-static class Program
+static partial class Program
 {
     static int failures;
 
@@ -33,7 +33,7 @@ static class Program
     static HashSet<(int, int)> CoveredCells(BeamPose pose)
     {
         var cells = new HashSet<(int, int)>();
-        int radius = (int)Math.Ceiling(pose.Range);
+        int radius = (int)Math.Ceiling(pose.ReachDepth) + 1;
         for (int dx = -radius; dx <= radius; dx++)
         for (int dz = -radius; dz <= radius; dz++)
             if (pose.TryGetLane(dx, dz, out _, out _)) cells.Add((dx, dz));
@@ -50,9 +50,9 @@ static class Program
         float[] pathFractions = { 0f, 0.25f, 0.5f, 0.75f, 1f };
         for (int i = 0; i <= laneSteps; i++)
         {
-            float lane = -1f + 2f * i / laneSteps;
+            float lane = BeamPose.DrawnEdge * (-1f + 2f * i / laneSteps);
             pose.GetLaneRay(lane, out float offsetX, out float offsetZ, out float rayX, out float rayZ);
-            float limit = BeamGrid.VisualRayLimit(pose.BodyLength, pose.CapDepth, (lane + 1f) * 0.5f);
+            float limit = pose.ReachDepth;
             for (int j = 0; j < pathFractions.Length; j++)
             {
                 float depth = limit * pathFractions[j];
@@ -73,7 +73,7 @@ static class Program
         pose.GetVisualBounds(out float minX, out float minZ, out float maxX, out float maxZ);
         pose.GetLaneRay(0f, out float offsetX, out float offsetZ, out float rayX, out float rayZ);
         float magnitude = (float)Math.Sqrt(rayX * rayX + rayZ * rayZ);
-        float limit = BeamGrid.VisualRayLimit(pose.BodyLength, pose.CapDepth, 0.5f);
+        float limit = pose.ReachDepth;
         float traveled = BeamGrid.Trace(pose.OriginX, pose.OriginZ, rayX / magnitude, rayZ / magnitude,
             limit * magnitude, (x, z) => x >= 0 && x < mapWidth && z >= 0 && z < mapHeight,
             out _, out _, offsetX, offsetZ);
@@ -92,7 +92,7 @@ static class Program
     static List<BeamShadowGeometry.CoverCell> MakeShadowCells(BeamPose pose, Random random, int count)
     {
         var cells = new List<BeamShadowGeometry.CoverCell>(count + 12);
-        int radius = (int)Math.Ceiling(pose.Range + 2f * pose.CapDepth + 2f);
+        int radius = (int)Math.Ceiling(pose.ReachDepth + 2f);
         for (int i = 0; i < count; i++)
         {
             int x = random.Next(-radius, radius + 1);
@@ -116,16 +116,6 @@ static class Program
         return cells;
     }
 
-    static bool SameVisualHits(IReadOnlyList<BeamShadowGeometry.Hit> left,
-        IReadOnlyList<BeamShadowGeometry.Hit> right)
-    {
-        if (left.Count != right.Count) return false;
-        for (int i = 0; i < left.Count; i++)
-            if (!left[i].Cell.Equals(right[i].Cell) || Math.Abs(left[i].Exit - right[i].Exit) > 0.00001f)
-                return false;
-        return true;
-    }
-
     static bool RunShadowCandidateIndexTests()
     {
         var random = new Random(0x51AD0);
@@ -144,7 +134,6 @@ static class Program
         int fallbackQueries = 0;
         int reducedQueries = 0;
         int transmissionMismatches = 0;
-        int visualHitMismatches = 0;
         int byteMismatches = 0;
 
         for (int i = 0; i < 72; i++)
@@ -183,19 +172,12 @@ static class Program
                     if (indexed.LastIntersectionTests != cells.Count) transmissionMismatches++;
                 }
 
-                float leftLane = Math.Max(-1f, lane - 0.18f);
-                float rightLane = Math.Min(1f, lane + 0.22f);
-                List<BeamShadowGeometry.Hit> directHits = new List<BeamShadowGeometry.Hit>(
-                    direct.VisualHits(pose, cells, leftLane, rightLane));
-                List<BeamShadowGeometry.Hit> indexedHits = new List<BeamShadowGeometry.Hit>(
-                    indexed.VisualHits(pose, cells, leftLane, rightLane, snapshotRevision));
-                if (!SameVisualHits(directHits, indexedHits)) visualHitMismatches++;
             }
         }
 
-        Check(transmissionMismatches == 0 && visualHitMismatches == 0 && byteMismatches == 0,
+        Check(transmissionMismatches == 0 && byteMismatches == 0,
             "seeded ray-box filtering preserves all hits (transmission mismatches=" + transmissionMismatches +
-            ", visual mismatches=" + visualHitMismatches + ", byte mismatches=" + byteMismatches + ")");
+            ", byte mismatches=" + byteMismatches + ")");
         Check(reducedQueries == indexedQueries && fallbackQueries > 0 &&
               indexedFilterableTests < directFilterableTests / 2 &&
               indexedFilterableBinEntries < directFilterableTests,
@@ -272,7 +254,7 @@ static class Program
             "warmed lane-bin query loop allocates no managed bytes (allocated=" + allocatedBytes + ")");
         Console.WriteLine("Warmed indexed query allocation: " + allocatedBytes + " bytes across 128 transmissions.");
 
-        return transmissionMismatches == 0 && visualHitMismatches == 0 && byteMismatches == 0 &&
+        return transmissionMismatches == 0 && byteMismatches == 0 &&
             reducedQueries == indexedQueries && indexedFilterableTests < directFilterableTests / 2 &&
             indexedFilterableBinEntries < directFilterableTests;
     }
@@ -356,7 +338,7 @@ static class Program
         return shadowed;
     }
 
-    // The narrower search must visit every cell that the exact test would accept.
+    // The searches for cover and walls must visit every cell that the exact tests would accept.
     static void RunCoverSearchTests()
     {
         var random = new Random(2203);
@@ -364,106 +346,27 @@ static class Program
         for (int i = 0; i < 1500; i++)
         {
             var pose = new BeamPose(0, 0, (float)random.NextDouble() * 360f, 1f + 59f * (float)random.NextDouble(), 2f + 4f * (float)random.NextDouble());
-            int reach = (int)(pose.Range + 2f * pose.CapDepth) + 3;
+            int reach = (int)(pose.ReachDepth + pose.CapDepth) + 3;
+            float part = pose.ReachDepth * (float)random.NextDouble();
+            int partRow = pose.LastScanRow(part, 1f), lastRow = pose.LastScanRow(pose.ReachDepth, 1f);
             for (int x = -reach; x <= reach; x++)
             for (int z = -reach; z <= reach; z++)
             {
+                int row = (pose.ScanXMajor ? x : z) * pose.ScanMajorSign, minor = pose.ScanXMajor ? z : x;
+                float along = x * pose.ForwardX + z * pose.ForwardZ;
+                if (along <= pose.ReachDepth + BeamPose.LensForward + 0.7072f && pose.IsPotentialBlockerCell(x, z))
+                    Check(row >= -1 && row <= lastRow && Math.Abs(minor - row * pose.ScanMinorComponent / pose.ScanMajorMagnitude) <= pose.BlockerRowHalfSpan(row),
+                        $"wall search at heading {pose.Heading}, range {pose.Range} visits cell ({x}, {z})");
                 if (!pose.CouldCoverAffect(x, z)) continue;
                 accepted++;
-                int row = (pose.ScanXMajor ? x : z) * pose.ScanMajorSign, minor = pose.ScanXMajor ? z : x;
                 if (row < 0) continue;
+                float nearest = along - BeamPose.LensForward - 0.5f * (Math.Abs(pose.ForwardX) + Math.Abs(pose.ForwardZ));
+                Check(row <= lastRow && (nearest >= part || row <= partRow), $"cover search at heading {pose.Heading}, range {pose.Range} goes as far as cell ({x}, {z})");
                 Check(Math.Abs(minor - row * pose.ScanMinorComponent / pose.ScanMajorMagnitude) <= pose.CoverRowHalfSpan(row),
                     $"cover search at heading {pose.Heading}, range {pose.Range} visits cell ({x}, {z})");
             }
         }
         Check(accepted > 100000, "cover search tests accept many cells");
-    }
-
-    // The transmission drawn at a point of a strip, built the way BeamRenderer.AddBandedStrip builds it.
-    static float DrawnTransmission(BeamShadowGeometry geometry, BeamPose pose, BeamShadowGeometry.CoverCell[] cells, float leftLane, float rightLane,
-        float lane, float depth)
-    {
-        var hits = geometry.VisualHits(pose, cells, leftLane, rightLane);
-        var marks = new List<(float middle, float left, float right)>();
-        foreach (var hit in hits)
-        {
-            float l = BeamShadowGeometry.BoundaryExit(pose, hit.Cell, leftLane), r = BeamShadowGeometry.BoundaryExit(pose, hit.Cell, rightLane);
-            marks.Add((hit.Exit, l, r));
-            if (hit.End < pose.BodyLength)
-                marks.Add((hit.End, BeamShadowGeometry.ShadowEnd(l, hit.Cell.ShadowScale), BeamShadowGeometry.ShadowEnd(r, hit.Cell.ShadowScale)));
-        }
-        marks.Sort((x, y) => x.middle.CompareTo(y.middle));
-
-        pose.GetLaneRay(lane, out float sx, out float sz, out float rx, out float rz);
-        pose.GetLaneRay(leftLane, out float lsx, out float lsz, out float lrx, out float lrz);
-        pose.GetLaneRay(rightLane, out float rsx, out float rsz, out float rrx, out float rrz);
-        float leftStart = 0f, rightStart = 0f, transmission = 1f;
-        for (int i = 0; i < marks.Count; i++)
-        {
-            float next = i + 1 < marks.Count ? marks[i + 1].middle : marks[i].middle + 1f;
-            if (next - marks[i].middle < 0.0001f) continue;
-            leftStart = Math.Max(leftStart, marks[i].left);
-            rightStart = Math.Max(rightStart, marks[i].right);
-            float ax = lsx + lrx * leftStart, az = lsz + lrz * leftStart, bx = rsx + rrx * rightStart, bz = rsz + rrz * rightStart;
-            if ((bx - ax) * (sz + rz * depth - az) - (bz - az) * (sx + rx * depth - ax) > 0f)
-                transmission = BeamShadowGeometry.TransmissionAt(hits, 0.5f * (marks[i].middle + next));
-        }
-        return transmission;
-    }
-
-    // The ends of two shadows can cross inside a strip, which then draws a sliver with the wrong level.
-    // Keep that rare enough not to be seen.
-    static void RunCrossingShadowTests()
-    {
-        var geometry = new BeamShadowGeometry();
-        var random = new Random(2311);
-        BeamShadowGeometry.CoverCell Cover(int x, int z, int id, float transmission, float height)
-            => new BeamShadowGeometry.CoverCell(x, z, id, transmission, BeamShadowGeometry.ShadowScale(2f, height));
-        var lanes = new List<float>();
-        int points = 0, wrong = 0;
-        for (int scene = 0; scene < 3000; scene++)
-        {
-            BeamPose pose;
-            BeamShadowGeometry.CoverCell[] cells;
-            if (scene == 0)
-            {
-                pose = new BeamPose(0, 0, 61.95f, 60f, 6f);
-                cells = new[] { Cover(10, 5, 1, 0.65f, 1f), Cover(15, 8, 2, 0.5f, 0.5f) };
-            }
-            else
-            {
-                pose = new BeamPose(0, 0, 360f * (float)random.NextDouble(), 60f, 2f + 4f * (float)random.NextDouble());
-                cells = new BeamShadowGeometry.CoverCell[4];
-                for (int i = 0; i < cells.Length; i++)
-                {
-                    float at = 6f + 24f * (float)random.NextDouble(), side = 2f * (float)random.NextDouble() - 1f;
-                    cells[i] = Cover((int)Math.Round(at * pose.ForwardX + side * pose.RightX), (int)Math.Round(at * pose.ForwardZ + side * pose.RightZ),
-                        i + 1, 0.3f + 0.4f * (float)random.NextDouble(), 0.3f + (float)random.NextDouble());
-                }
-            }
-            lanes.Clear();
-            for (int i = 0; i <= 24; i++) lanes.Add(i / 12f - 1f);
-            BeamShadowGeometry.AddCornerLanes(pose, cells, lanes);
-            lanes.Sort();
-            for (int i = 1; i < lanes.Count; i++)
-            {
-                float width = lanes[i] - lanes[i - 1];
-                if (width < 0.0005f) continue;
-                for (int n = 0; n < 6; n++)
-                {
-                    float lane = lanes[i - 1] + width * (0.02f + 0.96f * (float)random.NextDouble());
-                    float depth = 5f + (pose.BodyLength - 5f) * (float)random.NextDouble();
-                    float sampled = geometry.Transmission(pose, cells, lane, depth);
-                    // Skip points on an edge.
-                    if (geometry.Transmission(pose, cells, lane, depth - 0.02f) != sampled ||
-                        geometry.Transmission(pose, cells, lane, depth + 0.02f) != sampled) continue;
-                    points++;
-                    if (Math.Abs(DrawnTransmission(geometry, pose, cells, lanes[i - 1], lanes[i], lane, depth) - sampled) > 0.001f) wrong++;
-                }
-            }
-        }
-        Console.WriteLine($"Crossing shadow ends: {points} points, {wrong} drawn with the wrong level.");
-        Check(points > 100000 && wrong <= points / 50000, "drawn cover shadows match the sampled light");
     }
 
     static void RunShadowLengthTests()
@@ -515,11 +418,6 @@ static class Program
         Check(Near(At(shared, 16, 1), 0.65f) && Near(At(shared, 16, 2), 0.5f) && At(shared, 17, 2) == 1f,
             "a receiver sharing the cell skips only its own shadow");
 
-        var hit = geometry.VisualHits(pose, new[] { overlapping[1] }, -0.05f, 0.05f)[0];
-        Check(Math.Abs(hit.End + BeamPose.LensForward - 2f * (hit.Exit + BeamPose.LensForward)) < 0.0001f &&
-              Near(BeamShadowGeometry.TransmissionAt(new List<BeamShadowGeometry.Hit> { hit }, hit.End - 0.01f), 0.65f) &&
-              BeamShadowGeometry.TransmissionAt(new List<BeamShadowGeometry.Hit> { hit }, hit.End + 0.01f) == 1f,
-            "the drawn shadow uses the same end as the sampled light");
     }
 
     // Lit cell centers along a tower beam aimed 60 cells north, as a string: '#' dark, '.' lit.
@@ -551,8 +449,13 @@ static class Program
               Ground(('.', 9), ('#', 11), ('.', 10)), "overlapping strips of two walls merge");
         Check(TowerGround(z => z == 10 || z == 24 ? BeamCell.Wall : z > 10 && z < 24 ? BeamCell.Roofed : BeamCell.Open, 50) ==
               Ground(('.', 9), ('#', 27), ('.', 14)), "a roofed room behind a wall stays dark");
+        // The roof ends at 23.5, so its shadow ends at 35.25. The same room without its far wall used to be lit from 24 on.
+        Check(TowerGround(z => z == 10 ? BeamCell.Wall : z > 10 && z < 24 ? BeamCell.Roofed : BeamCell.Open, 50) ==
+              Ground(('.', 9), ('#', 26), ('.', 15)), "a roofed room without its far wall shades the ground behind it");
         Check(TowerGround(z => z == 4 ? BeamCell.Wall : z >= 10 && z < 13 ? BeamCell.Roofed : BeamCell.Open, 20) ==
-              Ground(('.', 3), ('#', 3), ('.', 3), ('#', 3), ('.', 8)), "a roof past a wall is dark only below the roof");
+              Ground(('.', 3), ('#', 3), ('.', 3), ('#', 9), ('.', 2)), "a roof past a wall shades the ground like a wall");
+        Check(TowerGround(z => z == 12 ? BeamCell.Wall : z >= 4 && z < 9 ? BeamCell.Roofed : BeamCell.Open, 30) ==
+              Ground(('.', 11), ('#', 7), ('.', 12)), "a roof in front of the first wall shades nothing");
         Check(TowerGround(z => z < 9 ? BeamCell.Roofed : BeamCell.Open, 20) == Ground(('.', 20)),
             "a roof reached without crossing a wall is lit");
         Check(TowerGround(z => z == 4 ? BeamCell.Wall : z == 9 ? BeamCell.Solid : BeamCell.Open, 20) ==
@@ -571,7 +474,7 @@ static class Program
     {
         const float margin = 0.002f;
         pose.GetLaneRay(lane, out float startX, out float startZ, out float rateX, out float rateZ);
-        float firstWall = float.PositiveInfinity, roofedFrom = float.PositiveInfinity;
+        float firstWall = float.PositiveInfinity, roofedFrom = float.NegativeInfinity;
         bool lit = true;
         nearEdge = false;
         for (int x = 0; x < map.GetLength(0); x++)
@@ -584,14 +487,14 @@ static class Program
             if (exit <= 0f || exit < entry - margin) continue;
             if (exit < entry + margin) { nearEdge = true; continue; }
             float end = map[x, z] == BeamCell.Solid ? float.PositiveInfinity
-                : map[x, z] == BeamCell.Wall ? (exit + BeamPose.LensForward) * 1.5f - BeamPose.LensForward : exit;
+                : (exit + BeamPose.LensForward) * 1.5f - BeamPose.LensForward;
             if (Math.Abs(depth - entry) < margin || Math.Abs(depth - end) < margin) nearEdge = true;
             if (map[x, z] == BeamCell.Wall) firstWall = Math.Min(firstWall, entry);
             if (depth <= entry || depth >= end) continue;
-            if (map[x, z] == BeamCell.Roofed) roofedFrom = entry;
+            if (map[x, z] == BeamCell.Roofed) roofedFrom = Math.Max(roofedFrom, entry);
             else lit = false;
         }
-        return lit && !(firstWall < roofedFrom && !float.IsPositiveInfinity(roofedFrom));
+        return lit && !(firstWall < roofedFrom);
     }
 
     // Walls that touch only at their corners must leave no gap. At heading 45 the center lane
@@ -626,13 +529,12 @@ static class Program
 
     static void RunRandomLightOverWallTests()
     {
-        const int size = 90, center = 45;
+        const int size = 180, center = 90;
         const float scale = 1.5f;
         var random = new Random(1105);
         var cells = new BeamCells();
-        var lanes = new List<float>();
-        var edges = new List<LightEdge>();
-        int compared = 0, dark = 0, resumed = 0, drawn = 0, drawnMismatches = 0;
+        var runs = new List<DarkRun>();
+        int compared = 0, dark = 0, drawn = 0, drawnDark = 0, drawnMismatches = 0;
         for (int scene = 0; scene < 400; scene++)
         {
             var map = new BeamCell[size, size];
@@ -647,10 +549,10 @@ static class Program
                         ? inside == BeamCell.Solid ? inside : BeamCell.Wall : inside;
             }
             map[center, center] = BeamCell.Open;
-            var pose = new BeamPose(center, center, (float)random.NextDouble() * 360f, 15f + 25f * (float)random.NextDouble(), 2f + 4f * (float)random.NextDouble());
+            var pose = new BeamPose(center, center, (float)random.NextDouble() * 360f, 15f + 25f * (float)random.NextDouble(), 2f + 4f * (float)random.NextDouble(), 6f);
             Func<int, int, BeamCell> at = (x, z) => x < 0 || z < 0 || x >= size || z >= size ? BeamCell.Solid : map[x, z];
 
-            bool Sample(float lane, float depth, List<LightEdge> into)
+            bool Sample(float lane, float depth, List<DarkRun> into)
             {
                 pose.GetLaneRay(lane, out float offsetX, out float offsetZ, out float rayX, out float rayZ);
                 float rayScale = (float)Math.Sqrt(rayX * rayX + rayZ * rayZ);
@@ -660,7 +562,7 @@ static class Program
 
             for (int i = 0; i < 40; i++)
             {
-                float lane = 2f * (float)random.NextDouble() - 1f, depth = pose.BodyLength * (float)random.NextDouble();
+                float lane = 2f * (float)random.NextDouble() - 1f, depth = pose.ReachDepth * (float)random.NextDouble();
                 bool expected = LightReachesByRule(pose, map, lane, depth, out bool nearEdge);
                 if (nearEdge) continue;
                 Check(Sample(lane, depth, null) == expected, $"scene {scene}: lane {lane} depth {depth} follows the rule");
@@ -668,47 +570,15 @@ static class Program
                 if (!expected) dark++;
             }
 
-            // The drawn strips, built the way BeamRenderer builds them.
+            // What is drawn, built the way BeamRenderer builds it.
             pose.GetVisualBounds(out float minX, out float minZ, out float maxX, out float maxZ);
             int left = (int)Math.Floor(minX) - 1, bottom = (int)Math.Floor(minZ) - 1;
             cells.Fill(left, bottom, (int)Math.Ceiling(maxX) + 2 - left, (int)Math.Ceiling(maxZ) + 2 - bottom, at);
-            lanes.Clear();
-            for (int i = -48; i <= 48; i++) lanes.Add(i / 48f);
-            cells.AddCornerLanes(pose, lanes);
-            lanes.Sort();
-            for (int i = 1; i < lanes.Count; i++)
-            {
-                float leftLane = lanes[i - 1], rightLane = lanes[i];
-                if (rightLane - leftLane < 0.0005f) continue;
-                Sample(0.5f * (leftLane + rightLane), pose.BodyLength, edges);
-                float share = 0.1f + 0.8f * (float)random.NextDouble(), lane = leftLane + share * (rightLane - leftLane);
-                float depth = pose.BodyLength * (float)random.NextDouble();
-                // On the strip, an edge is the straight line between its points on the two side lanes.
-                pose.GetLaneRay(lane, out float sx, out float sz, out float rx, out float rz);
-                float px = sx + rx * depth, pz = sz + rz * depth;
-                bool lit = true, nearEdge = false;
-                foreach (LightEdge edge in edges)
-                {
-                    float a = edge.DepthOn(pose, leftLane, scale), b = edge.DepthOn(pose, rightLane, scale);
-                    if (float.IsInfinity(a) || float.IsInfinity(b) || a > 200f || b > 200f) { nearEdge = true; break; }
-                    pose.GetLaneRay(leftLane, out float lsx, out float lsz, out float lrx, out float lrz);
-                    pose.GetLaneRay(rightLane, out float rsx, out float rsz, out float rrx, out float rrz);
-                    float ax = lsx + lrx * a, az = lsz + lrz * a, bx = rsx + rrx * b, bz = rsz + rrz * b;
-                    float side = (bx - ax) * (pz - az) - (bz - az) * (px - ax);
-                    float distance = side / (float)Math.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
-                    if (Math.Abs(distance) < 0.01f) nearEdge = true;
-                    if (distance > 0f) { lit = edge.Lit; if (lit) resumed++; }
-                }
-                bool sampled = LightReachesByRule(pose, map, lane, depth, out bool nearRule);
-                if (nearEdge || nearRule) continue;
-                drawn++;
-                if (lit != sampled) drawnMismatches++;
-            }
+            CompareDrawnRuns(pose, random, (lane, depth) => Sample(lane, depth, runs), runs, scale, ref drawn, ref drawnDark, ref drawnMismatches);
         }
-        Console.WriteLine($"Light over walls: {compared} samples, {dark} dark; {drawn} drawn points, {resumed} past a resumed edge, {drawnMismatches} differ.");
-        Check(compared > 10000 && dark > 2000 && resumed > 500, "random scenes cover lit, dark and resumed ground");
-        // Where the end of one shadow crosses another wall's face inside a strip, that strip is off by less than its width.
-        Check(drawnMismatches <= drawn / 500, "the drawn light over walls matches the sampled light");
+        Console.WriteLine($"Light over walls: {compared} samples, {dark} dark; {drawn} drawn points away from edges, {drawnDark} dark, {drawnMismatches} differ.");
+        Check(compared > 10000 && dark > 2000 && drawn > 20000 && drawnDark > 3000, "random scenes cover lit and dark ground");
+        Check(drawnMismatches == 0, "the drawn light over walls matches the sampled light away from soft edges");
     }
 
     static bool BlockerBoundsContainEverySampleRay(BeamPose pose, HashSet<(int, int)> candidates)
@@ -751,41 +621,22 @@ static class Program
             out x, out z, 0.27f, -0.1f);
         Check(Math.Abs(clipped - 0.23f) < 0.0001f && x == 0, "off-center aperture ray stops at the wall face");
         const float aimRange = 60f;
-        const float capDepth = 2f;
-        float visualLimit = BeamGrid.VisualRayLimit(aimRange, capDepth, 0.5f);
-        float quarterLimit = BeamGrid.VisualRayLimit(aimRange, capDepth, 0.25f);
-        Check(visualLimit == 62f && quarterLimit > aimRange && quarterLimit < visualLimit &&
-              quarterLimit == BeamGrid.VisualRayLimit(aimRange, capDepth, 0.75f) &&
-              BeamGrid.VisualRayLimit(aimRange, capDepth, 0f) == aimRange &&
-              BeamGrid.VisualRayLimit(aimRange, capDepth, 1f) == aimRange,
-            "rounded cap extends furthest at center and tapers symmetrically to the sides");
-        float midpointV = BeamGrid.GradientV(aimRange, visualLimit, 30f);
-        float focusV = BeamGrid.GradientV(aimRange, visualLimit, aimRange);
-        float capMidpointV = BeamGrid.GradientV(aimRange, visualLimit, 61f);
-        float endV = BeamGrid.GradientV(aimRange, visualLimit, visualLimit);
+        // The brightness along a beam with nothing in its way, for a focus of this width at 60 cells.
+        float Brightness(float lane, float depth, float diameter)
+            => new BeamShadeReader(new float[BeamShade.Lanes * BeamShade.MaxSpans * 4], 0f, 0f, aimRange, diameter * 0.5f, 2f, aimRange, diameter * 0.5f / aimRange).Gradient(lane, depth);
         const float narrowDiameter = 2f;
         const float wideDiameter = 6f;
-        float narrowMid = BeamGrid.GradientAlpha(0.5f, midpointV, narrowDiameter);
-        float wideMid = BeamGrid.GradientAlpha(0.5f, midpointV, wideDiameter);
-        float narrowFocus = BeamGrid.GradientAlpha(0.5f, focusV, narrowDiameter);
-        float wideFocus = BeamGrid.GradientAlpha(0.5f, focusV, wideDiameter);
-        Check(narrowMid > wideMid && narrowFocus > wideFocus && wideMid > wideFocus && wideFocus == 0.25f,
+        float wideMid = Brightness(0f, 30f, wideDiameter), wideFocus = Brightness(0f, aimRange, wideDiameter);
+        Check(Brightness(0f, 30f, narrowDiameter) > wideMid && Brightness(0f, aimRange, narrowDiameter) > wideFocus &&
+              wideMid > wideFocus && wideFocus == 0.25f,
             "a wider beam fades while keeping a visible center at maximum range");
-        float localWidthFocus = BeamGrid.GradientAlpha(0.5f, focusV, wideDiameter * 0.5f);
-        Check(Math.Abs(wideMid / 0.75f - localWidthFocus / 0.5f) < 0.001f,
+        Check(Math.Abs(wideMid / 0.75f - Brightness(0f, aimRange, wideDiameter * 0.5f) / 0.5f) < 0.001f,
             "equal local diameters receive the same spread attenuation");
-        float shortFocusV = BeamGrid.GradientV(30f, 33f, 30f);
-        Check(BeamGrid.GradientAlpha(0.5f, shortFocusV, wideDiameter) == wideFocus,
-            "equal aim diameters have the same focus brightness at different ranges");
-        Check(BeamGrid.GradientAlpha(0.5f, 0f, wideDiameter) > 0f &&
-              BeamGrid.GradientAlpha(0.5f, focusV * 0.2f, narrowDiameter) <= 0.9f,
-            "the overlay is visible at the lens and does not increase its peak brightness");
-        Check(BeamGrid.GradientAlpha(0f, midpointV, wideDiameter) == 0f &&
-              BeamGrid.GradientAlpha(1f, midpointV, wideDiameter) == 0f &&
-              BeamGrid.GradientAlpha(0.25f, midpointV, wideDiameter) < wideMid,
-            "gradient fades lateral edges");
-        Check(BeamGrid.GradientAlpha(0.5f, capMidpointV, wideDiameter) == wideFocus * 0.5f &&
-              BeamGrid.GradientAlpha(0.5f, endV, wideDiameter) == 0f,
+        Check(Brightness(0f, 0f, wideDiameter) > 0f && Brightness(0f, 12f, narrowDiameter) <= 0.9f,
+            "the beam is visible at the lens and does not increase its peak brightness");
+        Check(Brightness(-1f, 30f, wideDiameter) == 0f && Brightness(1f, 30f, wideDiameter) == 0f &&
+              Brightness(-0.5f, 30f, wideDiameter) < wideMid, "gradient fades lateral edges");
+        Check(Brightness(0f, aimRange + 1.5f, wideDiameter) == wideFocus * 0.5f && Brightness(0f, aimRange + 3f, wideDiameter) == 0f,
             "cap fades to transparent after the aim point");
         float[] ranges = { 5f, 10f, 30f, 60f };
         float[] angles = { 24f, 22.620f, 7.628f, 3.818f };
@@ -803,13 +654,9 @@ static class Program
         Trace(0f, 1f, 60f, door, out x, out z);
         Check(z == 60, "opening door restores range, including tile 60");
         var capWall = new HashSet<(int, int)> { (0, 61) };
-        float clippedCap = Trace(0f, 1f, visualLimit, capWall, out x, out z);
-        Check(clippedCap == 60.5f && z == 60 &&
-              BeamGrid.GradientV(aimRange, visualLimit, clippedCap) > focusV &&
-              BeamGrid.GradientV(aimRange, visualLimit, clippedCap) < endV,
-            "wall just beyond aim clips the visual cap at its near face");
-        Trace(0f, 1f, visualLimit, clear, out x, out z);
-        Check(z == 62, "only the visual ray extends beyond tile 60");
+        float clippedCap = Trace(0f, 1f, 62f, capWall, out x, out z);
+        Check(clippedCap == 60.5f && z == 60,
+            "a wall just beyond the aim point clips the light at its near face");
         Check(BeamGrid.HalfAngle(30f, 2f) < BeamGrid.HalfAngle(30f, 6f),
             "diameter changes footprint");
         var clip30 = new HashSet<(int, int)> { (0, 30) };
@@ -823,9 +670,10 @@ static class Program
               Math.Abs(centerLane) < 0.0001f && Math.Abs(centerDepth - pose.BodyLength) < 0.001f &&
               Math.Abs(centerRayLength - pose.BodyLength) < 0.001f && centerRayX == 0f && centerRayZ == 1f,
             "finite lens samples the central ray to the 60-cell focus");
-        Check(!TryGetSampleRay(pose, 0, 61, out _, out _, out _, out _, out _, out _, out _) &&
-              !TryGetSampleRay(pose, 1, 60, out _, out _, out _, out _, out _, out _, out _),
-            "ground coverage stops at the radial aim range");
+        Check(TryGetSampleRay(pose, 0, 119, out _, out _, out _, out _, out _, out _, out _) &&
+              TryGetSampleRay(pose, 1, 60, out _, out _, out _, out _, out _, out _, out _) &&
+              !TryGetSampleRay(pose, 0, 121, out _, out _, out _, out _, out _, out _, out _),
+            "the turret's light goes on past the aim point and is cut off at twice the distance");
         Check(TryGetSampleRay(pose, 1, 30, out float midLane, out _, out _, out _, out _, out _, out _) &&
               Math.Abs(midLane) < 1f &&
               !TryGetSampleRay(pose, 2, 30, out _, out _, out _, out _, out _, out _, out _),
@@ -889,14 +737,13 @@ static class Program
         var convergentPose = new BeamPose(30, 30, 0f, 0.28f, 2f);
         convergentPose.GetLaneRay(0.5f, out float convergentOffsetX, out _,
             out float convergentRayX, out _);
-        float convergentLimit = BeamGrid.VisualRayLimit(convergentPose.BodyLength, convergentPose.CapDepth, 0.75f);
-        float convergentTipX = convergentPose.OriginX + 0.5f + convergentOffsetX + convergentRayX * convergentLimit;
+        float convergentTipX = convergentPose.OriginX + 0.5f + convergentOffsetX + convergentRayX * convergentPose.ReachDepth;
         float oldSectorRadius = (convergentPose.Range + convergentPose.CapDepth) /
             (float)Math.Cos(convergentPose.HalfAngle * Math.PI / 180.0);
         float oldSectorHalfSpan = oldSectorRadius * (float)Math.Sin(convergentPose.HalfAngle * Math.PI / 180.0);
         Check(convergentPose.Spread < 0f && convergentTipX < convergentPose.OriginX + 0.5f - oldSectorHalfSpan &&
               VisualBoundsContainRenderedLanes(convergentPose, 200),
-            "negative-spread rounded cap crosses beyond the old angular sector but stays in visual bounds");
+            "the end of a negative-spread beam crosses beyond the old angular sector but stays in visual bounds");
 
         var westEdgePose = new BeamPose(0, 20, 270f, 60f, 4f);
         westEdgePose.GetVisualBounds(out float westMinX, out _, out _, out _);
@@ -918,10 +765,11 @@ static class Program
                 "seeded visual bounds contain sampled lane mesh for pose " + i);
         }
 
+        RunConeTests();
         RunShadowGeometryTests();
         RunCoverSearchTests();
         RunShadowLengthTests();
-        RunCrossingShadowTests();
+        RunDrawnShadeTests();
         RunLightOverWallTests();
         RunShadowCandidateIndexTests();
 

@@ -96,51 +96,6 @@ namespace DirectedSearchlights
             return false;
         }
 
-        internal static void AddCornerLanes(BeamPose pose, IReadOnlyList<CoverCell> cells, List<float> lanes)
-        {
-            for (int i = 0; i < cells.Count; i++)
-            {
-                CoverCell cell = cells[i];
-                for (int dx = -1; dx <= 1; dx += 2)
-                for (int dz = -1; dz <= 1; dz += 2)
-                    AddCornerLane(pose, cell.X + 0.5f * dx, cell.Z + 0.5f * dz, lanes);
-            }
-        }
-
-        // Adds the lane through a point relative to the center of the lamp's cell, if the beam covers it.
-        internal static void AddCornerLane(BeamPose pose, float x, float z, List<float> lanes)
-        {
-            float depth = x * pose.ForwardX + z * pose.ForwardZ - BeamPose.LensForward;
-            if (depth < 0f) return;
-            float halfWidth = BeamPose.LensHalfWidth + depth * pose.Spread;
-            if (Math.Abs(halfWidth) <= GeometryTolerance) return;
-            float lane = (x * pose.RightX + z * pose.RightZ) / halfWidth;
-            if (Math.Abs(lane) < 1f) lanes.Add(lane);
-        }
-
-        internal List<Hit> VisualHits(BeamPose pose, IReadOnlyList<CoverCell> cells, float leftLane, float rightLane,
-            long snapshotRevision = long.MinValue)
-        {
-#if OPTICS_PROFILER
-            OpticsProfiler.Add(OpticsProfileCounter.VisualHitsCalls);
-            using OpticsProfiler.Scope visualHitsScope = OpticsProfiler.Measure(OpticsProfileStage.VisualHits);
-#endif
-            CollectHits(pose, cells, 0.5f * (leftLane + rightLane), snapshotRevision);
-            hits.Sort(CompareHits);
-#if OPTICS_PROFILER
-            OpticsProfiler.Add(OpticsProfileCounter.VisualCoverHits, hits.Count);
-#endif
-            return hits;
-        }
-
-        internal static float BoundaryExit(BeamPose pose, CoverCell cell, float lane)
-        {
-            // A strip approaches the corner from the interior. Even though
-            // tangent rays transmit fully, that limiting exit ends the strip.
-            var ray = new LaneRay(pose, lane);
-            return ray.GetExit(cell, false, out float exit) ? exit : 0f;
-        }
-
         private void CollectHits(BeamPose pose, IReadOnlyList<CoverCell> cells, float lane, long snapshotRevision)
         {
 #if OPTICS_PROFILER
@@ -322,8 +277,6 @@ namespace DirectedSearchlights
             => left.OriginX == right.OriginX && left.OriginZ == right.OriginZ &&
                left.Heading == right.Heading && left.Range == right.Range && left.Diameter == right.Diameter;
 
-        private static int CompareHits(Hit left, Hit right) => left.Exit.CompareTo(right.Exit);
-
         internal readonly struct CoverCell
         {
             internal readonly int X;
@@ -333,9 +286,11 @@ namespace DirectedSearchlights
             internal readonly float ShadowScale;
             // Another, taller or stronger thing in this cell also casts a shadow.
             internal readonly bool SharesCell;
+            internal readonly bool IsPawn;
 
-            internal CoverCell(int x, int z, int thingId, float transmission, float shadowScale, bool sharesCell = false)
+            internal CoverCell(int x, int z, int thingId, float transmission, float shadowScale, bool sharesCell = false, bool isPawn = false)
             {
+                IsPawn = isPawn;
                 ShadowScale = shadowScale;
                 SharesCell = sharesCell;
                 X = x;

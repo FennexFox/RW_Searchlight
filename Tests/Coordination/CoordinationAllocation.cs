@@ -340,7 +340,6 @@ namespace SearchlightCoordinationHarness
                 int RendererCount(string counter) => lamps.Sum(lamp => Count(Read(lamp, "beamRenderer"), counter));
                 int startPoses = BeamCount("SampleRevision");
                 int startMeshes = RendererCount("MeshPoseCount");
-                int startScans = BeamCount("ObstacleScanCount");
                 int startTraces = RendererCount("VisualRayTraceCount");
                 IntVec3 startCell = walker.Position;
                 After(120, () =>
@@ -348,11 +347,10 @@ namespace SearchlightCoordinationHarness
                     float moveProgress = walker.pather.MovePercentage;
                     int poses = BeamCount("SampleRevision") - startPoses;
                     int meshes = RendererCount("MeshPoseCount") - startMeshes;
-                    int scans = BeamCount("ObstacleScanCount") - startScans;
                     int traces = RendererCount("VisualRayTraceCount") - startTraces;
                     Write($"moving-perf; lamps=10; ticks=120; start={startCell}; end={walker.Position}; " +
                         $"next={walker.pather.nextCell}; progress={moveProgress:F3}; " +
-                        $"opticsUpdates={poses}; meshBuilds={meshes}; obstacleScans={scans}; visualRayTraces={traces}");
+                        $"opticsUpdates={poses}; meshBuilds={meshes}; visualRayTraces={traces}");
                     Require(walker.Position.DistanceToSquared(startCell) >= 4 && lamps.All(l => l.LockedTarget == walker),
                         "the moving target stayed locked by all ten lamps");
                     foreach (Building_Searchlight lamp in lamps)
@@ -360,8 +358,8 @@ namespace SearchlightCoordinationHarness
                         RequireIlluminated(lamp, walker.Position, "the occupied target cell receives the moving beam");
                         Require(AimsAtProgress(lamp, walker), "the aim follows the moving target's progress between cells");
                     }
-                    Require(poses > 200 && scans < poses && traces == 0,
-                        "fractional motion reuses the obstacle scan and requires no visual ray traces in open ground");
+                    Require(poses > 200 && traces == 0,
+                        "fractional motion requires no visual ray traces in open ground");
                     pawns.Add(walker);
                     BeginMapIsolation();
                 });

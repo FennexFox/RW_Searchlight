@@ -193,8 +193,9 @@ namespace SearchlightScenarioHarness
                     origin + new IntVec3(5, 0, z), Find.CurrentMap));
             tower.SetMode(SearchlightMode.Automatic);
             probe = SpawnProbe(origin + new IntVec3(4, 0, 5));
-            // On the same line, 1.5 cells behind the wall. The dark strip there is about 2.75 cells deep.
-            shadedProbe = SpawnProbe(origin + new IntVec3(7, 0, 3));
+            // On the same line, behind the wall. The dark strip there is about 3 cells deep, and without the wall
+            // the light would reach half of this pawn.
+            shadedProbe = SpawnProbe(origin + new IntVec3(8, 0, 3));
             Next(6);
         }
 
@@ -207,10 +208,11 @@ namespace SearchlightScenarioHarness
             Check(tower.LockedTarget == target, "tower locks through wall");
             Check(Mathf.Abs(tower.AimRange - tower.Position.DistanceTo(target.Position)) < 0.01f,
                 "tower aims past the wall at the locked pawn");
-            Check(LampLights(tower, probe.Position) && Lit(probe.Position), "tower illuminates the near side of the wall");
+            // Five cells from the tower the light is still about 3 cells above the ground. Run-Lighting.ps1 -Heights lights the near side of a farther wall.
+            Check(!LampLights(tower, probe.Position) && Dark(probe.Position), "the tower's light passes above a pawn close to it");
             Check(Dark(shadedProbe.Position), "the ground right behind the wall stays dark");
             Check(LampLights(tower, target.Position) && Lit(target.Position), "tower's light passes over the wall to the locked pawn");
-            Write("wall PASS; nearSide=" + probe.Position + "; light=" + Published(probe.Position) + "; dark=" + shadedProbe.Position +
+            Write("wall PASS; belowTheLight=" + probe.Position + "; dark=" + shadedProbe.Position +
                 "; pastWall=" + target.Position + "; light=" + Published(target.Position));
             probe.DeSpawn();
             shadedProbe.DeSpawn();

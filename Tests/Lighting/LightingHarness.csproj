@@ -13,6 +13,8 @@
     <Compile Include="PawnShadowHarness.cs" />
     <Compile Include="HeightShadowHarness.cs" />
     <Compile Include="../PauseRecorder.cs" />
+    <Compile Include="../BeamShadeReader.cs" />
+    <Compile Include="../DrawnBeam.cs" />
     <Reference Include="../../Assemblies/DirectedSearchlights.dll" Private="false" />
   </ItemGroup>
   <PropertyGroup Condition="'$(HarmonyAssemblyPath)' == ''">

@@ -12,6 +12,8 @@
     <Compile Include="PreciseVisualFixture.cs" />
     <Compile Include="RenderedFrameFixture.cs" />
     <Compile Include="RotatingFrameFixture.cs" />
+    <Compile Include="../BeamShadeReader.cs" />
+    <Compile Include="../DrawnBeam.cs" />
     <Reference Include="../../Assemblies/DirectedSearchlights.dll" Private="false" />
   </ItemGroup>
   <ItemGroup>

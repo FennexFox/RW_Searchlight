@@ -18,8 +18,6 @@ namespace SearchlightVisualHarness
         private static readonly float[] CameraSizes = { 10f, 27f, 8f, 15f, 16f, 12f, 12f };
         private const BindingFlags InstanceFields = BindingFlags.Instance | BindingFlags.NonPublic;
         private readonly FieldInfo beamField = typeof(Building_Searchlight).GetField("beam", InstanceFields);
-        private readonly FieldInfo rendererField = typeof(Building_Searchlight).GetField("beamRenderer", InstanceFields);
-        private readonly FieldInfo meshField;
         private readonly MethodInfo sampleLight = typeof(BeamField).GetMethod("SampleLight", InstanceFields);
         private readonly Dictionary<int, byte> samples = new();
         private readonly Map map;
@@ -33,7 +31,6 @@ namespace SearchlightVisualHarness
         private readonly List<Pawn> probePawns = new();
         private readonly bool requireCe = GenCommandLine.CommandLineArgPassed("ds-visual-ce");
         private float unshadowedCombatGlow;
-        private int unshadowedMeshLevel;
         private int scene;
         private int readyTick;
         private int captureFrame;
@@ -53,9 +50,8 @@ namespace SearchlightVisualHarness
             this.record = record;
             this.done = done;
             mask = map.GetComponent<VisualLightMask>();
-            meshField = rendererField?.FieldType.GetField("mesh", InstanceFields);
-            Check(beamField != null && meshField != null && sampleLight != null && mask != null,
-                "visual fixture found the beam mesh and its authoritative cell sampler");
+            Check(beamField != null && sampleLight != null && mask != null,
+                "visual fixture found the beam and its authoritative cell sampler");
             Check(Math.Abs(SearchlightSettings.Diameter - 4f) < 0.01f, "visual fixture runs with the default four-cell diameter");
             record("Harmony=" + ModLister.GetModWithIdentifier("brrainz.harmony")?.ModVersion);
             Check(AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name == "CombatExtended") == requireCe,
@@ -149,11 +145,13 @@ namespace SearchlightVisualHarness
             int reached = CaptureCheck.ReachedCentre(beam);
             Check(reached == (scene == 4 ? 29 : Range), $"{Names[scene]} beam centre reaches cell {reached}");
             sampleLight.Invoke(beam, new object[] { samples });
-            var mesh = (Mesh)meshField.GetValue(rendererField.GetValue(lamp));
-            Check(mesh != null, "beam mesh uploaded before visual readback");
-            var vertices = mesh.vertices;
-            var triangles = mesh.triangles;
-            Check(vertices.Length > 0 && triangles.Length > 0, "uploaded beam geometry contains triangles");
+            var drawn = new DrawnBeam(lamp);
+            Bounds outline = drawn.Outline.bounds;
+            Check(drawn.Outline.vertexCount > 0 && drawn.Outline.triangles.Length > 0, "uploaded beam geometry contains triangles");
+            Check(outline.min.x < East(1).x && outline.max.x > East(Range).x + 1f, "the drawn outline reaches past the aim point");
+            float Ground(IntVec3 cell) => drawn.Transmission(cell, out _, out _);
+            Check(drawn.GroundLight(East(5)) == 0f && drawn.GroundLight(East(Range * 2 / 5)) == 0f, "the light passes above the ground near the lamp");
+            if (scene <= 3) Check(drawn.GroundLight(East(Range)) > 0.2f, "the uploaded beam lights the ground at the aim point");
 
             for (int x = 1; x <= Range + 3; x++)
             for (int z = -5; z <= 5; z++)
@@ -163,29 +161,23 @@ namespace SearchlightVisualHarness
                 var raw = map.glowGrid.VisualGlowAt(cell);
                 Check(raw.r == expected && raw.g == expected && raw.b == expected,
                     $"{Names[scene]} cell {cell} mask={expected}, live={raw}");
-                if (x * x + z * z > Range * Range)
-                    Check(expected == 0, $"cell {cell} beyond physical range is dark");
             }
 
-            float meshEnd = vertices.Max(vertex => vertex.x) - (origin.x + 0.5f);
-            var physicalCap = East(Range + 1);
-            if (scene <= 4) Check(samples.Count == 0, "unoccupied vanilla beam has no gameplay light");
+            if (scene <= 4) Check(samples.Count == 0, "unoccupied vanilla beam has no gameplay light, lit pawns: " + LitPawns());
             if (scene <= 3)
-            {
-                Check(Covers(vertices, triangles, physicalCap) && meshEnd > Range + 1.5f,
-                    "uploaded triangles reach beyond the physical focus into the rounded cap");
-            }
-
+                Check(drawn.GroundLight(East(Range * 5 / 4)) < 0.6f * drawn.GroundLight(East(Range)) &&
+                      drawn.GroundLight(East(Range * 5 / 4)) > 0.05f && drawn.GroundLight(East(2 * Range + 1)) == 0f,
+                    $"the drawn light thins out past the aim point and ends at twice its distance, light={drawn.GroundLight(East(Range)):F3}, {drawn.GroundLight(East(Range * 5 / 4)):F3}, {drawn.GroundLight(East(2 * Range + 1)):F3}");
             if (scene == 3)
-            {
-                Check(!Covers(vertices, triangles, East(45, 1)) && Covers(vertices, triangles, East(45, -1)),
-                    "uploaded beam silhouette follows the partial obstruction");
-            }
+                record("drawn beside the wall's edge at 45 cells: " + string.Join(", ", new[] { 2, 1, 0, -1, -2 }
+                    .Select(z => $"{z}={Ground(East(45, z)):F3}")));
+            if (scene == 3)
+                // The wall's edge is half a cell from both cells, and the soft edge reaches into the shaded one.
+                Check(Ground(East(45, 1)) < 0.3f && Ground(East(45, -1)) > 0.95f,
+                    "the drawn beam follows the partial obstruction");
             if (scene == 4)
-            {
-                Check(meshEnd <= 29.51f && Covers(vertices, triangles, East(29)) && !Covers(vertices, triangles, East(30)),
-                    "uploaded beam ends at the fully blocked wall's near face");
-            }
+                Check(Ground(East(29)) > 0.999f && Ground(East(30)) < 0.001f && Ground(East(45)) < 0.001f,
+                    "the drawn beam ends at the fully blocked wall's near face");
 
             if (scene >= 5)
             {
@@ -194,17 +186,10 @@ namespace SearchlightVisualHarness
                 float expectedBehind = scene == 6 ? 0.325f : 0.50f;
                 int expectedCells = (scene - 4) * (requireCe ? 9 : 1);
                 Check(samples.Count == expectedCells && Math.Abs(own - (scene == 6 ? 0.50f : 0f)) < 0.015f && Math.Abs(behind - expectedBehind) < 0.015f,
-                    $"{Names[scene]} ground glow, caster={own}, shadow={behind}");
-                // Both scenes contain a pawn and use the 4-by-4 transmission atlas.
-                // Every vertex of a shadow-band triangle addresses the same tile.
-                int triangle = CoveringTriangle(vertices, triangles, East(38));
-                Check(triangle >= 0, "uploaded beam covers the shadow probe behind the caster");
-                Vector2 uv = mesh.uv[triangles[triangle]];
-                int meshLevel = Mathf.FloorToInt(uv.x * 4) + 4 * Mathf.FloorToInt(uv.y * 4);
-                if (scene == 5) unshadowedMeshLevel = meshLevel;
-                else Check(meshLevel > 0 && meshLevel < unshadowedMeshLevel,
-                    "uploaded beam uses a lower transmission behind the pawn");
-                record($"scene={Names[scene]}; beamProbe={East(38)}; meshTransmissionLevel={meshLevel}");
+                    $"{Names[scene]} ground glow, caster={own}, shadow={behind}, lit pawns: {LitPawns()}");
+                float left = Ground(East(38));
+                Check(Math.Abs(left - (scene == 6 ? 0.65f : 1f)) < 0.01f, "the drawn beam is darker behind the pawn");
+                record($"scene={Names[scene]}; beamProbe={East(38)}; drawnTransmission={left:F3}");
                 if (requireCe)
                 {
                     Check(Intensity(East(40, 1)) > 0 && Intensity(East(40, 2)) == 0 && Intensity(East(38)) == 0,
@@ -239,8 +224,11 @@ namespace SearchlightVisualHarness
                 renderChecks++;
             }
             Check(renderChecks >= 2, "camera includes multiple checked ground-overlay mesh samples");
-            record($"scene={Names[scene]}; sampledCells={samples.Count}; uploadedBeamEnd={meshEnd:F3}; sky={map.skyManager.CurSkyGlow:F4}; pairedMask={Names[scene]}-mask.png");
+            record($"scene={Names[scene]}; sampledCells={samples.Count}; sky={map.skyManager.CurSkyGlow:F4}; pairedMask={Names[scene]}-mask.png");
         }
+
+        private string LitPawns() => string.Join(", ", map.mapPawns.AllPawnsSpawned
+            .Where(pawn => samples.ContainsKey(map.cellIndices.CellToIndex(pawn.Position))).Select(pawn => pawn.LabelShort + " at " + (pawn.Position - origin)));
 
         private byte ExpectedOverlayCenter(IntVec3 cell)
         {
@@ -278,31 +266,6 @@ namespace SearchlightVisualHarness
             Check(colors.Length == cornerCount + rect.Area, "lighting mesh includes the expected corner and center colors");
             return colors[cornerCount + (cell.z - rect.minZ) * rect.Width + cell.x - rect.minX];
         }
-
-        private static bool Covers(Vector3[] vertices, int[] triangles, IntVec3 cell) =>
-            CoveringTriangle(vertices, triangles, cell) >= 0;
-
-        private static int CoveringTriangle(Vector3[] vertices, int[] triangles, IntVec3 cell)
-        {
-            var point = cell.ToVector3Shifted();
-            for (int index = 0; index < triangles.Length; index += 3)
-            {
-                var a = vertices[triangles[index]];
-                var b = vertices[triangles[index + 1]];
-                var c = vertices[triangles[index + 2]];
-                float area = Cross(a, b, c);
-                if (Math.Abs(area) < 0.00001f) continue;
-                float orientation = Math.Sign(area);
-                if (orientation * Cross(a, b, point) >= -0.00001f &&
-                    orientation * Cross(b, c, point) >= -0.00001f &&
-                    orientation * Cross(c, a, point) >= -0.00001f)
-                    return index;
-            }
-            return -1;
-        }
-
-        private static float Cross(Vector3 a, Vector3 b, Vector3 point) =>
-            (b.x - a.x) * (point.z - a.z) - (b.z - a.z) * (point.x - a.x);
 
         private byte Intensity(IntVec3 cell) =>
             samples.TryGetValue(map.cellIndices.CellToIndex(cell), out byte value) ? value : (byte)0;

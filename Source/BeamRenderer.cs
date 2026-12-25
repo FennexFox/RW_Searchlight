@@ -1,90 +1,91 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Verse;
+using CoverCell = DirectedSearchlights.BeamShadowGeometry.CoverCell;
 
 namespace DirectedSearchlights
 {
-    // Draws one lamp's published beam. RimWorld initializes loaded maps on its long-event
-    // thread, so Unity meshes and textures are created only in the main-thread draw callback.
+    // Draws one lamp's published beam. The mesh is only the beam's outline. What shades it goes to the shader
+    // in a small buffer, so a walking pawn's shadow needs no new mesh. RimWorld initializes loaded maps on its
+    // long-event thread, so Unity meshes, materials and buffers are created only in the main-thread draw callback.
     internal sealed class BeamRenderer : IDisposable
     {
-        private const float AngularStep = 0.25f;
-        private const float CornerOffset = 0.005f;
-        private const int GradientStepsPerCell = 10;
-        private static readonly Texture2D[] Gradients = new Texture2D[6 * GradientStepsPerCell + 1];
-        private static readonly Texture2D[] ShadowGradients = new Texture2D[Gradients.Length];
+        private const string ShaderName = "DS_Beam";
+        private const int OutlineStep = 4;
+        // How strongly the lamp lights the ground under a white sky, and the color of the haze in its light.
+        private static readonly Color LampLight = new Color(0.66f, 0.60f, 0.47f);
+        private static readonly Color Haze = new Color(1f, 0.96f, 0.68f, 0.16f);
+        // Daylight outshines the lamp.
+        private const float DaylightShare = 0.4f;
+        // A pawn has moved when it is drawn this far, in cells, from its last shadow.
+        private const float MoveTolerance = 0.004f;
+        private static readonly int SpansId = Shader.PropertyToID("_Spans");
+        private static readonly int LensId = Shader.PropertyToID("_Lens");
+        private static readonly int ShapeId = Shader.PropertyToID("_Shape");
+        private static readonly int GroundId = Shader.PropertyToID("_Ground");
+        private static readonly int ConeId = Shader.PropertyToID("_Cone");
+        private static readonly int AirId = Shader.PropertyToID("_Air");
+        private static bool shaderMissing;
         private static readonly VertexAttributeDescriptor[] VertexLayout =
         {
-            new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
-            new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4)
+            new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3)
         };
 
-        [StructLayout(LayoutKind.Sequential)]
-        private readonly struct MeshVertex
-        {
-            public readonly Vector3 Position;
-            public readonly Vector4 TextureCoordinate;
-
-            public MeshVertex(Vector3 position, Vector2 uv)
-            {
-                Position = position;
-                TextureCoordinate = new Vector4(uv.x, uv.y, 0f, 0f);
-            }
-        }
-
         private readonly BeamField beam;
-        private readonly List<Vector3> vertices = new List<Vector3>();
-        private readonly List<Vector2> uvs = new List<Vector2>();
-        private readonly List<float> lanes = new List<float>();
-        private readonly List<int> triangles = new List<int>();
-        private readonly List<DepthMark> marks = new List<DepthMark>();
-        private readonly List<LightEdge> edges = new List<LightEdge>();
+        private readonly PawnLight pawnLight;
         private readonly BeamCells cells = new BeamCells();
-        // The beam has shadows or passes over walls, so its strips are split into bands.
-        private bool banded;
+        private readonly List<DarkRun> runs = new List<DarkRun>();
+        private readonly HashSet<int> coverCells = new HashSet<int>();
+        // Walls and things that stand still, and the same with the pawns of this frame.
+        private readonly BeamShade still = new BeamShade();
+        private readonly BeamShade shade = new BeamShade();
+        private List<PawnShadow> pawnShadows = new List<PawnShadow>();
+        private List<PawnShadow> nextPawnShadows = new List<PawnShadow>();
+        private bool sharedCells;
         private Mesh mesh;
         private Material material;
-        private bool meshDirty;
+        // The engine makes a new texture for every change of a texture, but only copies into a buffer.
+        private ComputeBuffer spanBuffer;
         private int builtRevision;
-        // Copied from the beam when the geometry is built.
+        // Whether the buffer holds the latest shade. A failed frame is tried again.
+        private bool uploaded;
+        // Copied from the beam when its shade is built.
         private BeamPose pose;
-        private int gradientDiameterStep;
+        private Color ground;
 
         internal int VisualRayTraceCount { get; private set; }
         internal int MeshPoseCount { get; private set; }
 
-        internal BeamRenderer(BeamField beam) => this.beam = beam;
+        internal BeamRenderer(BeamField beam)
+        {
+            this.beam = beam;
+            pawnLight = new PawnLight(beam);
+        }
 
-        internal void Draw()
+        internal void Draw(Map map, List<DrawnPawn> pawns)
         {
 #if OPTICS_PROFILER
             using OpticsProfiler.Scope drawScope = OpticsProfiler.Measure(OpticsProfileStage.Draw);
 #endif
-            if (!beam.HasReachedBounds) return;
-            if (builtRevision != beam.VisualRevision) BuildGeometry();
-            if (triangles.Count == 0) return;
-            if (material == null)
-                material = new Material(ShaderDatabase.TransparentPostLight)
-                {
-                    color = new Color(1f, 0.96f, 0.68f, 0.28f)
-                };
-            if (meshDirty)
+            if (!beam.HasReachedBounds || !EnsureResources()) return;
+            bool rebuilt = builtRevision != beam.VisualRevision;
+            if (rebuilt)
             {
-#if OPTICS_PROFILER
-                using OpticsProfiler.Scope uploadScope = OpticsProfiler.Measure(OpticsProfileStage.MeshUpload);
-                OpticsProfiler.Add(OpticsProfileCounter.MeshUploads);
-#endif
-                UploadMesh();
-                material.mainTexture = banded
-                    ? ShadowGradients[gradientDiameterStep] ?? (ShadowGradients[gradientDiameterStep] =
-                        BeamShadowGradient.Create((float)gradientDiameterStep / GradientStepsPerCell))
-                    : GradientTexture(gradientDiameterStep);
-                meshDirty = false;
+                uploaded = false;
+                Rebuild(map);
             }
+            if (CollectPawns(map, pawns) || !uploaded)
+            {
+                uploaded = false;
+                Combine();
+                Upload();
+                uploaded = true;
+            }
+            UpdateGroundLight(map.skyManager);
             Graphics.DrawMesh(mesh, Matrix4x4.identity, material, 0);
+            if (pawnLight.Material != null) pawnLight.Draw(map, pose, pawns);
 #if OPTICS_PROFILER
             OpticsProfiler.Add(OpticsProfileCounter.DrawCalls);
 #endif
@@ -92,60 +93,229 @@ namespace DirectedSearchlights
 
         public void Dispose()
         {
-            if (mesh != null) UnityEngine.Object.Destroy(mesh);
-            if (material != null) UnityEngine.Object.Destroy(material);
-            mesh = null;
-            material = null;
+            ReleaseResources();
+            pawnLight.Dispose();
         }
 
-        private void UploadMesh()
+        private void ReleaseResources()
         {
-            if (mesh == null)
-            {
-                mesh = new Mesh();
-                mesh.MarkDynamic();
-            }
+            if (mesh != null) UnityEngine.Object.Destroy(mesh);
+            if (material != null) UnityEngine.Object.Destroy(material);
+            spanBuffer?.Dispose();
+            mesh = null;
+            material = null;
+            spanBuffer = null;
+        }
 
-            // Write directly to the replacement mesh storage. The list-based setters
-            // copy the vertices, expanded UVs and indices through managed arrays.
+        private bool EnsureResources()
+        {
+            // The mesh comes last, so it stands for all of them.
+            if (mesh != null) return true;
+            if (shaderMissing) return false;
+            Shader shader = DefDatabase<ShaderDef>.GetNamedSilentFail(ShaderName)?.Shader;
+            if (shader == null)
+            {
+                shaderMissing = true;
+                Log.Error("[Directed Searchlights] The beam shader " + ShaderName + " is missing, so beams are not drawn. Lighting still works.");
+                return false;
+            }
+            // Nothing is left over from a frame that failed halfway.
+            ReleaseResources();
+            material = new Material(shader);
+            spanBuffer = new ComputeBuffer(BeamShade.MaxSpans * BeamShade.Lanes, 16);
+            material.SetBuffer(SpansId, spanBuffer);
+            pawnLight.EnsureResources();
+            material.SetVector(AirId, Haze);
+            builtRevision = beam.VisualRevision - 1;
+            ground = default;
+            var outline = new Mesh();
+            outline.MarkDynamic();
+            mesh = outline;
+            return true;
+        }
+
+        private void Rebuild(Map map)
+        {
+#if OPTICS_PROFILER
+            using OpticsProfiler.Scope visualBuildScope = OpticsProfiler.Measure(OpticsProfileStage.VisualBuild);
+            OpticsProfiler.Add(OpticsProfileCounter.MeshBuilds);
+#endif
+            MeshPoseCount++;
+            pose = beam.Pose;
+            BuildOutline();
+            SetVector(LensId, new Vector4(pose.OriginX + 0.5f, pose.OriginZ + 0.5f, pose.ForwardX, pose.ForwardZ));
+            SetVector(ShapeId, new Vector4(BeamPose.LensHalfWidth, pose.Spread, pose.BodyLength, pose.CapDepth));
+            SetVector(ConeId, new Vector4(pose.LampHeight, pose.Range, pose.Slope, 0f));
+
+            still.Clear();
+            if (beam.NeedsVisualClipping)
+            {
+                float clearPast = beam.PrepareSnapshot(cells);
+                for (int lane = 0; lane < BeamShade.Lanes; lane++) AddWalls(lane, clearPast);
+            }
+            AddCover(map);
+            builtRevision = beam.VisualRevision;
+        }
+
+        private void AddWalls(int index, float clearPast)
+        {
+            float lane = BeamShade.LaneAt(index);
+            pose.GetLaneRay(lane, out float offsetX, out float offsetZ, out float rayX, out float rayZ);
+            float rayScale = Mathf.Sqrt(rayX * rayX + rayZ * rayZ);
+            float limit = clearPast * rayScale;
+            VisualRayTraceCount++;
+            if (beam.LightsOverWalls)
+            {
+                BeamGrid.TraceOver(pose.OriginX, pose.OriginZ, rayX / rayScale, rayZ / rayScale, limit, cells.At,
+                    beam.WallShadowScale, beam.WallShadowOffset(rayScale), offsetX, offsetZ, runs);
+                still.AddRuns(index, runs, rayScale);
+                return;
+            }
+            float reached = BeamGrid.Trace(pose.OriginX, pose.OriginZ, rayX / rayScale, rayZ / rayScale, limit,
+                beam.SnapshotTransparency, out _, out _, offsetX, offsetZ);
+            if (reached < limit) still.AddEnd(index, reached / rayScale);
+        }
+
+        // Pawns are added every frame, from where they are drawn.
+        private void AddCover(Map map)
+        {
+#if OPTICS_PROFILER
+            using OpticsProfiler.Scope shadeCoverScope = OpticsProfiler.Measure(OpticsProfileStage.ShadeCover);
+#endif
+            IReadOnlyList<CoverCell> cover = beam.Shadows.Cells;
+            coverCells.Clear();
+            sharedCells = false;
+            for (int i = 0; i < cover.Count; i++)
+                if (!cover[i].IsPawn && !coverCells.Add(CellIndex(map, cover[i].X, cover[i].Z))) sharedCells = true;
+            // The cell to the right of a beam, along the axis closest to it.
+            int rightX = Mathf.Abs(pose.RightX) >= Mathf.Abs(pose.RightZ) ? Math.Sign(pose.RightX) : 0;
+            int rightZ = rightX == 0 ? Math.Sign(pose.RightZ) : 0;
+            for (int i = 0; i < cover.Count; i++)
+            {
+                CoverCell cell = cover[i];
+                if (cell.IsPawn) continue;
+                still.AddCover(pose, cell.X, cell.Z, 1f - cell.Transmission, cell.ShadowScale, CellIndex(map, cell.X, cell.Z), cell.ThingId,
+                    !coverCells.Contains(CellIndex(map, cell.X - rightX, cell.Z - rightZ)),
+                    !coverCells.Contains(CellIndex(map, cell.X + rightX, cell.Z + rightZ)));
+            }
+        }
+
+        private int CellIndex(Map map, int x, int z) => (pose.OriginZ + z) * map.Size.x + pose.OriginX + x;
+
+        // Lists the pawns that shade the beam now, and returns whether anything moved.
+        private bool CollectPawns(Map map, List<DrawnPawn> pawns)
+        {
+            nextPawnShadows.Clear();
+            for (int i = 0; i < pawns.Count; i++)
+            {
+                DrawnPawn drawn = pawns[i];
+                float x = drawn.X - pose.OriginX, z = drawn.Z - pose.OriginZ;
+                if (!pose.CouldShade(x, z)) continue;
+                IntVec3 cell = drawn.Pawn.Position;
+                if ((cell.x == pose.OriginX && cell.z == pose.OriginZ) || !cell.CanBeSeenOverFast(map)) continue;
+                float opacity = BeamShadowField.Opacity(drawn.Pawn);
+                if (opacity <= 0f) continue;
+                nextPawnShadows.Add(new PawnShadow(x, z, opacity, beam.Shadows.ShadowScale(drawn.Pawn), map.cellIndices.CellToIndex(cell)));
+            }
+            bool changed = nextPawnShadows.Count != pawnShadows.Count;
+            for (int i = 0; !changed && i < pawnShadows.Count; i++) changed = pawnShadows[i].DiffersFrom(nextPawnShadows[i]);
+            // Otherwise keep the old list, so that slow steps add up.
+            if (changed) (pawnShadows, nextPawnShadows) = (nextPawnShadows, pawnShadows);
+            return changed;
+        }
+
+        private void Combine()
+        {
+#if OPTICS_PROFILER
+            using OpticsProfiler.Scope visualBuildScope = OpticsProfiler.Measure(OpticsProfileStage.VisualBuild);
+            OpticsProfiler.Add(OpticsProfileCounter.ShadeBuilds);
+#endif
+#if OPTICS_PROFILER
+            using OpticsProfiler.Scope shadeCombineScope = OpticsProfiler.Measure(OpticsProfileStage.ShadeCombine);
+#endif
+            shade.CopyFrom(still);
+            bool shared = sharedCells;
+            foreach (PawnShadow pawn in pawnShadows)
+            {
+                shared |= coverCells.Contains(pawn.Cell);
+                shade.AddCover(pose, pawn.X, pawn.Z, pawn.Opacity, pawn.Scale, pawn.Cell, 0);
+            }
+            if (shared || pawnShadows.Count > 1) shade.ResolveSharedCells();
+            shade.Close();
+        }
+
+        private void Upload()
+        {
+#if OPTICS_PROFILER
+            using OpticsProfiler.Scope uploadScope = OpticsProfiler.Measure(OpticsProfileStage.MeshUpload);
+            OpticsProfiler.Add(OpticsProfileCounter.MeshUploads);
+#endif
+            spanBuffer.SetData(shade.Spans);
+        }
+
+        // The ground on screen is already tinted by the sky. Divide by that, so that the lamp lights the ground's own color.
+        private void UpdateGroundLight(SkyManager sky)
+        {
+            Color tint = sky.CurSky.colors.sky;
+            float strength = Mathf.Lerp(1f, DaylightShare, sky.CurSkyGlow);
+            var next = new Color(strength * LampLight.r / Mathf.Max(0.3f, tint.r), strength * LampLight.g / Mathf.Max(0.3f, tint.g),
+                strength * LampLight.b / Mathf.Max(0.3f, tint.b));
+            if (next == ground) return;
+            ground = next;
+            SetVector(GroundId, next);
+        }
+
+        // The beam and the light on pawns describe the same cone.
+        private void SetVector(int id, Vector4 value)
+        {
+            material.SetVector(id, value);
+            if (pawnLight.Material != null) pawnLight.Material.SetVector(id, value);
+        }
+
+        private void BuildOutline()
+        {
+#if OPTICS_PROFILER
+            using OpticsProfiler.Scope outlineScope = OpticsProfiler.Measure(OpticsProfileStage.Outline);
+#endif
+            const int sides = (BeamShade.Lanes - 1) / OutlineStep + 1;
+            float height = AltitudeLayer.MoteLow.AltitudeFor();
             Mesh.MeshDataArray writable = Mesh.AllocateWritableMeshData(1);
             bool applied = false;
             var bounds = new Bounds();
             try
             {
                 Mesh.MeshData data = writable[0];
-                data.SetVertexBufferParams(vertices.Count, VertexLayout);
-                var vertexBuffer = data.GetVertexData<MeshVertex>();
-                Vector3 min = vertices[0];
-                Vector3 max = min;
-                for (int i = 0; i < vertices.Count; i++)
+                data.SetVertexBufferParams(2 * sides, VertexLayout);
+                var positions = data.GetVertexData<Vector3>();
+                var min = new Vector3(float.PositiveInfinity, height, float.PositiveInfinity);
+                var max = new Vector3(float.NegativeInfinity, height, float.NegativeInfinity);
+                for (int i = 0; i < sides; i++)
                 {
-                    Vector3 vertex = vertices[i];
-                    vertexBuffer[i] = new MeshVertex(vertex, uvs[i]);
-                    min = Vector3.Min(min, vertex);
-                    max = Vector3.Max(max, vertex);
+                    float lane = BeamPose.DrawnEdge * BeamShade.LaneAt(i * OutlineStep);
+                    pose.GetLaneRay(lane, out float offsetX, out float offsetZ, out float rayX, out float rayZ);
+                    var start = new Vector3(pose.OriginX + 0.5f + offsetX, height, pose.OriginZ + 0.5f + offsetZ);
+                    var end = new Vector3(start.x + rayX * pose.ReachDepth, height, start.z + rayZ * pose.ReachDepth);
+                    positions[2 * i] = start;
+                    positions[2 * i + 1] = end;
+                    min = Vector3.Min(min, Vector3.Min(start, end));
+                    max = Vector3.Max(max, Vector3.Max(start, end));
                 }
-
-                if (vertices.Count > ushort.MaxValue || mesh.indexFormat == IndexFormat.UInt32)
+                const int indexCount = 6 * (sides - 1);
+                data.SetIndexBufferParams(indexCount, IndexFormat.UInt16);
+                var indices = data.GetIndexData<ushort>();
+                for (int i = 0; i + 1 < sides; i++)
                 {
-                    data.SetIndexBufferParams(triangles.Count, IndexFormat.UInt32);
-                    var indexBuffer = data.GetIndexData<int>();
-                    for (int i = 0; i < triangles.Count; i++) indexBuffer[i] = triangles[i];
+                    int vertex = 2 * i, index = 6 * i;
+                    indices[index] = indices[index + 3] = (ushort)vertex;
+                    indices[index + 1] = (ushort)(vertex + 3);
+                    indices[index + 2] = (ushort)(vertex + 2);
+                    indices[index + 4] = (ushort)(vertex + 1);
+                    indices[index + 5] = (ushort)(vertex + 3);
                 }
-                else
-                {
-                    data.SetIndexBufferParams(triangles.Count, IndexFormat.UInt16);
-                    var indexBuffer = data.GetIndexData<ushort>();
-                    for (int i = 0; i < triangles.Count; i++) indexBuffer[i] = (ushort)triangles[i];
-                }
-
                 bounds.SetMinMax(min, max);
                 data.subMeshCount = 1;
-                data.SetSubMesh(0, new SubMeshDescriptor(0, triangles.Count)
-                {
-                    bounds = bounds,
-                    vertexCount = vertices.Count
-                }, MeshUpdateFlags.DontRecalculateBounds);
+                data.SetSubMesh(0, new SubMeshDescriptor(0, indexCount) { bounds = bounds, vertexCount = 2 * sides },
+                    MeshUpdateFlags.DontRecalculateBounds);
                 Mesh.ApplyAndDisposeWritableMeshData(writable, mesh, MeshUpdateFlags.DontRecalculateBounds);
                 applied = true;
             }
@@ -156,329 +326,24 @@ namespace DirectedSearchlights
             mesh.bounds = bounds;
         }
 
-        private static Texture2D GradientTexture(int diameterStep)
+        // Relative to the lamp's cell.
+        private readonly struct PawnShadow
         {
-            Texture2D gradient = Gradients[diameterStep];
-            if (gradient != null) return gradient;
-            float aimDiameter = (float)diameterStep / GradientStepsPerCell;
-            gradient = new Texture2D(64, 64, TextureFormat.RGBA32, false);
-            gradient.wrapMode = TextureWrapMode.Clamp;
-            for (int y = 0; y < 64; y++)
-            for (int x = 0; x < 64; x++)
+            internal readonly float X, Z, Opacity, Scale;
+            internal readonly int Cell;
+
+            internal PawnShadow(float x, float z, float opacity, float scale, int cell)
             {
-                float alpha = BeamGrid.GradientAlpha((x + 0.5f) / 64f, (y + 0.5f) / 64f, aimDiameter);
-                gradient.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
-            }
-            gradient.Apply(false, true);
-            Gradients[diameterStep] = gradient;
-            return gradient;
-        }
-
-        private void BuildGeometry()
-        {
-#if OPTICS_PROFILER
-            using OpticsProfiler.Scope visualBuildScope = OpticsProfiler.Measure(OpticsProfileStage.VisualBuild);
-            OpticsProfiler.Add(OpticsProfileCounter.MeshBuilds);
-#endif
-            builtRevision = beam.VisualRevision;
-            pose = beam.Pose;
-            if (beam.NeedsVisualClipping) beam.PrepareSnapshot();
-            // Short aims can hit the angle limit and be narrower than the configured diameter.
-            gradientDiameterStep = Mathf.Clamp(Mathf.RoundToInt(2f * pose.CapDepth * GradientStepsPerCell),
-                0, Gradients.Length - 1);
-            MeshPoseCount++;
-            vertices.Clear();
-            uvs.Clear();
-            triangles.Clear();
-            banded = beam.Shadows.HasCover || PassesOverWalls;
-            BuildLanes();
-            if (beam.NeedsVisualClipping || banded) SortLanes();
-            var lens = new Vector3(pose.OriginX + 0.5f, AltitudeLayer.MoteLow.AltitudeFor(), pose.OriginZ + 0.5f);
-            if (banded) BuildBandedMesh(lens);
-            else BuildOpenMesh(lens);
-            meshDirty = true;
-#if OPTICS_PROFILER
-            OpticsProfiler.Add(OpticsProfileCounter.MeshVertices, vertices.Count);
-            OpticsProfiler.Add(OpticsProfileCounter.MeshTriangles, triangles.Count / 3);
-#endif
-        }
-
-        private bool PassesOverWalls => beam.LightsOverWalls && beam.NeedsVisualClipping;
-
-        private void BuildLanes()
-        {
-#if OPTICS_PROFILER
-            using OpticsProfiler.Scope laneScope = OpticsProfiler.Measure(OpticsProfileStage.LaneConstruction);
-#endif
-            lanes.Clear();
-            int stepsPerSide = Mathf.Max(12, Mathf.CeilToInt(pose.HalfAngle / AngularStep));
-            for (int i = -stepsPerSide; i <= stepsPerSide; i++)
-                lanes.Add((float)i / stepsPerSide);
-
-            // Corner event rays preserve sharp occlusion transitions; create them
-            // only when the conservative view bounds require the visual mesh.
-            IReadOnlyList<IntVec3> blockers = beam.Blockers;
-            if (PassesOverWalls)
-            {
-                beam.CaptureCells(cells);
-                cells.AddCornerLanes(pose, lanes);
-            }
-            else for (int i = 0; i < blockers.Count; i++)
-            {
-                int x = blockers[i].x, z = blockers[i].z;
-                for (int ix = -1; ix <= 1; ix += 2)
-                for (int iz = -1; iz <= 1; iz += 2)
-                {
-                    float cornerX = x + ix * 0.5f - pose.OriginX;
-                    float cornerZ = z + iz * 0.5f - pose.OriginZ;
-                    float depth = cornerX * pose.ForwardX + cornerZ * pose.ForwardZ - BeamPose.LensForward;
-                    if (depth <= 0f) continue;
-                    float halfWidth = BeamPose.LensHalfWidth + depth * pose.Spread;
-                    if (halfWidth <= 0f) continue;
-                    float lane = (cornerX * pose.RightX + cornerZ * pose.RightZ) / halfWidth;
-                    if (Mathf.Abs(lane) > 1f) continue;
-                    float nudge = CornerOffset / pose.HalfAngle;
-                    lanes.Add(Mathf.Max(-1f, lane - nudge));
-                    lanes.Add(lane);
-                    lanes.Add(Mathf.Min(1f, lane + nudge));
-                }
-            }
-            if (beam.Shadows.HasCover) BeamShadowGeometry.AddCornerLanes(pose, beam.Shadows.Cells, lanes);
-#if OPTICS_PROFILER
-            OpticsProfiler.Add(OpticsProfileCounter.LanesBuilt, lanes.Count);
-#endif
-        }
-
-        private void SortLanes()
-        {
-#if OPTICS_PROFILER
-            using OpticsProfiler.Scope sortScope = OpticsProfiler.Measure(OpticsProfileStage.LaneSort);
-            OpticsProfiler.Add(OpticsProfileCounter.LaneSorts);
-#endif
-            lanes.Sort();
-        }
-
-        private void BuildOpenMesh(Vector3 lens)
-        {
-            AddStrips(lens);
-            for (int a = 0; a + 5 < vertices.Count; a += 3)
-            {
-                // Join adjacent strips along the flat lens face.
-                triangles.Add(a);
-                triangles.Add(a + 4);
-                triangles.Add(a + 3);
-                triangles.Add(a);
-                triangles.Add(a + 1);
-                triangles.Add(a + 4);
-                if (uvs[a + 2].y > BeamGrid.FocusV)
-                {
-                    triangles.Add(a + 1);
-                    triangles.Add(a + 2);
-                    triangles.Add(a + 5);
-                }
-                if (uvs[a + 5].y > BeamGrid.FocusV)
-                {
-                    triangles.Add(a + 1);
-                    triangles.Add(a + 5);
-                    triangles.Add(a + 4);
-                }
-            }
-        }
-
-        private void AddStrips(Vector3 lens)
-        {
-#if OPTICS_PROFILER
-            using OpticsProfiler.Scope laneScope = OpticsProfiler.Measure(OpticsProfileStage.LaneConstruction);
-#endif
-            float previous = float.NegativeInfinity;
-            foreach (float lane in lanes)
-            {
-                if (lane - previous < 0.00001f) continue;
-                previous = lane;
-                RenderLane strip = GetRenderLane(lens, lane);
-                float bodyDepth = Mathf.Min(pose.BodyLength, strip.Depth);
-                vertices.Add(strip.Start);
-                vertices.Add(strip.Start + strip.Ray * bodyDepth);
-                vertices.Add(strip.Start + strip.Ray * strip.Depth);
-                uvs.Add(new Vector2(strip.U, 0f));
-                uvs.Add(new Vector2(strip.U, BeamGrid.GradientV(pose.BodyLength, strip.Limit, bodyDepth)));
-                uvs.Add(new Vector2(strip.U, BeamGrid.GradientV(pose.BodyLength, strip.Limit, strip.Depth)));
-            }
-        }
-
-        private RenderLane GetRenderLane(Vector3 lens, float lane)
-        {
-            pose.GetLaneRay(lane, out float offsetX, out float offsetZ, out float rayX, out float rayZ);
-            Vector3 start = lens + new Vector3(offsetX, 0f, offsetZ);
-            Vector3 ray = new Vector3(rayX, 0f, rayZ);
-            float u = (lane + 1f) * 0.5f;
-            float limit = BeamGrid.VisualRayLimit(pose.BodyLength, pose.CapDepth, u);
-            float depth = limit;
-            if (beam.NeedsVisualClipping && !beam.LightsOverWalls)
-            {
-                float rayScale = ray.magnitude;
-                Vector3 direction = ray / rayScale;
-                float traveled = BeamGrid.Trace(pose.OriginX, pose.OriginZ, direction.x, direction.z,
-                    limit * rayScale, beam.SnapshotTransparency, out _, out _, offsetX, offsetZ);
-                depth = Mathf.Min(limit, traveled / rayScale);
-                VisualRayTraceCount++;
+                X = x;
+                Z = z;
+                Opacity = opacity;
+                Scale = scale;
+                Cell = cell;
             }
 
-            return new RenderLane(start, ray, u, limit, depth);
-        }
-
-        private void BuildBandedMesh(Vector3 lens)
-        {
-#if OPTICS_PROFILER
-            using OpticsProfiler.Scope shadowedMeshScope = OpticsProfiler.Measure(OpticsProfileStage.BuildShadowedMesh);
-#endif
-            float leftLane = lanes[0];
-            RenderLane left = GetRenderLane(lens, leftLane);
-            for (int i = 1; i < lanes.Count; i++)
-            {
-                float rightLane = lanes[i];
-                if (rightLane - leftLane < 0.00001f) continue;
-                RenderLane right = GetRenderLane(lens, rightLane);
-                AddBandedStrip(lens, left, right, leftLane, rightLane);
-                leftLane = rightLane;
-                left = right;
-            }
-        }
-
-        // Between corner lanes the same cell faces bound the strip, so each shadow starts and ends
-        // on a straight line across it. Split the strip there and give each band its transmission.
-        private void AddBandedStrip(Vector3 lens, RenderLane left, RenderLane right, float leftLane, float rightLane)
-        {
-            List<BeamShadowGeometry.Hit> hits = beam.Shadows.VisualHits(leftLane, rightLane);
-            marks.Clear();
-            foreach (BeamShadowGeometry.Hit hit in hits)
-            {
-                float leftExit = BeamShadowGeometry.BoundaryExit(pose, hit.Cell, leftLane);
-                float rightExit = BeamShadowGeometry.BoundaryExit(pose, hit.Cell, rightLane);
-                marks.Add(new DepthMark(hit.Exit, leftExit, rightExit));
-                if (hit.End < Mathf.Max(left.Limit, right.Limit))
-                    marks.Add(new DepthMark(hit.End, BeamShadowGeometry.ShadowEnd(leftExit, hit.Cell.ShadowScale),
-                        BeamShadowGeometry.ShadowEnd(rightExit, hit.Cell.ShadowScale)));
-            }
-            if (PassesOverWalls) MarkWallEdges(lens, leftLane, rightLane);
-            marks.Sort(CompareMarks);
-
-            float leftStart = 0f, rightStart = 0f;
-            int level = BeamShadowGradient.FullTransmission;
-            for (int i = 0; i < marks.Count; i++)
-            {
-                DepthMark mark = marks[i];
-                float next = i + 1 < marks.Count ? marks[i + 1].Middle : mark.Middle + 1f;
-                if (next - mark.Middle < 0.0001f) continue;
-                float middle = 0.5f * (mark.Middle + next);
-                int nextLevel = PassesOverWalls && !LitAt(middle) ? 0
-                    : BeamShadowGradient.Level(BeamShadowGeometry.TransmissionAt(hits, middle));
-                if (nextLevel == level) continue;
-
-                float leftEnd = Mathf.Clamp(mark.Left, leftStart, left.Depth);
-                float rightEnd = Mathf.Clamp(mark.Right, rightStart, right.Depth);
-                AddShadowBand(left, right, leftStart, rightStart, leftEnd, rightEnd, level);
-                leftStart = leftEnd;
-                rightStart = rightEnd;
-                level = nextLevel;
-            }
-            AddShadowBand(left, right, leftStart, rightStart, left.Depth, right.Depth, level);
-        }
-
-        // Follows the light over walls along the strip's middle lane and marks where the ground turns dark or lit.
-        private void MarkWallEdges(Vector3 lens, float leftLane, float rightLane)
-        {
-            RenderLane middle = GetRenderLane(lens, 0.5f * (leftLane + rightLane));
-            float rayScale = middle.Ray.magnitude;
-            Vector3 direction = middle.Ray / rayScale;
-            Vector3 offset = middle.Start - lens;
-            BeamGrid.TraceOver(pose.OriginX, pose.OriginZ, direction.x, direction.z, middle.Limit * rayScale, cells.At,
-                beam.WallShadowScale, beam.WallShadowOffset(rayScale), offset.x, offset.z, edges);
-            VisualRayTraceCount++;
-            for (int i = 0; i < edges.Count; i++)
-            {
-                LightEdge edge = edges[i];
-                // Work in lane depths from here on.
-                edges[i] = edge = edge.At(edge.Distance / rayScale);
-                marks.Add(new DepthMark(edge.Distance, edge.DepthOn(pose, leftLane, beam.WallShadowScale),
-                    edge.DepthOn(pose, rightLane, beam.WallShadowScale)));
-            }
-        }
-
-        private bool LitAt(float depth)
-        {
-            bool lit = true;
-            for (int i = 0; i < edges.Count && edges[i].Distance <= depth; i++) lit = edges[i].Lit;
-            return lit;
-        }
-
-        private static int CompareMarks(DepthMark left, DepthMark right) => left.Middle.CompareTo(right.Middle);
-
-        private void AddShadowBand(RenderLane left, RenderLane right, float leftStart, float rightStart,
-            float leftEnd, float rightEnd, int level)
-        {
-            if (level == 0) return;
-            // Gradient V has a slope change at the focus, even within one band.
-            float leftFocus = Mathf.Clamp(pose.BodyLength, leftStart, leftEnd);
-            float rightFocus = Mathf.Clamp(pose.BodyLength, rightStart, rightEnd);
-            AddShadowQuad(left, right, leftStart, rightStart, leftFocus, rightFocus, level);
-            AddShadowQuad(left, right, leftFocus, rightFocus, leftEnd, rightEnd, level);
-        }
-
-        private void AddShadowQuad(RenderLane left, RenderLane right, float leftStart, float rightStart,
-            float leftEnd, float rightEnd, int level)
-        {
-            if (leftStart >= leftEnd && rightStart >= rightEnd) return;
-            int a = vertices.Count;
-            AddShadowVertex(left, leftStart, level);
-            AddShadowVertex(left, leftEnd, level);
-            AddShadowVertex(right, rightStart, level);
-            AddShadowVertex(right, rightEnd, level);
-            triangles.Add(a);
-            triangles.Add(a + 3);
-            triangles.Add(a + 2);
-            triangles.Add(a);
-            triangles.Add(a + 1);
-            triangles.Add(a + 3);
-        }
-
-        private void AddShadowVertex(RenderLane lane, float depth, int level)
-        {
-            vertices.Add(lane.Start + lane.Ray * depth);
-            uvs.Add(BeamShadowGradient.UV(lane.U, BeamGrid.GradientV(pose.BodyLength, lane.Limit, depth), level));
-        }
-
-        // Where one shadow starts or ends, on a strip's middle and side lanes.
-        private readonly struct DepthMark
-        {
-            internal readonly float Middle;
-            internal readonly float Left;
-            internal readonly float Right;
-
-            internal DepthMark(float middle, float left, float right)
-            {
-                Middle = middle;
-                Left = left;
-                Right = right;
-            }
-        }
-
-        private readonly struct RenderLane
-        {
-            internal readonly Vector3 Start;
-            internal readonly Vector3 Ray;
-            internal readonly float U;
-            internal readonly float Limit;
-            internal readonly float Depth;
-
-            internal RenderLane(Vector3 start, Vector3 ray, float u, float limit, float depth)
-            {
-                Start = start;
-                Ray = ray;
-                U = u;
-                Limit = limit;
-                Depth = depth;
-            }
+            internal bool DiffersFrom(PawnShadow other)
+                => Mathf.Abs(X - other.X) + Mathf.Abs(Z - other.Z) > MoveTolerance || Opacity != other.Opacity ||
+                   Scale != other.Scale || Cell != other.Cell;
         }
     }
 }

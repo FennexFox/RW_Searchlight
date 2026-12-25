@@ -8,11 +8,11 @@ if (!$PackagePath) { $PackagePath = Join-Path $PSScriptRoot '../dist/DirectedSea
 if (!(Test-Path -LiteralPath $PackagePath -PathType Container)) { throw "Package missing: $PackagePath. Run package.ps1 first." }
 $root = (Resolve-Path -LiteralPath $PackagePath).Path
 $checkout = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$folders = 'About', 'Assemblies', 'Defs', 'Languages', 'Textures'
+$folders = 'About', 'Assemblies', 'Defs', 'Languages', 'Shaders', 'Textures'
 
 $unexpected = @(Get-ChildItem -LiteralPath $root -Force | Where-Object { !$_.PSIsContainer -or $_.Name -notin $folders })
 if ($unexpected) { throw "Unexpected items in the package: $($unexpected.Name -join ', ')" }
-$allowedFiles = '^(About/(About\.xml|Preview\.png|PublishedFileId\.txt)|Assemblies/DirectedSearchlights\.dll|(Defs|Languages)/.+\.xml|Textures/.+\.png)$'
+$allowedFiles = '^(About/(About\.xml|Preview\.png|PublishedFileId\.txt)|Assemblies/DirectedSearchlights\.dll|(Defs|Languages)/.+\.xml|Shaders/[^/]+\.glsl|Textures/.+\.png)$'
 function Get-FileList([string]$Base) {
     foreach ($folder in $folders) {
         foreach ($file in Get-ChildItem -LiteralPath (Join-Path $Base $folder) -Recurse -File -Force) {
@@ -36,8 +36,18 @@ if ($assembly.Name -ne 'DirectedSearchlights') { throw 'Unexpected assembly iden
 if (Test-HasOpticsProfiler $libraries[0].FullName) { throw 'The package contains a diagnostic build. Run build.ps1 and package.ps1 again.' }
 
 $defs = @{}
+$shaders = @{}
 foreach ($file in Get-ChildItem -LiteralPath (Join-Path $root 'Defs') -Recurse -Filter '*.xml') {
     $xml = [xml](Get-Content -LiteralPath $file.FullName -Encoding utf8 -Raw)
+    foreach ($def in $xml.SelectNodes('/Defs/ShaderDef[defName]')) {
+        $shaders[$def.defName] = $def
+        foreach ($kind in 'vertexShaderFileName', 'fragmentShaderFileName') {
+            $shaderFile = $def.SelectSingleNode("shaderProgram/$kind")
+            if (!$shaderFile) { throw "ShaderDef $($def.defName) has no $kind" }
+            $path = Join-Path $root ('Shaders/' + $shaderFile.InnerText)
+            if (-not (Test-Path -LiteralPath $path)) { throw "Missing shader for $($def.defName) at $path" }
+        }
+    }
     foreach ($def in $xml.SelectNodes('/Defs/ThingDef[defName]')) {
         $name = $def.defName
         if ($defs.ContainsKey($name)) { throw "Duplicate ThingDef $name" }
@@ -52,8 +62,10 @@ foreach ($file in Get-ChildItem -LiteralPath (Join-Path $root 'Defs') -Recurse -
 foreach ($name in 'DS_SearchlightTurret','DS_SearchlightTower') {
     if (-not $defs.ContainsKey($name)) { throw "Missing $name" }
 }
+# The code looks these up by name and draws no beam, or no light on pawns, without them.
+foreach ($name in 'DS_Beam', 'DS_PawnLight', 'DS_PawnMark') { if (-not $shaders.ContainsKey($name)) { throw "Missing $name" } }
 $about = [xml](Get-Content -LiteralPath (Join-Path $root 'About/About.xml') -Encoding utf8 -Raw)
 if ($GameVersion -notin $about.ModMetaData.supportedVersions.li) { throw "Expected $GameVersion support in About.xml." }
 if ('brrainz.harmony' -notin $about.ModMetaData.modDependencies.li.packageId -or
     'brrainz.harmony' -notin $about.ModMetaData.loadAfter.li) { throw 'About.xml must require and load after brrainz.harmony.' }
-Write-Host "Verified $($assembly.Name), $($defs.Count) concrete ThingDefs and their declared textures."
+Write-Host "Verified $($assembly.Name), $($defs.Count) concrete ThingDefs with their textures and $($shaders.Count) ShaderDefs with their shaders."

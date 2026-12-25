@@ -7,7 +7,8 @@ using CoverCell = DirectedSearchlights.BeamShadowGeometry.CoverCell;
 
 namespace DirectedSearchlights
 {
-    // The same occupied squares feed the visual strips and the cell-center sampler.
+    // The occupied squares that shade the sampled light. The drawing uses the same ones, except that it takes pawns
+    // from where they are drawn.
     internal sealed class BeamShadowField
     {
         private List<CoverCell> cells = new List<CoverCell>();
@@ -15,8 +16,11 @@ namespace DirectedSearchlights
         private readonly BeamShadowGeometry geometry = new BeamShadowGeometry();
         private BeamPose pose;
         private long snapshotRevision;
-        // Set while the cover of a new pose has not been collected yet.
+        // Set while the cover of a new pose has not been collected to the end of the beam. Until then only
+        // the cover that can shade the beam up to this depth is known.
         private Map pendingMap;
+        private float collectedDepth;
+        private int collectedRows;
         private readonly float lampHeight;
 
         internal BeamShadowField(float lampHeight) => this.lampHeight = lampHeight;
@@ -26,18 +30,16 @@ namespace DirectedSearchlights
         {
             get
             {
-                if (pendingMap != null) CapturePending();
+                Collect(pose.ReachDepth);
                 return cells;
             }
         }
 
-        internal bool HasCover => Cells.Count != 0;
-
         internal float Transmission(float lane, float depth, int? receiverThingId)
-            => geometry.Transmission(pose, Cells, lane, depth, receiverThingId, snapshotRevision);
-
-        internal List<BeamShadowGeometry.Hit> VisualHits(float leftLane, float rightLane)
-            => geometry.VisualHits(pose, Cells, leftLane, rightLane, snapshotRevision);
+        {
+            Collect(depth);
+            return cells.Count == 0 ? 1f : geometry.Transmission(pose, cells, lane, depth, receiverThingId, snapshotRevision);
+        }
 
         internal static float Opacity(Thing thing)
         {
@@ -62,7 +64,9 @@ namespace DirectedSearchlights
 
         // Partial cover is as tall as its fill percent, the convention Combat Extended uses for buildings.
         internal static float Height(Thing thing)
-            => thing is Pawn pawn ? BeamShadowGeometry.PawnHeight(pawn.BodySize) : thing.def.fillPercent;
+            => thing is Pawn pawn ? PawnStature.Height(pawn) : thing.def.fillPercent;
+
+        internal float ShadowScale(Thing thing) => BeamShadowGeometry.ShadowScale(lampHeight, Height(thing));
 
         internal bool CouldAffect(IntVec3 cell)
             => CouldAffect(cell.x - pose.OriginX, cell.z - pose.OriginZ);
@@ -76,25 +80,26 @@ namespace DirectedSearchlights
             pose = newPose;
             cells.Clear();
             pendingMap = pose.IsValid ? map : null;
+            collectedDepth = -1f;
+            collectedRows = 0;
             unchecked { snapshotRevision++; }
         }
 
-        private void CapturePending()
+        // Most pawns are lit no farther than the aim point, so look past it only when something there asks.
+        private void Collect(float depth)
         {
+            if (pendingMap == null || depth <= collectedDepth) return;
             Map map = pendingMap;
-            pendingMap = null;
-            nextCells.Clear();
-            Capture(map);
-            List<CoverCell> previous = cells;
-            cells = nextCells;
-            nextCells = previous;
+            collectedDepth = depth <= pose.BodyLength ? Mathf.Min(pose.ReachDepth, pose.BodyLength + 1f) : pose.ReachDepth;
+            if (collectedDepth >= pose.ReachDepth) pendingMap = null;
+            Capture(map, collectedDepth, cells);
             unchecked { snapshotRevision++; }
         }
 
         /// <summary>Collects the cover now, and returns whether it differs from the previous collection.</summary>
         internal bool Refresh(Map map, BeamPose newPose)
         {
-            // Nothing was collected to compare with.
+            // There is no complete collection to compare with.
             bool wasPending = pendingMap != null;
             pendingMap = null;
 #if OPTICS_PROFILER
@@ -103,7 +108,8 @@ namespace DirectedSearchlights
 #endif
             pose = newPose;
             nextCells.Clear();
-            if (pose.IsValid) Capture(map);
+            collectedRows = 0;
+            if (pose.IsValid) Capture(map, pose.ReachDepth, nextCells);
             bool changed = wasPending || nextCells.Count != cells.Count;
             for (int i = 0; !changed && i < cells.Count; i++)
                 changed = !cells[i].Equals(nextCells[i]);
@@ -114,7 +120,8 @@ namespace DirectedSearchlights
             return changed;
         }
 
-        private void Capture(Map map)
+        // Adds everything that can shade the beam up to a depth. Rows collected before are not searched again.
+        private void Capture(Map map, float depth, List<CoverCell> found)
         {
 #if OPTICS_PROFILER
             OpticsProfiler.Add(OpticsProfileCounter.ShadowCaptureCalls);
@@ -126,12 +133,13 @@ namespace DirectedSearchlights
             int majorOrigin = alongX ? pose.OriginX : pose.OriginZ, minorOrigin = alongX ? pose.OriginZ : pose.OriginX;
             int majorSize = alongX ? sizeX : sizeZ, minorSize = alongX ? sizeZ : sizeX;
             int majorStep = alongX ? 1 : sizeX, minorStep = alongX ? sizeX : 1;
-            // The cell-center scan ends at the focus. Cover can intersect the cap
-            // and can touch the beam even when its own cell center lies outside.
-            int steps = Mathf.CeilToInt(pose.Range + 2f * pose.CapDepth + 1f);
-            float extendedWidth = Mathf.Abs(BeamPose.LensHalfWidth + (pose.BodyLength + pose.CapDepth) * pose.Spread);
+            // Cover can touch the beam even when its own cell center lies outside.
+            float extendedWidth = Mathf.Abs(BeamPose.LensHalfWidth + pose.ReachDepth * pose.Spread);
+            int steps = pose.LastScanRow(depth, 1f);
             float halfSpan = (Mathf.Max(BeamPose.LensHalfWidth, extendedWidth) + 0.707107f) / pose.ScanMajorMagnitude;
-            for (int i = 0; i <= steps; i++)
+            int firstRow = collectedRows;
+            collectedRows = Math.Max(collectedRows, steps + 1);
+            for (int i = firstRow; i <= steps; i++)
             {
                 int major = i * pose.ScanMajorSign;
                 float centerMinor = i * pose.ScanMinorComponent / pose.ScanMajorMagnitude;
@@ -161,11 +169,11 @@ namespace DirectedSearchlights
                     int z = pose.ScanXMajor ? minor : major;
                     IntVec3 cell = new IntVec3(pose.OriginX + x, 0, pose.OriginZ + z);
                     if (!CouldAffect(x, z) || !cell.CanBeSeenOverFast(map)) continue;
-                    CaptureCell(x, z, contents);
+                    CaptureCell(x, z, contents, found);
                 }
             }
 #if OPTICS_PROFILER
-            OpticsProfiler.Add(OpticsProfileCounter.CoverCellsCaptured, nextCells.Count);
+            OpticsProfiler.Add(OpticsProfileCounter.CoverCellsCaptured, found.Count);
 #endif
         }
 
@@ -182,7 +190,7 @@ namespace DirectedSearchlights
 
         // The strongest cover in a cell hides the others. A weaker thing counts only where it is
         // taller, because its shadow continues after the stronger one ends.
-        private void CaptureCell(int x, int z, List<Thing> contents)
+        private void CaptureCell(int x, int z, List<Thing> contents, List<CoverCell> found)
         {
             Thing caster = StrongestCover(contents, float.NegativeInfinity, out float opacity);
             if (caster == null) return;
@@ -193,12 +201,12 @@ namespace DirectedSearchlights
             if (contents.Count > 1 && !float.IsPositiveInfinity(scale))
                 taller = StrongestCover(contents, height, out tallerOpacity);
             bool shared = taller != null;
-            nextCells.Add(new CoverCell(x, z, caster.thingIDNumber, 1f - opacity, scale, shared));
+            found.Add(new CoverCell(x, z, caster.thingIDNumber, 1f - opacity, scale, shared, caster is Pawn));
             while (taller != null)
             {
                 height = Height(taller);
                 scale = BeamShadowGeometry.ShadowScale(lampHeight, height);
-                nextCells.Add(new CoverCell(x, z, taller.thingIDNumber, 1f - tallerOpacity, scale, true));
+                found.Add(new CoverCell(x, z, taller.thingIDNumber, 1f - tallerOpacity, scale, true, taller is Pawn));
                 taller = float.IsPositiveInfinity(scale) ? null : StrongestCover(contents, height, out tallerOpacity);
             }
         }

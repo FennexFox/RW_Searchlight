@@ -5,9 +5,9 @@
 The mod supports RimWorld 1.7. It requires Harmony. A beam lights the pawns it
 reaches.
 
-- Shadows end where the heights of the lamp and the object put their end, and the
-  tower's light passes over walls.
-- The [issue #11 result](verification/issue-11/README.md) holds the latest full
+- The light is a cone from the lamp's height down to the aim point. A shader draws
+  it on the ground and on pawns, with soft shadow edges.
+- The [issue #12 result](verification/issue-12/README.md) holds the latest full
   performance run, the latest Combat Extended checks and the comparison with the
   build before it.
 - The performance limits are defined in the
@@ -31,7 +31,8 @@ verification records.
 
 | Record | Contents |
 | --- | --- |
-| [Issue #11 result](verification/issue-11/README.md) | Shadow length from height and tower light over walls: light in game, CE accuracy, pawn heights, rendered frames and the current full performance run |
+| [Issue #12 result](verification/issue-12/README.md) | Cone of light, soft shadows, light on pawns, postures and roofs past walls: checks, drawing cost and the current full performance run |
+| [Issue #11 result](verification/issue-11/README.md) | Shadow length from height and tower light over walls: light in game, CE accuracy, pawn heights and rendered frames |
 | [Issue #10 result](verification/issue-10/README.md) | Removal of the endpoint mode: loading of older saves, CE checks and comparison with the previous build |
 | [Issue #9 result](verification/issue-9/result/README.md) | Last full run measured against endpoint lighting, CE checks, and a direct comparison of light, targets and saves with the previous build |
 | [Issue #9 baseline](verification/issue-9/baseline/README.md) | Full performance run taken before issue #9 |

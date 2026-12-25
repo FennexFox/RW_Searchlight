@@ -93,8 +93,11 @@ namespace SearchlightVisualHarness
         {
             var map = Find.CurrentMap;
             origin = new IntVec3(map.Center.x - 35, 0, map.Center.z);
+            // The beam reaches far past the cleared ground, and wild animals walk into it.
+            foreach (Pawn pawn in map.mapPawns.AllPawnsSpawned.ToArray()) pawn.DeSpawn();
             for (int z = -14; z <= 14; z++)
-            for (int x = -8; x <= 68; x++)
+            // The beam reaches twice the aim distance of 60 cells.
+            for (int x = -8; x <= 125; x++)
             {
                 var cell = origin + new IntVec3(x, 0, z);
                 if (!cell.InBounds(map)) continue;
@@ -106,7 +109,8 @@ namespace SearchlightVisualHarness
                         thing.TryGetComp<CompGlower>() != null)
                         thing.Destroy(DestroyMode.Vanish);
             }
-            CheckObstacleCache(map);
+            // The rotating scenes also time earlier builds, which this check does not know.
+            if (!GenCommandLine.CommandLineArgPassed("ds-visual-rotating")) CheckObstacles(map);
             lamp = (Building_Searchlight)GenSpawn.Spawn(DefDatabase<ThingDef>.GetNamed("DS_SearchlightTurret"), origin, map);
             lamp.GetComp<CompPowerTrader>().PowerOn = true;
             lamp.SetMode(SearchlightMode.Fixed);
@@ -126,43 +130,47 @@ namespace SearchlightVisualHarness
             else preciseFixture = new PreciseVisualFixture(map, lamp, origin, output, Record, SetUpDetectionScene);
         }
 
-        private void CheckObstacleCache(Map map)
+        private void CheckObstacles(Map map)
         {
             var beam = new BeamField();
-            var counter = typeof(BeamField).GetProperty("ObstacleScanCount", BindingFlags.Instance | BindingFlags.NonPublic);
-            void Check(float heading, int expectedScans, int expectedDistance)
+            void Check(float heading, int expectedDistance)
             {
                 beam.Update(map, origin, heading, 18f, 4f);
-                int scans = (int)counter.GetValue(beam);
                 int reached = ReachedCentre(beam);
-                if (scans != expectedScans || reached != expectedDistance)
-                    throw new InvalidOperationException($"Obstacle cache at heading {heading}: scans={scans}, reached={reached}");
+                if (reached != expectedDistance)
+                    throw new InvalidOperationException($"Obstacles at heading {heading}: reached={reached}");
             }
-            Check(90f, 1, 18);
+            Check(90f, 18);
             var steel = GenSpawn.Spawn(ThingDefOf.Steel, origin + new IntVec3(4, 0, 12), map);
-            Check(90.05f, 1, 18);
+            Check(90.05f, 18);
             steel.Destroy();
-            Check(90f, 1, 18);
+            Check(90f, 18);
             var wall = GenSpawn.Spawn(ThingMaker.MakeThing(ThingDefOf.Wall, ThingDefOf.Steel),
                 origin + new IntVec3(8, 0, 0), map);
-            Check(90.05f, 2, 7);
+            Check(90.05f, 7);
             wall.Destroy();
-            Check(90f, 3, 18);
-            Record("Obstacle cache: item spawn/removal reused the footprint; wall spawn/removal refreshed it.");
+            Check(90f, 18);
+            Record("Obstacles: items leave the beam alone; a wall shortens it while it stands.");
         }
 
-        // The last cell of the unbroken run, east of the lamp, that the beam's light sampler reaches.
+        // The last cell of the unbroken run, east of the lamp and up to the aim point, that the beam passes or lights.
+        // Something as tall as the light is high is lit at any distance.
         internal static int ReachedCentre(BeamField beam)
         {
-            var sample = typeof(BeamField).GetMethod("TrySampleIntensity", BindingFlags.Instance | BindingFlags.NonPublic);
-            var arguments = new object[] { 0f, 0f, (byte)0, null };
+            var sample = typeof(BeamField).GetMethod("Reaches", BindingFlags.Instance | BindingFlags.NonPublic);
+            // East of the lamp, along the middle of the beam: position, lane and depth.
+            var arguments = new object[] { 0f, 0f, 0f, 0f };
+            object pose = typeof(BeamField).GetProperty("Pose", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(beam);
+            float range = (float)pose.GetType().GetField("Range", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(pose);
             int reached = 0;
-            while (true)
+            while (reached + 1 <= range + 0.01f)
             {
                 arguments[0] = (float)(reached + 1);
+                arguments[3] = reached + 1 - BeamShadeReader.LensForward;
                 if (!(bool)sample.Invoke(beam, arguments)) return reached;
                 reached++;
             }
+            return reached;
         }
 
         private void FrameCoordination()

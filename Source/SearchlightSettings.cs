@@ -7,14 +7,19 @@ namespace DirectedSearchlights
     {
         private float diameter = 4f;
         private DetectionAlertMode defaultAlertMode = DetectionAlertMode.Visual;
+        private bool crouchingCounts;
         public static float Diameter => SearchlightsMod.Settings?.diameter ?? 4f;
         public static DetectionAlertMode DefaultAlertMode =>
             SearchlightsMod.Settings?.defaultAlertMode ?? DetectionAlertMode.Visual;
+
+        /// <summary>Whether pawns that Combat Extended treats as crouching are lower, although they are drawn standing.</summary>
+        internal static bool CrouchingCounts => SearchlightsMod.Settings?.crouchingCounts ?? false;
 
         public override void ExposeData()
         {
             Scribe_Values.Look(ref diameter, "beamDiameter", 4f);
             Scribe_Values.Look(ref defaultAlertMode, "defaultAlertMode", DetectionAlertMode.Visual);
+            Scribe_Values.Look(ref crouchingCounts, "crouchingCounts", false);
             diameter = float.IsNaN(diameter) ? 4f : Mathf.Clamp(diameter, 2f, 6f);
         }
 
@@ -35,6 +40,11 @@ namespace DirectedSearchlights
             {
                 CoordinationOptions.Show<DetectionAlertMode>(CoordinationOptions.AlertModeKey,
                     choice => choice == defaultAlertMode, choice => defaultAlertMode = choice);
+            }
+            if (PawnStature.KnowsCrouching)
+            {
+                listing.Gap();
+                listing.CheckboxLabeled("DS_CrouchingCounts".Translate(), ref crouchingCounts, "DS_CrouchingCountsDesc".Translate());
             }
             listing.End();
         }

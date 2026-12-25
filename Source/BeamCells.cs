@@ -7,7 +7,7 @@ namespace DirectedSearchlights
     internal enum BeamCell : byte
     {
         Open,
-        // Dark once the light has to pass over a wall to get here.
+        // Shades like a wall once the light has to pass over a wall to get here.
         Roofed,
         // A wall, closed door or other full-height building. It shades the ground behind it.
         Wall,
@@ -15,35 +15,18 @@ namespace DirectedSearchlights
         Solid
     }
 
-    // Where the ground along a ray turns dark or lit again.
-    internal readonly struct LightEdge
+    // A stretch of a ray where a tower's light does not reach the ground.
+    internal readonly struct DarkRun
     {
-        internal readonly float Distance;
-        internal readonly bool Lit;
-        // The cell face that sets this edge, relative to the center of the lamp's cell.
-        private readonly bool faceAcrossX;
-        private readonly float face;
-        // The edge is the end of the shadow of a wall whose far side is that face.
-        private readonly bool shadowEnd;
+        internal readonly float Start, End;
+        // No light passes overhead either, because of a roof or rock. These lie within the other runs.
+        internal readonly bool Covered;
 
-        internal LightEdge(float distance, bool lit, bool faceAcrossX, float face, bool shadowEnd)
+        internal DarkRun(float start, float end, bool covered)
         {
-            Distance = distance;
-            Lit = lit;
-            this.faceAcrossX = faceAcrossX;
-            this.face = face;
-            this.shadowEnd = shadowEnd;
-        }
-
-        internal LightEdge At(float distance) => new LightEdge(distance, Lit, faceAcrossX, face, shadowEnd);
-
-        // Depth of the same edge on another lane. Infinite where that lane never meets the face.
-        internal float DepthOn(BeamPose pose, float lane, float wallShadowScale)
-        {
-            pose.GetLaneRay(lane, out float startX, out float startZ, out float rateX, out float rateZ);
-            float depth = faceAcrossX ? (face - startX) / rateX : (face - startZ) / rateZ;
-            if (!(depth >= 0f)) return float.PositiveInfinity;
-            return shadowEnd ? BeamShadowGeometry.ShadowEnd(depth, wallShadowScale) : depth;
+            Start = start;
+            End = end;
+            Covered = covered;
         }
     }
 
@@ -69,26 +52,29 @@ namespace DirectedSearchlights
                 cells[z * width + x] = source(minX + x, minZ + z);
         }
 
+        /// <summary>Starts over with cells that no light passes. Set the ones the beam can touch.</summary>
+        internal void Reset(int newMinX, int newMinZ, int newWidth, int newHeight)
+        {
+            minX = newMinX;
+            minZ = newMinZ;
+            width = newWidth;
+            height = newHeight;
+            if (cells.Length < width * height) cells = new BeamCell[width * height];
+            Array.Fill(cells, BeamCell.Solid, 0, width * height);
+        }
+
+        internal void Set(int x, int z, BeamCell cell)
+        {
+            x -= minX;
+            z -= minZ;
+            if (x >= 0 && z >= 0 && x < width && z < height) cells[z * width + x] = cell;
+        }
+
         private BeamCell Get(int x, int z)
         {
             x -= minX;
             z -= minZ;
             return x < 0 || z < 0 || x >= width || z >= height ? BeamCell.Solid : cells[z * width + x];
-        }
-
-        // Between these lanes every ray meets the same cell faces. A straight edge needs no lane of its own.
-        internal void AddCornerLanes(BeamPose pose, List<float> lanes)
-        {
-            for (int z = 1; z < height; z++)
-            for (int x = 1; x < width; x++)
-            {
-                int index = z * width + x;
-                BeamCell upperRight = cells[index], upperLeft = cells[index - 1];
-                BeamCell lowerRight = cells[index - width], lowerLeft = cells[index - width - 1];
-                if ((upperRight == upperLeft && lowerRight == lowerLeft) ||
-                    (upperRight == lowerRight && upperLeft == lowerLeft)) continue;
-                BeamShadowGeometry.AddCornerLane(pose, minX + x - 0.5f - pose.OriginX, minZ + z - 0.5f - pose.OriginZ, lanes);
-            }
         }
     }
 }

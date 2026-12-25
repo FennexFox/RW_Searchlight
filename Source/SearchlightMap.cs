@@ -22,6 +22,7 @@ namespace DirectedSearchlights
         private int edificeRevision;
         private int roofRevision;
         private readonly ShadowCasters shadowCasters;
+        private readonly List<DrawnPawn> drawnPawns = new List<DrawnPawn>();
         private int lastShadowPollTick = int.MinValue;
 
         public SearchlightMap(Map map) : base(map)
@@ -148,7 +149,7 @@ namespace DirectedSearchlights
             if (lastShadowPollTick != tick)
             {
                 lastShadowPollTick = tick;
-                shadowCasters.PollPawns();
+                shadowCasters.PollPawns(tick);
             }
             targets.Tick(tick, lights);
         }
@@ -166,8 +167,14 @@ namespace DirectedSearchlights
         {
             if (Find.CurrentMap != map) return;
             CellRect view = Find.CameraDriver.CurrentViewRect;
+            bool collected = false;
             foreach (Building_Searchlight light in lights)
-                if (light.BeamVisibleIn(view)) light.DrawBeam();
+            {
+                if (!light.BeamVisibleIn(view)) continue;
+                if (!collected) shadowCasters.CollectDrawnPawns(drawnPawns);
+                collected = true;
+                light.DrawBeam(drawnPawns);
+            }
             alerts.Draw(lights);
         }
 
@@ -191,6 +198,7 @@ namespace DirectedSearchlights
             targets.Clear();
             alerts.Clear();
             shadowCasters.Stop();
+            drawnPawns.Clear();
         }
     }
 }
