@@ -23,7 +23,7 @@ Walls and closed doors are read from the grid along each ray. Pawns and partial 
 
 Sampled light and the mesh must use the same rule. `Tests/Geometry` compares them.
 
-Line of sight is separate. Detection, alerts and manual targets use `BeamField.Clear` and `ClearRetainedRay`, which walls always block. `BeamField.LightReaches` follows the light. Only two things use it: whether a candidate counts as visible when targets are chosen, and the cells shown in the sweep editor.
+Line of sight is separate. The turret's detection, alerts and manual targets use `BeamField.Clear` and `ClearRetainedRay`, which walls always block. The tower's only need an unroofed hostile in range. `BeamField.LightReaches` follows the light. Only two things use it: whether a candidate counts as visible when targets are chosen, and the cells shown in the sweep editor.
 
 ## Where things are
 

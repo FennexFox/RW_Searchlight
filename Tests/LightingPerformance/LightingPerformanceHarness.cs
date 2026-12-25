@@ -391,7 +391,7 @@ namespace SearchlightLightingPerformanceHarness
                         start + new IntVec3(34, 0, 0), start + new IntVec3(39, 0, -1)
                     };
                     if (!start.InBounds(currentMap) || !end.InBounds(currentMap) ||
-                        !start.Walkable(currentMap) || !doorCell.Walkable(currentMap) || !doorSample.Walkable(currentMap) ||
+                        !start.Walkable(currentMap) || start.Roofed(currentMap) || !doorCell.Walkable(currentMap) || !doorSample.Walkable(currentMap) ||
                         !FixtureCellAvailable(currentMap, start + new IntVec3(30, 0, 0)) ||
                         denseBlockers.Any(cell => !cell.InBounds(currentMap) || !cell.Walkable(currentMap) || cell.Roofed(currentMap) ||
                             !FixtureCellAvailable(currentMap, cell)) ||

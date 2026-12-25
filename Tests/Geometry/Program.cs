@@ -379,6 +379,93 @@ static class Program
         Check(accepted > 100000, "cover search tests accept many cells");
     }
 
+    // The transmission drawn at a point of a strip, built the way BeamRenderer.AddBandedStrip builds it.
+    static float DrawnTransmission(BeamShadowGeometry geometry, BeamPose pose, BeamShadowGeometry.CoverCell[] cells, float leftLane, float rightLane,
+        float lane, float depth)
+    {
+        var hits = geometry.VisualHits(pose, cells, leftLane, rightLane);
+        var marks = new List<(float middle, float left, float right)>();
+        foreach (var hit in hits)
+        {
+            float l = BeamShadowGeometry.BoundaryExit(pose, hit.Cell, leftLane), r = BeamShadowGeometry.BoundaryExit(pose, hit.Cell, rightLane);
+            marks.Add((hit.Exit, l, r));
+            if (hit.End < pose.BodyLength)
+                marks.Add((hit.End, BeamShadowGeometry.ShadowEnd(l, hit.Cell.ShadowScale), BeamShadowGeometry.ShadowEnd(r, hit.Cell.ShadowScale)));
+        }
+        marks.Sort((x, y) => x.middle.CompareTo(y.middle));
+
+        pose.GetLaneRay(lane, out float sx, out float sz, out float rx, out float rz);
+        pose.GetLaneRay(leftLane, out float lsx, out float lsz, out float lrx, out float lrz);
+        pose.GetLaneRay(rightLane, out float rsx, out float rsz, out float rrx, out float rrz);
+        float leftStart = 0f, rightStart = 0f, transmission = 1f;
+        for (int i = 0; i < marks.Count; i++)
+        {
+            float next = i + 1 < marks.Count ? marks[i + 1].middle : marks[i].middle + 1f;
+            if (next - marks[i].middle < 0.0001f) continue;
+            leftStart = Math.Max(leftStart, marks[i].left);
+            rightStart = Math.Max(rightStart, marks[i].right);
+            float ax = lsx + lrx * leftStart, az = lsz + lrz * leftStart, bx = rsx + rrx * rightStart, bz = rsz + rrz * rightStart;
+            if ((bx - ax) * (sz + rz * depth - az) - (bz - az) * (sx + rx * depth - ax) > 0f)
+                transmission = BeamShadowGeometry.TransmissionAt(hits, 0.5f * (marks[i].middle + next));
+        }
+        return transmission;
+    }
+
+    // The ends of two shadows can cross inside a strip, which then draws a sliver with the wrong level.
+    // Keep that rare enough not to be seen.
+    static void RunCrossingShadowTests()
+    {
+        var geometry = new BeamShadowGeometry();
+        var random = new Random(2311);
+        BeamShadowGeometry.CoverCell Cover(int x, int z, int id, float transmission, float height)
+            => new BeamShadowGeometry.CoverCell(x, z, id, transmission, BeamShadowGeometry.ShadowScale(2f, height));
+        var lanes = new List<float>();
+        int points = 0, wrong = 0;
+        for (int scene = 0; scene < 3000; scene++)
+        {
+            BeamPose pose;
+            BeamShadowGeometry.CoverCell[] cells;
+            if (scene == 0)
+            {
+                pose = new BeamPose(0, 0, 61.95f, 60f, 6f);
+                cells = new[] { Cover(10, 5, 1, 0.65f, 1f), Cover(15, 8, 2, 0.5f, 0.5f) };
+            }
+            else
+            {
+                pose = new BeamPose(0, 0, 360f * (float)random.NextDouble(), 60f, 2f + 4f * (float)random.NextDouble());
+                cells = new BeamShadowGeometry.CoverCell[4];
+                for (int i = 0; i < cells.Length; i++)
+                {
+                    float at = 6f + 24f * (float)random.NextDouble(), side = 2f * (float)random.NextDouble() - 1f;
+                    cells[i] = Cover((int)Math.Round(at * pose.ForwardX + side * pose.RightX), (int)Math.Round(at * pose.ForwardZ + side * pose.RightZ),
+                        i + 1, 0.3f + 0.4f * (float)random.NextDouble(), 0.3f + (float)random.NextDouble());
+                }
+            }
+            lanes.Clear();
+            for (int i = 0; i <= 24; i++) lanes.Add(i / 12f - 1f);
+            BeamShadowGeometry.AddCornerLanes(pose, cells, lanes);
+            lanes.Sort();
+            for (int i = 1; i < lanes.Count; i++)
+            {
+                float width = lanes[i] - lanes[i - 1];
+                if (width < 0.0005f) continue;
+                for (int n = 0; n < 6; n++)
+                {
+                    float lane = lanes[i - 1] + width * (0.02f + 0.96f * (float)random.NextDouble());
+                    float depth = 5f + (pose.BodyLength - 5f) * (float)random.NextDouble();
+                    float sampled = geometry.Transmission(pose, cells, lane, depth);
+                    // Skip points on an edge.
+                    if (geometry.Transmission(pose, cells, lane, depth - 0.02f) != sampled ||
+                        geometry.Transmission(pose, cells, lane, depth + 0.02f) != sampled) continue;
+                    points++;
+                    if (Math.Abs(DrawnTransmission(geometry, pose, cells, lanes[i - 1], lanes[i], lane, depth) - sampled) > 0.001f) wrong++;
+                }
+            }
+        }
+        Console.WriteLine($"Crossing shadow ends: {points} points, {wrong} drawn with the wrong level.");
+        Check(points > 100000 && wrong <= points / 50000, "drawn cover shadows match the sampled light");
+    }
+
     static void RunShadowLengthTests()
     {
         const float turret = 2f, tower = 6f;
@@ -834,6 +921,7 @@ static class Program
         RunShadowGeometryTests();
         RunCoverSearchTests();
         RunShadowLengthTests();
+        RunCrossingShadowTests();
         RunLightOverWallTests();
         RunShadowCandidateIndexTests();
 

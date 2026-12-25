@@ -53,8 +53,8 @@ The tower went from 200 W, 75 steel and 1 component to 250 W, 100 steel and 2 co
 
 | Use | Change |
 | --- | --- |
-| Turret detection, manual targets, detection alerts, keeping a lock | None. Walls block them as before |
-| Tower detection of unroofed hostiles | None |
+| Turret detection, manual targets, alerts and keeping a lock | None. Walls block them as before |
+| Tower detection, manual targets, alerts and keeping a lock | None. They need an unroofed hostile in range, behind a wall or not |
 | Tower preference for visible targets | A hostile past the dark strip now counts as visible. The tower can choose it over a nearer one it cannot light, and Spread can move a tower to it |
 | Sweep editor preview | For the tower, shows cells past the dark strip and leaves out the strip |
 
@@ -62,7 +62,7 @@ The tower went from 200 W, 75 steel and 1 component to 250 W, 100 steel and 2 co
 
 `Run-Lighting.ps1 -Heights` checks 22 scenes with a pawn just inside and just outside each shadow's end. The published light, the game's ground light and the drawn mesh agreed at every point. The scenes include a perimeter wall, a roofed room, two walls, a door that opens and closes, rock, and walls that touch only at their corners.
 
-The geometry tests compare random scenes with a separate implementation of the rule. None of 15,924 sampled points and 38,595 drawn points differed. None of 53,136 turret rays and 371,952 tower points leaked between walls that touch at their corners.
+The geometry tests compare random scenes with a separate implementation of the rule. None of 15,924 sampled points and 38,595 drawn points differed. Where the ends of two shadows cross, a thin sliver can be drawn with the wrong brightness: 3 of 567,978 points in random scenes with several objects. The light on pawns is not affected. None of 53,136 turret rays and 371,952 tower points leaked between walls that touch at their corners.
 
 ### Combat Extended
 
@@ -124,6 +124,8 @@ TowerWalls first exceeded the median limit, at 0.1135 ms. Two changes brought it
 - Rays read the map's own grid directly and stop once the answer is settled.
 
 Two full runs on the new DLL came before this one. Rotating was 0.0323 and 0.0206 ms there, and the other three older workloads stayed within 0.042 ms median and 0.115 ms p95. Both runs passed, but their TowerWalls values were not usable: ticks with the lamps off varied from 0.13 to 0.43 ms between repeats, and one run reported the lamps as faster than no lamps. The scene now holds ambient pawns in both conditions, as MovingTarget does, and lamps-off ticks stayed between 0.068 and 0.074 ms.
+
+After this run, the harness was changed to never place a lamp under a roof, where a tower cannot run. A TowerWalls run with ten lamps and three repeats then gave 0.0756 ms median and 0.0930 ms p95.
 
 Retained managed memory after three map unloads was 4.5 MiB. Raw samples: [full run](full-raw.txt). The local temporary folder is replaced with `%TEMP%`.
 
