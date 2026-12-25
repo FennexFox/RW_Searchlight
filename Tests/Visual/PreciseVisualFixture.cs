@@ -146,6 +146,9 @@ namespace SearchlightVisualHarness
             Check(reached == (scene == 4 ? 29 : Range), $"{Names[scene]} beam centre reaches cell {reached}");
             sampleLight.Invoke(beam, new object[] { samples });
             var drawn = new DrawnBeam(lamp);
+            Bounds outline = drawn.Outline.bounds;
+            Check(drawn.Outline.vertexCount > 0 && drawn.Outline.triangles.Length > 0, "uploaded beam geometry contains triangles");
+            Check(outline.min.x < East(1).x && outline.max.x > East(Range).x + 1f, "the drawn outline reaches past the aim point");
             float Ground(IntVec3 cell) => drawn.Transmission(cell, out _, out _);
             Check(drawn.GroundLight(East(5)) == 0f && drawn.GroundLight(East(Range * 2 / 5)) == 0f, "the light passes above the ground near the lamp");
             if (scene <= 3) Check(drawn.GroundLight(East(Range)) > 0.2f, "the uploaded beam lights the ground at the aim point");

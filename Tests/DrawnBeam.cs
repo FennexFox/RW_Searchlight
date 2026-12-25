@@ -12,12 +12,16 @@ internal sealed class DrawnBeam
     private readonly float[] texels;
     private readonly Vector4 lens, shape;
 
+    /// <summary>The outline that is drawn with the buffer's shadows.</summary>
+    internal Mesh Outline { get; }
+
     internal DrawnBeam(Building_Searchlight lamp)
     {
         object renderer = Field(typeof(Building_Searchlight), "beamRenderer").GetValue(lamp);
         var material = (Material)Field(renderer.GetType(), "material").GetValue(renderer);
         var buffer = (ComputeBuffer)Field(renderer.GetType(), "spanBuffer").GetValue(renderer);
-        if (material == null || buffer == null) throw new InvalidOperationException("The beam was not drawn yet.");
+        Outline = (Mesh)Field(renderer.GetType(), "mesh").GetValue(renderer);
+        if (material == null || buffer == null || Outline == null) throw new InvalidOperationException("The beam was not drawn yet.");
         texels = new float[BeamShadeReader.Lanes * BeamShadeReader.MaxSpans * 4];
         if (buffer.count * buffer.stride != texels.Length * sizeof(float))
             throw new InvalidOperationException($"The buffer holds {buffer.count} spans.");
