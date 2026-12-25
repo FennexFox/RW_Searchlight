@@ -365,9 +365,10 @@ namespace DirectedSearchlights
                 corners.Add(start);
                 corners.Add(start + pose.ReachDepth * new Vector2(rayX, rayZ));
             }
-            // The light in the air ends in a round cap at the aim point.
             Vector2 aim = middle + pose.Range * new Vector2(pose.ForwardX, pose.ForwardZ), head = middle + new Vector2(0f, headOffset);
-            float cap = 1.5f * pose.CapDepth;
+            // The light in the air ends in a round cap at the aim point. The shader stretches it with the beam, which is
+            // longer on screen than on the ground when a short beam points south.
+            float cap = pose.CapDepth * Mathf.Max(1.5f, (aim - head).magnitude / pose.Range);
             for (int x = -1; x <= 1; x += 2)
             for (int z = -1; z <= 1; z += 2)
             {

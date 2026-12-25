@@ -108,7 +108,7 @@ void main()
     if (u._Raised.x > 0.0)
     {
         vec2 raised = vec2(0.0, u._Raised.x), axis = forward * u._Cone.y - raised;
-        float size = max(0.1, length(axis));
+        float size = max(0.000001, length(axis));
         axis /= size;
         float along = dot(local - raised, axis) / size;
         airDepth = along * u._Cone.y - LensForward;

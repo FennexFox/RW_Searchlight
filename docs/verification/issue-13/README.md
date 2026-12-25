@@ -57,3 +57,16 @@ CPU time per frame in ms for four lamps at normal / superfast speed, third round
 | 12 walking pawns | 0.05 / 0.06 and 0.06 / 0.08 | 0.05 / 0.07 |
 
 The turret's drawing code path did not change, so its difference shows how much runs vary. The tower's cost is at the upper end of the earlier runs. Graphics time was not measured. A tower's beam is now drawn in two passes.
+
+## Changes after review
+
+A review of the pull request led to these changes. The results above are for the DLL named at the top. The ones below are for SHA-256 `3c38d1bab1480751578ca2f01574b7b723714fa0683f0e6d6534d39408310d6a`.
+
+- The end of the light in the air was cut off for aims shorter than about four cells, mostly toward the south. The mesh now follows the length of the beam on screen. In a separate calculation of 13,824 poses, 2,883 were cut before and none after.
+- When the aim point lies almost behind the raised lamp on screen, the light in the air keeps its proportions. Before, it shrank too much when the two were less than 0.1 cell apart.
+
+The review also noted that the low and high parts of the light in the air add up where they overlap on screen. This was kept. They are at different heights, and taking the overlap out of the high part would darken the beam over walls and pawns.
+
+Passed again: build, geometry, `package.ps1`, `Run-Visual.ps1` (default, `-CombatExtended`, `-RenderedPerformance -Rotating`), `Run-Lighting.ps1 -Heights` and `Run-Runtime.ps1 -Case vanilla`. Captures with aims of 1, 2 and 3 cells to the south and 2.2 to the north showed no cut edge. The calculated light did not change, and the remaining checks were not repeated.
+
+Drawing took 0.27 / 0.40 ms for towers, 0.17 / 0.26 ms for turrets and 0.06 / 0.07 ms for walking pawns, measured as in the table above.
