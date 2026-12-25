@@ -48,7 +48,9 @@ The tower's lamp is drawn north of its cell (`DrawnHeadOffset`), because the pic
 1. Below pawns: the lit ground, and the light in the air where it is low.
 2. Above the tower: the light in the air where it is higher than people and walls (`AboveFrom` and `AboveTo` in `Shaders/DS_Beam.frag.glsl`). Without this pass, the beam looks cut where it crosses a wall on screen.
 
-The map mesh holds the tower's mast. `Building_SearchlightTower.DrawHead` draws the part above the cell again over pawns, then the head and, while the lamp is on, the bright lens. The head turns to the beam's direction on screen, which differs from `AimHeading`. The tower's pictures are square because the build menu gives an icon the proportions of `drawSize`. The icons and blueprint pictures of both lights show the base and head together, so remake them when either part's art changes.
+The map mesh holds the tower's mast. `Building_SearchlightTower.DrawHead` draws the part above the cell again over pawns, then the head and, while the lamp is on, the bright lens. The head turns to the beam's direction on screen, which differs from `AimHeading`. The tower's pictures are square because the build menu gives an icon the proportions of `drawSize`. The icons and blueprint pictures of both lights show the base and head together, so remake them when either part's art changes. The blueprint has a picture for each direction, and the placement preview uses it too. A minified turret is drawn with the one that faces north (`Building_Searchlight.Graphic`), because the game would draw only the base.
+
+The buildings rotate, but their pictures must not. `drawRotated` off keeps them upright, and `allowFlip` off keeps the game from mirroring them when they face west.
 
 `BeamShade` stores, for each lane, the depths where something shades the beam. `BeamRenderer` copies that into a buffer, because the engine makes a new texture for every change to one, and the shader softens every edge in one place. A pawn's shadow is drawn from where the pawn is drawn, while light is sampled by cell.
 
@@ -71,6 +73,12 @@ Drawn shadows and sampled light may differ only:
 `DetectionMark` draws the mark over a detected pawn the way the game draws its own overlays, with the `MetaOverlay` shader above light and darkness. Its tip stays just above the pawn's picture. People have a fixed height. Animals and mechanoids fill very different parts of their pictures, so `Measure` reads each texture's outline once, when a mark first needs it.
 
 Line of sight is separate. The turret's detection, alerts and manual targets use `BeamField.Clear` and `ClearRetainedRay`, which walls always block. The tower's only need an unroofed hostile in range. `BeamField.LightReaches` follows the light. Only two things use it: whether a candidate counts as visible when targets are chosen, and the cells shown in the sweep editor.
+
+## Rotation and moving
+
+`aimHeading`, `fixedHeading` and `patrolHeading` are compass directions while a light is on a map. Off the map they are relative to the way the building faces, so `SpawnSetup` adds the building's rotation. `DeSpawn` sets them to 0, which points a new or reinstalled light the way it faces. For a gravship it subtracts the old rotation instead, so the aim turns with the ship. This needs no extra saved state. The game does not save its own mark for things on a gravship, so do not test `BeingTransportedOnGravship` when spawning.
+
+The game also ticks a minified building, so `Tick` returns early when the light is not on a map.
 
 ## Choosing targets
 

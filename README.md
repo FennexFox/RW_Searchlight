@@ -23,6 +23,22 @@ connect it to power:
 
 The tower's power and cost are provisional. Balancing is not finished.
 
+Both buildings can be rotated when you place them. The preview and the blueprint
+show the lamp turned that way, and a new light starts aimed in that direction. It
+can still aim anywhere.
+
+The cell behind the light, opposite to the way it faces, is reserved for an
+operator, but pawns cannot operate the lights yet. The game marks the cell in the
+preview, as it does for a mortar. It refuses a place where a building blocks that
+cell or where another building already uses it as its own operator's cell. It also
+refuses later buildings that would block it. A wall may stand on the other three
+sides.
+
+The turret can be uninstalled and reinstalled. It then points the way it now faces
+and keeps its other settings, such as mode, range, target sharing, alerts and sweep
+angle. A target chosen by hand is cleared. The tower cannot be moved. On a
+gravship that lands turned, both lights turn their aim with the ship.
+
 The turret operates under a roof. The tower stops operating if its cell becomes
 roofed. Click **Power Mode** on either building to cycle through three settings.
 

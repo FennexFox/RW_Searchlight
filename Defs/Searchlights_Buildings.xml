@@ -11,6 +11,9 @@
       <texPath>Things/Building/Searchlight/SearchlightTurret</texPath>
       <graphicClass>Graphic_Single</graphicClass>
       <drawSize>(1,1)</drawSize>
+      <!-- Upright and never mirrored, whichever way the building faces. -->
+      <drawRotated>false</drawRotated>
+      <allowFlip>false</allowFlip>
       <shadowData>
         <volume>(0.72,0.32,0.72)</volume>
         <offset>(0,0,-0.05)</offset>
@@ -18,8 +21,15 @@
     </graphicData>
     <useBlueprintGraphicAsGhost>true</useBlueprintGraphicAsGhost>
     <uiIconPath>Things/Building/Searchlight/SearchlightTurretIcon</uiIconPath>
+    <minifiedDef>MinifiedThing</minifiedDef>
+    <stealable>false</stealable>
+    <thingCategories>
+      <li>BuildingsSecurity</li>
+    </thingCategories>
     <size>(1,1)</size>
-    <rotatable>false</rotatable>
+    <!-- Behind the light. Pawns cannot operate it yet. -->
+    <hasInteractionCell>true</hasInteractionCell>
+    <interactionCellOffset>(0,0,-1)</interactionCellOffset>
     <altitudeLayer>Building</altitudeLayer>
     <passability>PassThroughOnly</passability>
     <fillPercent>0.5</fillPercent>
@@ -38,10 +48,10 @@
     </costList>
     <building>
       <destroySound>BuildingDestroyed_Metal_Small</destroySound>
-      <!-- The base with its head, which the building draws separately. A new turret points north. -->
+      <!-- The base with its head, which the building draws separately. One picture for each direction. -->
       <blueprintGraphicData>
         <texPath>Things/Building/Searchlight/SearchlightTurretBlueprint</texPath>
-        <graphicClass>Graphic_Single</graphicClass>
+        <graphicClass>Graphic_Multi</graphicClass>
         <shaderType>EdgeDetect</shaderType>
         <drawSize>(1,1)</drawSize>
       </blueprintGraphicData>
@@ -54,6 +64,9 @@
       <li Class="CompProperties_Flickable"/>
       <li Class="CompProperties_Breakdownable"/>
     </comps>
+    <placeWorkers>
+      <li>PlaceWorker_PreventInteractionSpotOverlap</li>
+    </placeWorkers>
     <designationCategory>Security</designationCategory>
     <constructionSkillPrerequisite>4</constructionSkillPrerequisite>
     <researchPrerequisites>
@@ -74,6 +87,9 @@
       <!-- Square, because the build menu stretches the icon to these proportions. -->
       <drawSize>(3.25,3.25)</drawSize>
       <drawOffset>(0,0,1)</drawOffset>
+      <!-- Upright and never mirrored, whichever way the building faces. -->
+      <drawRotated>false</drawRotated>
+      <allowFlip>false</allowFlip>
       <shadowData>
         <volume>(0.3,0.9,0.3)</volume>
         <offset>(0,0,-0.1)</offset>
@@ -84,7 +100,9 @@
     <useBlueprintGraphicAsGhost>true</useBlueprintGraphicAsGhost>
     <uiIconPath>Things/Building/Searchlight/SearchlightTowerIcon</uiIconPath>
     <size>(1,1)</size>
-    <rotatable>false</rotatable>
+    <!-- Behind the light. Pawns cannot operate it yet. -->
+    <hasInteractionCell>true</hasInteractionCell>
+    <interactionCellOffset>(0,0,-1)</interactionCellOffset>
     <altitudeLayer>Building</altitudeLayer>
     <passability>PassThroughOnly</passability>
     <fillPercent>0.65</fillPercent>
@@ -105,10 +123,10 @@
     </costList>
     <building>
       <destroySound>BuildingDestroyed_Metal_Medium</destroySound>
-      <!-- The tower with its head, which the building draws separately. -->
+      <!-- The tower with its head, which the building draws separately. One picture for each direction. -->
       <blueprintGraphicData>
         <texPath>Things/Building/Searchlight/SearchlightTowerBlueprint</texPath>
-        <graphicClass>Graphic_Single</graphicClass>
+        <graphicClass>Graphic_Multi</graphicClass>
         <shaderType>EdgeDetect</shaderType>
         <drawSize>(3.25,3.25)</drawSize>
         <drawOffset>(0,0,1)</drawOffset>
@@ -124,6 +142,7 @@
     </comps>
     <placeWorkers>
       <li>PlaceWorker_NotUnderRoof</li>
+      <li>PlaceWorker_PreventInteractionSpotOverlap</li>
     </placeWorkers>
     <designationCategory>Security</designationCategory>
     <constructionSkillPrerequisite>5</constructionSkillPrerequisite>

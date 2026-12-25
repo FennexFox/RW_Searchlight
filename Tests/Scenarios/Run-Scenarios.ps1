@@ -1,9 +1,11 @@
 param(
     [int]$TimeoutSeconds = 420,
     [string]$RimWorldPath = $env:RIMWORLD_DIR,
-    [switch]$AtmosphereOverhaul
+    [switch]$AtmosphereOverhaul,
+    [switch]$Placement
 )
 $ErrorActionPreference = 'Stop'
+if ($AtmosphereOverhaul -and $Placement) { throw 'Run -AtmosphereOverhaul and -Placement separately.' }
 $scenarioDir = (Resolve-Path -LiteralPath $PSScriptRoot).Path
 $modDir = (Resolve-Path -LiteralPath (Join-Path $scenarioDir '..\..')).Path
 . (Join-Path $scenarioDir '../RunnerModStaging.ps1')
@@ -35,6 +37,13 @@ if ($AtmosphereOverhaul) {
     $mods = @('brrainz.harmony', 'ludeon.rimworld', 'acutus.AtmosphereOverhaul.release', 'DirectedSearchlights.Searchlight', 'searchlight.scenarioharness')
     $phases = @('solar')
 }
+if ($Placement) {
+    # Odyssey is for the lights on a gravship. Without it, the fixture skips that part.
+    if (Test-Path -LiteralPath (Join-Path $gameDir 'Data/Odyssey')) {
+        $mods = @('brrainz.harmony', 'ludeon.rimworld', 'ludeon.rimworld.odyssey', 'DirectedSearchlights.Searchlight', 'searchlight.scenarioharness')
+    }
+    $phases = @('placement', 'placement-load')
+}
 $items = ($mods | ForEach-Object { '    <li>' + $_ + '</li>' }) -join "`r`n"
 $xml = "<?xml version=`"1.0`" encoding=`"utf-8`"?>`r`n<ModsConfigData>`r`n  <version>$gameVersion</version>`r`n  <activeMods>`r`n$items`r`n  </activeMods>`r`n</ModsConfigData>`r`n"
 [IO.File]::WriteAllText((Join-Path $config 'ModsConfig.xml'), $xml, [Text.UTF8Encoding]::new($false))
@@ -55,7 +64,7 @@ try {
         $log = Join-Path $profile "$phase-console.log"
         $argLine = '-savedatafolder="' + $profile + '" -ds-scenario-phase=' + $phase +
             ' -ds-scenario-result="' + $result + '"'
-        if ($phase -ne 'current') { $argLine = '-quicktest ' + $argLine }
+        if ($phase -notin 'current', 'placement-load') { $argLine = '-quicktest ' + $argLine }
         Write-Output "$phase log: $log"
         $resultLineCount = if (Test-Path -LiteralPath $result) { @(Get-Content -LiteralPath $result).Count } else { 0 }
         $proc = $null
@@ -81,10 +90,11 @@ try {
             if ($phaseResult -notmatch ('assemblyMvid=' + [regex]::Escape($expectedMvid) + '(?:\s|;)')) {
                 throw "Scenario $phase phase did not use this checkout's assembly; profile $profile"
             }
-            if ($phase -eq 'fresh') {
-                $save = Join-Path $saves 'night-only.rws'
-                if ($phaseResult -notmatch 'night-only SAVE' -or !(Test-Path -LiteralPath $save)) {
-                    throw "Scenario fresh phase did not create the night-only save; profile $profile"
+            if ($phase -in 'fresh', 'placement') {
+                $saveName = if ($phase -eq 'fresh') { 'night-only' } else { 'placement' }
+                $save = Join-Path $saves "$saveName.rws"
+                if ($phaseResult -notmatch "$saveName SAVE" -or !(Test-Path -LiteralPath $save)) {
+                    throw "Scenario $phase phase did not create the $saveName save; profile $profile"
                 }
                 Copy-Item -LiteralPath $save -Destination (Join-Path $saves 'autostart.rws')
             }
