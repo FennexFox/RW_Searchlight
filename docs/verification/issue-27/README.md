@@ -4,7 +4,7 @@ Measured on 2026-12-25 for [issue #27](https://github.com/FennexFox/RW_Searchlig
 
 | Item | Value |
 | --- | --- |
-| DLL | MVID `2b8ee2a9-966f-4911-9630-e69083229e5b`, SHA-256 `3f14fe3beba1d9bebe937de8a0de0949711658869628f5fe3c87d660ae6d367e` |
+| DLL | MVID `dba9bd3e-8855-42f8-88bd-aa3bc60cf8b9`, SHA-256 `2d7abaaa7f8b7df0345e98e037d6a199f662df99846b178e0f126ff4d8abeb7e` |
 | Game | RimWorld 1.7.5041 with Core and Harmony |
 
 ## Decisions
@@ -23,8 +23,8 @@ The full output is in [coordination.txt](coordination.txt).
 | A larger group appears during the hold | No move one tick before the 120 ticks end, a move when they end. An Independent lamp beside it stayed |
 | A larger group appears after the hold | No move after one scan, a move after the second |
 | The larger group is behind a wall | A tower stayed for 240 ticks and moved after the wall was removed |
-| Two groups of two | No lock changed in 900 ticks |
-| Five Spread lamps on one pawn, three Concentrate lamps alone, one free pawn | Seven lamps moved once each and one stayed. The last move came at tick 209 of 1,500 |
+| Three groups of two | No lock changed in 900 ticks, and no candidate list was built |
+| Five Spread lamps on one pawn, three Concentrate lamps alone, one free pawn | Seven lamps moved once each and one stayed. The last move came at tick 189 of 1,500 |
 | The shared pawn dies, and the next one leaves the range | All lamps chose the same new pawn within one scan |
 | A manual target beside a larger group | Kept for 240 ticks |
 
@@ -41,7 +41,7 @@ Work in 120 ticks with three hostiles in view:
 | 50 | Spread | 120 | 150 |
 | 50 | Concentrate | 30 | 150 |
 
-The Concentrate lamps did this work only in their first scan. Once at least half of all locked lights on the map share a light's target, that light compares two counts per scan and does nothing else.
+The Concentrate lamps did this work only in their first scan. After that, a light in the largest group, or among groups of equal size, only compares the counts once per scan. An earlier version of this check also built candidate lists for three or more equal groups. The review of the pull request found that.
 
 The highest cost is for a light that cannot join a larger group, for example because of a wall. In each scan, once in 30 ticks, it can cause one candidate list and evaluates only the pawns with more lights on them. That was one evaluation per scan in the wall case. It is never more than an unlocked light does.
 
@@ -53,7 +53,7 @@ The tooltip of the target sharing button, in English and Korean, on a 1024 by 76
 
 ![The tooltip of the target sharing button in English and Korean](tooltip.jpg)
 
-The first version of the text gave tooltips 270 and 254 interface pixels tall. It was shortened to 158 and 126. The line breaks work, and nothing is cut off at 1440 by 900, at 1024 by 768, or at 1024 by 768 with an interface scale of 1.5. The details left out are in the mod's README. The captures came from a temporary test mod that is not in the repository.
+The first version of the text gave tooltips 270 and 254 interface pixels tall. It was shortened to 158 and 126. The line breaks work, and nothing is cut off at 1440 by 900, at 1024 by 768, or at 1024 by 768 with an interface scale of 1.5. The details left out are in the mod's README. The captures came from a temporary test mod that is not in the repository. They were taken before the last change to the DLL, which did not touch the text.
 
 ## Checks
 

@@ -124,19 +124,19 @@ namespace SearchlightCoordinationHarness
         private void BeginEqualGroups()
         {
             ClearFixtures();
-            Hostile(15, -10);
-            Hostile(15, 10);
-            foreach (int z in new[] { -11, -9, 9, 11 }) QuietLamp(0, z, AssignmentPolicy.Independent);
+            // With three groups, more lamps are locked elsewhere than on any one pawn, but no group is larger.
+            foreach (int z in new[] { -10, 0, 10 }) Hostile(15, z);
+            foreach (int z in new[] { -11, -9, -1, 1, 9, 11 }) QuietLamp(0, z, AssignmentPolicy.Independent);
             After(ScanInterval, () =>
             {
-                Require(pawns.All(p => Reserved(Network, p) == 2), "the fixture starts with two groups of two");
+                Require(pawns.All(p => Reserved(Network, p) == 2), "the fixture starts with three groups of two");
                 foreach (Building_Searchlight lamp in lamps) lamp.SetPolicy(AssignmentPolicy.Concentrate);
                 int snapshots = Count(Network, "CandidateSnapshotBuildCount");
                 TrackLocks(900, moves =>
                 {
                     Require(moves.All(m => m.Count == 0), "equal groups never swap or merge");
                     Require(Count(Network, "CandidateSnapshotBuildCount") == snapshots, "equal groups cost no candidate snapshots");
-                    Write("two groups of two Concentrate lamps kept their locks for 900 ticks without a candidate snapshot");
+                    Write("three groups of two Concentrate lamps kept their locks for 900 ticks without a candidate snapshot");
                     BeginMixedPolicies();
                 });
             });

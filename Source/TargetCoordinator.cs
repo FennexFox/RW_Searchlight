@@ -110,15 +110,17 @@ namespace DirectedSearchlights
             dueLights.Clear();
         }
 
-        // Answered from the counts alone, so that settled lights build no candidate list.
+        // Answered from the counts alone, so that a light with nowhere to go builds no candidate list.
         private bool MayFindBetterTarget(Building_Searchlight light, Pawn current)
         {
             int sharing = ReservationsFor(current);
             switch (light.Policy)
             {
                 case AssignmentPolicy.Spread: return sharing > 1;
-                // A larger group needs more lights elsewhere than there are here.
-                case AssignmentPolicy.Concentrate: return reservations.Count - sharing > sharing;
+                case AssignmentPolicy.Concentrate:
+                    foreach (int count in occupancy.Values)
+                        if (count > sharing) return true;
+                    return false;
                 default: return false;
             }
         }
