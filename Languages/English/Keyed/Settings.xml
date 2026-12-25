@@ -3,5 +3,5 @@
   <DS_DefaultAlertMode>Detection alerts for new searchlights</DS_DefaultAlertMode>
   <DS_LightingUnavailable>Searchlights cannot light the ground or pawns on this installation. Their beams are still drawn. See the game log for details.</DS_LightingUnavailable>
   <DS_CrouchingCounts>Lower crouching pawns (Combat Extended)</DS_CrouchingCounts>
-  <DS_CrouchingCountsDesc>Combat Extended treats pawns as crouching while they shoot, reload or give first aid, although they are drawn standing. When this is on, their shadows are shorter and searchlights light them at that lower height. Pawns that lie down, are downed or are suppressed are always low.</DS_CrouchingCountsDesc>
+  <DS_CrouchingCountsDesc>Combat Extended treats pawns as crouching while they are drafted and standing still, shoot, reload or give first aid, although they are drawn standing. When this is on, their shadows are shorter and searchlights light them at that lower height. Pawns that lie down, are downed or are suppressed are always low.</DS_CrouchingCountsDesc>
 </LanguageData>

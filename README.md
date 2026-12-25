@@ -160,8 +160,8 @@ shadow moves smoothly with it. The game's light is still counted by cell.
 | Pawn lying down, asleep or downed | 0.3 of its standing height |
 
 Pawns that Combat Extended (CE) suppresses lie down, so they count as lying.
-CE also treats pawns as crouching while they shoot, reload or give first aid,
-although they are drawn standing. With CE, **Lower crouching pawns** in Mod
+CE also treats pawns as crouching while they are drafted and standing still,
+shoot, reload or give first aid, although they are drawn standing. With CE, **Lower crouching pawns** in Mod
 Settings gives them CE's crouching height, about 0.6 for a human in the open and
 higher beside cover. It is off by default.
 
