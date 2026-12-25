@@ -112,7 +112,7 @@ Two changes brought the cost down. The engine makes a new texture whenever one c
 
 ## Changes after review
 
-A review of the pull request led to these changes. The results above are for the DLL named at the top. The ones below are for MVID ``, SHA-256 `357a69b22345048d29d1d3717960daac255c6efdde454059ff591c383762ec5d`.
+A review of the pull request led to these changes. The results above are for the DLL named at the top. The ones below are for SHA-256 `357a69b22345048d29d1d3717960daac255c6efdde454059ff591c383762ec5d`.
 
 - A lane holds 24 shadows instead of 12. When it is full, whatever stops the light stays, and the shadow that takes the least light is left out. Before, a full lane could draw light behind roofs where the calculated light was blocked. The new geometry tests fail on the old code.
 - Where pawns overlap on screen, each keeps its light off the others. In a night capture, a pawn standing north of a lit one got 0.7 of the light on its body, although it was outside the beam. Now its body gets none. The light is divided by boxes around the pawns, so a strip of about 0.1 cell above the front pawn's head can still get that pawn's light. Only the four nearest pawns are considered.
