@@ -93,6 +93,7 @@ namespace SearchlightScenarioHarness
             pendingSave = null;
             try
             {
+                if (save == PlacementSave) RecordSavedAim();
                 GameDataSaveLoader.SaveGame(save);
                 Check(File.Exists(GenFilePaths.FilePathForSavedGame(save)), save + " fixture save exists");
                 Write(save + " SAVE");

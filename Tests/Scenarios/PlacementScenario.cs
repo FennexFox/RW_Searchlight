@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using DirectedSearchlights;
@@ -23,6 +25,7 @@ namespace SearchlightScenarioHarness
         private static Pawn worker;
         private static MinifiedThing packed;
         private static Blueprint_Install blueprint;
+        private static string SavedAimFile => Path.Combine(GenFilePaths.SaveDataFolderPath, "placement-aim.txt");
 
         private static void BeginPlacement()
         {
@@ -87,10 +90,9 @@ namespace SearchlightScenarioHarness
                     if (ModsConfig.OdysseyActive) CheckGravship();
                     else Write("gravship SKIPPED; Odyssey is not active");
                     packed = turret.Uninstall();
-                    Building_Searchlight fixedLamp = SpawnLamp("DS_SearchlightTower", origin + new IntVec3(0, 0, 8));
-                    fixedLamp.SetMode(SearchlightMode.Fixed);
-                    fixedLamp.SetAimCell(fixedLamp.Position + SavedAim);
-                    Check(fixedLamp.AimHeading == 0f, "the saved lamp still has to turn");
+                    tower = SpawnLamp("DS_SearchlightTower", origin + new IntVec3(0, 0, 8));
+                    tower.SetMode(SearchlightMode.Fixed);
+                    tower.SetAimCell(tower.Position + SavedAim);
                     pendingSave = PlacementSave;
                     step = 99;
                     break;
@@ -109,14 +111,21 @@ namespace SearchlightScenarioHarness
             }
         }
 
+        // The lamp can turn for a few ticks between the request to save and the save.
+        private static void RecordSavedAim()
+        {
+            Check(!Near(tower.AimHeading, tower.SweepHeading), "the saved lamp still has to turn");
+            File.WriteAllText(SavedAimFile, tower.AimHeading.ToString("R", CultureInfo.InvariantCulture));
+        }
+
         private static void LoadedPlacement()
         {
             Map map = Find.CurrentMap;
             packed = map.listerThings.AllThings.OfType<MinifiedThing>().Single(t => t.InnerThing is Building_Searchlight);
             turret = (Building_Searchlight)packed.InnerThing;
             tower = map.listerThings.AllThings.OfType<Building_Searchlight>().Single();
-            // Saved on the tick it was built, so the lamp had not turned yet.
-            Check(Near(tower.AimHeading, 0f), "loading keeps the present aim");
+            float savedAim = float.Parse(File.ReadAllText(SavedAimFile), CultureInfo.InvariantCulture);
+            Check(Near(tower.AimHeading, savedAim), "loading keeps the present aim; " + tower.AimHeading + ", saved " + savedAim);
             worker = map.mapPawns.FreeColonistsSpawned.First();
             origin = tower.Position + new IntVec3(0, 0, -8);
             Find.TickManager.CurTimeSpeed = TimeSpeed.Superfast;
