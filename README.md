@@ -117,6 +117,11 @@ along the middle of the beam, in cells from the lamp:
 | 30 | 15 to 60 | 22 to 46 |
 | 60 | 30 to 120 | 45 to 90 |
 
+The tower is drawn about three cells tall on its one cell. Click its base to
+select it. The visible beam starts at the raised lamp and passes over pawns and
+walls on its way down. The picture is lower than the lamp's height of 6 cells,
+which sets the light and shadows.
+
 A pawn in front of the lit ground can still reach up into the cone. It gets
 light by the share of its height that is inside: a little when only the head
 is lit, all of it where the lit ground begins. With an aim of 30 cells, this

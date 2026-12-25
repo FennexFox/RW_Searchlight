@@ -82,6 +82,8 @@ namespace DirectedSearchlights
         protected virtual bool DetectThroughWalls => false;
         protected virtual bool RequiresOpenSky => false;
         protected virtual float LampHeight => TurretLampHeight;
+        /// <summary>How far north of its cell the head is drawn, in cells. This changes the picture, not the light.</summary>
+        protected virtual float DrawnHeadOffset => 0f;
 
         private float SweepHalfAngle => IsFinite(sweepHalfAngle) ?
             Mathf.Clamp(sweepHalfAngle, MinSweepHalfAngle, MaxSweepHalfAngle) : DefaultSweepHalfAngle;
@@ -103,7 +105,7 @@ namespace DirectedSearchlights
             if (beam == null)
             {
                 beam = new BeamField(LampHeight);
-                beamRenderer = new BeamRenderer(beam);
+                beamRenderer = new BeamRenderer(beam, DrawnHeadOffset);
             }
             searchlights.Register(this, respawningAfterLoad);
             if (!respawningAfterLoad) RefreshBeam();
@@ -356,6 +358,8 @@ namespace DirectedSearchlights
 
         internal bool BeamVisibleIn(CellRect view)
         {
+            // The beam from a raised head is drawn up to this far north of its ground.
+            view.minZ -= Mathf.CeilToInt(DrawnHeadOffset);
             return IsOperating && beam != null && beam.VisibleIn(view);
         }
 
@@ -369,6 +373,11 @@ namespace DirectedSearchlights
         protected override void DrawAt(Vector3 drawLoc, bool flip = false)
         {
             base.DrawAt(drawLoc, flip);
+            DrawHead(drawLoc);
+        }
+
+        protected virtual void DrawHead(Vector3 drawLoc)
+        {
             if (headGraphic == null)
                 headGraphic = GraphicDatabase.Get<Graphic_Single>(
                     "Things/Building/Searchlight/SearchlightHead", ShaderDatabase.Cutout);
@@ -575,5 +584,38 @@ namespace DirectedSearchlights
         protected override bool DetectThroughWalls => true;
         protected override bool RequiresOpenSky => true;
         protected override float LampHeight => TowerLampHeight;
+        protected override float DrawnHeadOffset => HeadOffset;
+
+        private const string Textures = "Things/Building/Searchlight/SearchlightTower";
+        // The middle of the lamp in the picture. The picture is lower than the lamp's height for light and shadow.
+        private const float HeadOffset = 2.2f;
+        private static Material upperMaterial, headMaterial, lensMaterial;
+
+        // The map mesh holds the whole tower below pawns. The part above its cell and the head are drawn again above
+        // pawns, because whoever stands there is behind the tower.
+        protected override void DrawHead(Vector3 drawLoc)
+        {
+            if (upperMaterial == null)
+            {
+                upperMaterial = MaterialPool.MatFrom(Textures + "Upper", ShaderDatabase.Cutout);
+                headMaterial = MaterialPool.MatFrom(Textures + "Head", ShaderDatabase.Cutout);
+                lensMaterial = MaterialPool.MatFrom(Textures + "Lens", ShaderDatabase.TransparentPostLight);
+            }
+            // Of two towers in a column, the southern one is in front.
+            float altitude = AltitudeLayer.MoteOverhead.AltitudeFor(Spawned ? 2f * (1f - drawLoc.z / Map.Size.z) : 0f);
+            Vector3 body = drawLoc + def.graphicData.drawOffset;
+            body.y = altitude;
+            Graphics.DrawMesh(MeshPool.GridPlane(def.graphicData.drawSize), body, Quaternion.identity, upperMaterial, 0);
+
+            // The beam runs from the raised head to the aim point on the ground, so the head turns to its direction on screen.
+            float heading = AimHeading * Mathf.Deg2Rad;
+            float angle = Mathf.Atan2(Mathf.Sin(heading) * AimRange, Mathf.Cos(heading) * AimRange - HeadOffset) * Mathf.Rad2Deg;
+            Quaternion rotation = Quaternion.AngleAxis(angle, Vector3.up);
+            var head = new Vector3(drawLoc.x, altitude + Altitudes.AltInc, drawLoc.z + HeadOffset);
+            Graphics.DrawMesh(MeshPool.plane10, head, rotation, headMaterial, 0);
+            if (!IsOperating) return;
+            head.y += Altitudes.AltInc;
+            Graphics.DrawMesh(MeshPool.plane10, head, rotation, lensMaterial, 0);
+        }
     }
 }

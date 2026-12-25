@@ -27,6 +27,9 @@ namespace DirectedSearchlights
         private static readonly int GroundId = Shader.PropertyToID("_Ground");
         private static readonly int ConeId = Shader.PropertyToID("_Cone");
         private static readonly int AirId = Shader.PropertyToID("_Air");
+        private static readonly int RaisedId = Shader.PropertyToID("_Raised");
+        // From the mesh's own altitude to above the head of a tower.
+        private static readonly float HighAltitude = AltitudeLayer.MoteOverhead.AltitudeFor(6f) - AltitudeLayer.MoteLow.AltitudeFor();
         private static bool shaderMissing;
         private static readonly VertexAttributeDescriptor[] VertexLayout =
         {
@@ -34,6 +37,8 @@ namespace DirectedSearchlights
         };
 
         private readonly BeamField beam;
+        // How far north of the lamp's cell its head is drawn. The light in the air starts there.
+        private readonly float headOffset;
         private readonly PawnLight pawnLight;
         private readonly BeamCells cells = new BeamCells();
         private readonly List<DarkRun> runs = new List<DarkRun>();
@@ -43,9 +48,12 @@ namespace DirectedSearchlights
         private readonly BeamShade shade = new BeamShade();
         private List<PawnShadow> pawnShadows = new List<PawnShadow>();
         private List<PawnShadow> nextPawnShadows = new List<PawnShadow>();
+        private readonly List<Vector2> corners = new List<Vector2>(), hull = new List<Vector2>();
         private bool sharedCells;
         private Mesh mesh;
         private Material material;
+        // For a raised head, the part of the beam that passes above pawns and walls.
+        private Material highMaterial;
         // The engine makes a new texture for every change of a texture, but only copies into a buffer.
         private ComputeBuffer spanBuffer;
         private int builtRevision;
@@ -58,9 +66,10 @@ namespace DirectedSearchlights
         internal int VisualRayTraceCount { get; private set; }
         internal int MeshPoseCount { get; private set; }
 
-        internal BeamRenderer(BeamField beam)
+        internal BeamRenderer(BeamField beam, float headOffset)
         {
             this.beam = beam;
+            this.headOffset = headOffset;
             pawnLight = new PawnLight(beam);
         }
 
@@ -85,6 +94,7 @@ namespace DirectedSearchlights
             }
             UpdateGroundLight(map.skyManager);
             Graphics.DrawMesh(mesh, Matrix4x4.identity, material, 0);
+            if (highMaterial != null) Graphics.DrawMesh(mesh, Matrix4x4.Translate(new Vector3(0f, HighAltitude, 0f)), highMaterial, 0);
             if (pawnLight.Material != null) pawnLight.Draw(map, pose, pawns);
 #if OPTICS_PROFILER
             OpticsProfiler.Add(OpticsProfileCounter.DrawCalls);
@@ -101,9 +111,11 @@ namespace DirectedSearchlights
         {
             if (mesh != null) UnityEngine.Object.Destroy(mesh);
             if (material != null) UnityEngine.Object.Destroy(material);
+            if (highMaterial != null) UnityEngine.Object.Destroy(highMaterial);
             spanBuffer?.Dispose();
             mesh = null;
             material = null;
+            highMaterial = null;
             spanBuffer = null;
         }
 
@@ -126,6 +138,14 @@ namespace DirectedSearchlights
             material.SetBuffer(SpansId, spanBuffer);
             pawnLight.EnsureResources();
             material.SetVector(AirId, Haze);
+            material.SetVector(RaisedId, new Vector4(headOffset, 0f, 0f, 0f));
+            if (headOffset > 0f)
+            {
+                highMaterial = new Material(shader);
+                highMaterial.SetBuffer(SpansId, spanBuffer);
+                highMaterial.SetVector(AirId, Haze);
+                highMaterial.SetVector(RaisedId, new Vector4(headOffset, 1f, 0f, 0f));
+            }
             builtRevision = beam.VisualRevision - 1;
             ground = default;
             var outline = new Mesh();
@@ -269,6 +289,7 @@ namespace DirectedSearchlights
         private void SetVector(int id, Vector4 value)
         {
             material.SetVector(id, value);
+            if (highMaterial != null) highMaterial.SetVector(id, value);
             if (pawnLight.Material != null) pawnLight.Material.SetVector(id, value);
         }
 
@@ -277,8 +298,13 @@ namespace DirectedSearchlights
 #if OPTICS_PROFILER
             using OpticsProfiler.Scope outlineScope = OpticsProfiler.Measure(OpticsProfileStage.Outline);
 #endif
-            const int sides = (BeamShade.Lanes - 1) / OutlineStep + 1;
             float height = AltitudeLayer.MoteLow.AltitudeFor();
+            if (headOffset > 0f)
+            {
+                BuildRaisedOutline(height);
+                return;
+            }
+            const int sides = (BeamShade.Lanes - 1) / OutlineStep + 1;
             Mesh.MeshDataArray writable = Mesh.AllocateWritableMeshData(1);
             bool applied = false;
             var bounds = new Bounds();
@@ -325,6 +351,58 @@ namespace DirectedSearchlights
             }
             mesh.bounds = bounds;
         }
+
+        // The ground beam and the beam from the raised head overlap. Draw one shape around both.
+        private void BuildRaisedOutline(float height)
+        {
+            corners.Clear();
+            hull.Clear();
+            var middle = new Vector2(pose.OriginX + 0.5f, pose.OriginZ + 0.5f);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                pose.GetLaneRay(side * BeamPose.DrawnEdge, out float offsetX, out float offsetZ, out float rayX, out float rayZ);
+                Vector2 start = middle + new Vector2(offsetX, offsetZ);
+                corners.Add(start);
+                corners.Add(start + pose.ReachDepth * new Vector2(rayX, rayZ));
+            }
+            // The light in the air ends in a round cap at the aim point.
+            Vector2 aim = middle + pose.Range * new Vector2(pose.ForwardX, pose.ForwardZ), head = middle + new Vector2(0f, headOffset);
+            float cap = 1.5f * pose.CapDepth;
+            for (int x = -1; x <= 1; x += 2)
+            for (int z = -1; z <= 1; z += 2)
+            {
+                corners.Add(aim + cap * new Vector2(x, z));
+                corners.Add(head + 0.5f * new Vector2(x, z));
+            }
+            // Clockwise from above, along the western side and back along the eastern one.
+            corners.Sort((a, b) => a.x != b.x ? a.x.CompareTo(b.x) : a.y.CompareTo(b.y));
+            for (int pass = 0; pass < 2; pass++)
+            {
+                int first = hull.Count;
+                foreach (Vector2 corner in corners)
+                {
+                    while (hull.Count >= first + 2 && Turn(hull[hull.Count - 2], hull[hull.Count - 1], corner) >= 0f) hull.RemoveAt(hull.Count - 1);
+                    hull.Add(corner);
+                }
+                hull.RemoveAt(hull.Count - 1);
+                corners.Reverse();
+            }
+            var vertices = new Vector3[hull.Count];
+            for (int i = 0; i < vertices.Length; i++) vertices[i] = new Vector3(hull[i].x, height, hull[i].y);
+            var triangles = new int[3 * (vertices.Length - 2)];
+            for (int i = 0; i + 2 < vertices.Length; i++)
+            {
+                triangles[3 * i + 1] = i + 1;
+                triangles[3 * i + 2] = i + 2;
+            }
+            mesh.Clear();
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
+            mesh.RecalculateBounds();
+        }
+
+        // Positive for a left turn, seen from above.
+        private static float Turn(Vector2 a, Vector2 b, Vector2 c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
 
         // Relative to the lamp's cell.
         private readonly struct PawnShadow

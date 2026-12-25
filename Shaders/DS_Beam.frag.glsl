@@ -12,6 +12,8 @@ layout(set = 2, binding = 0) uniform MaterialUniforms
     vec4 _Ground; // @default = vec4(1.0, 1.0, 1.0, 1.0)
     vec4 _Air;    // @default = vec4(1.0, 1.0, 1.0, 0.16)
     vec4 _Cone;   // @default = vec4(2.0, 60.0, 0.03, 0.0)
+    // How far north the head is drawn, and 1 for the pass above pawns and walls.
+    vec4 _Raised; // @default = vec4(0.0, 0.0, 0.0, 0.0)
 } u;
 
 // Per lane, the depths where something shades the beam: start, end, share taken from the ground, share taken from the air.
@@ -33,6 +35,9 @@ const float StartRamp = 0.12;
 const float EndShare = 0.1;
 const float EndMin = 0.1;
 const float EndMax = 1.2;
+// Light in the air from a raised head is drawn above whatever it passes over. In cells: a standing person and a wall.
+const float AboveFrom = 1.0;
+const float AboveTo = 2.0;
 
 float EndFade(vec4 s) { return clamp(EndShare * (s.y - s.x), EndMin, EndMax); }
 
@@ -98,14 +103,31 @@ void main()
     float depth = dot(local, forward) - LensForward;
     float halfWidth = u._Shape.x + max(0.0, depth) * u._Shape.y;
     float lane = dot(local, vec2(forward.y, -forward.x)) / halfWidth;
-    if (depth < 0.0 || halfWidth <= 0.0 || abs(lane) >= EdgeOuter) discard;
+    // The light in the air runs from the drawn head to the aim point. Only the picture is raised, not the lit ground.
+    float airLane = lane, airDepth = depth, airHalfWidth = halfWidth, above = 0.0;
+    if (u._Raised.x > 0.0)
+    {
+        vec2 raised = vec2(0.0, u._Raised.x), axis = forward * u._Cone.y - raised;
+        float size = max(0.1, length(axis));
+        axis /= size;
+        float along = dot(local - raised, axis) / size;
+        airDepth = along * u._Cone.y - LensForward;
+        airHalfWidth = u._Shape.x + max(0.0, airDepth) * u._Shape.y;
+        airLane = dot(local - raised, vec2(axis.y, -axis.x)) / airHalfWidth;
+        above = smoothstep(AboveFrom, AboveTo, u._Cone.x * (1.0 - along));
+    }
+    bool ground = u._Raised.y == 0.0 && depth >= 0.0 && halfWidth > 0.0 && abs(lane) < EdgeOuter;
+    bool air = airDepth >= 0.0 && airHalfWidth > 0.0 && abs(airLane) < 1.0;
+    if (!ground && !air) discard;
     // The beam in the air ends in a rounded cap at the aim point. On the ground it goes on.
-    float beam = abs(lane) >= 1.0 ? 0.0 : Gradient(lane, depth, u._Shape.z + u._Shape.w * sqrt(1.0 - lane * lane));
-    float spot = Spot(lane, depth, 0.0);
+    float beam = air ? Gradient(airLane, airDepth, u._Shape.z + u._Shape.w * sqrt(1.0 - airLane * airLane)) : 0.0;
+    beam *= u._Raised.y > 0.0 ? above : 1.0 - above;
+    float spot = ground ? Spot(lane, depth, 0.0) : 0.0;
     if (max(beam, spot) <= 0.001) discard;
 
-    vec2 left = Transmission(clamp(lane, -1.0, 1.0), depth, halfWidth);
-    left = vec2(spot * left.x, max(beam * min(left.y, AirAboveGround), spot * left.y));
+    vec2 left = spot > 0.0 || u._Raised.x <= 0.0 ? Transmission(clamp(lane, -1.0, 1.0), depth, halfWidth) : vec2(0.0);
+    float airLeft = u._Raised.x <= 0.0 ? left.y : beam > 0.0 ? Transmission(airLane, airDepth, airHalfWidth).y : 0.0;
+    left = vec2(spot * left.x, max(beam * min(airLeft, AirAboveGround), spot * left.y));
     vec3 scene = texelFetch(_GrabSearchlightScene, ivec2(gl_FragCoord.xy), 0).rgb;
     // Lit ground shows its own color. The haze in the air covers whatever is below it.
     // Beams add up, because each starts from the picture without any of them.
