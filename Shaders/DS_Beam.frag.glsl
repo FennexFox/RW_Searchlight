@@ -23,7 +23,7 @@ layout(set = 2, binding = 2) uniform sampler2D _GrabSearchlightScene;
 
 // Tests/BeamShadeReader.cs repeats the shadows on the CPU too. Change both together.
 const int Lanes = 129;
-const int MaxSpans = 12;
+const int MaxSpans = 24;
 
 // Edges get softer with the distance from the thing that casts the shadow. Widths are in cells.
 const float SoftBase = 0.04;

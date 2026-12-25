@@ -40,7 +40,7 @@ Sampled light and the drawn beam must use the same rule. `Tests/Geometry` compar
 The beam's mesh lies below pawns and does not light them. `PawnLight` lights each pawn's picture by the part of its height in the cone, from the head down, or evenly when it lies down. It takes two draws per pawn:
 
 1. `DS_PawnMark` draws a square just below the layers pawns are drawn in. Where something hides the square, it sets stencil bit 32.
-2. `DS_PawnLight` lights only the marked pixels.
+2. `DS_PawnLight` lights only the marked pixels. A mark does not say whose pixel it is, so the shader also gets the boxes of up to four pawns close by. The pawn in front lights its whole box, and one behind lights what is left of its own.
 
 The mark does not tell a pawn from other things drawn above that square. Trees, doors and smoke are not visibly lit. Two overlapping beams add up in the picture, while sampled light uses the maximum.
 

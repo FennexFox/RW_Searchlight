@@ -38,6 +38,7 @@ static partial class Program
         CheckSharedCells();
         CheckMovingPawn();
         CheckLightInTheAir();
+        CheckFullLanes();
 
         var random = new Random(2311);
         BeamShadowGeometry.CoverCell Cover(int x, int z, int id, float transmission, float height, float lamp)
@@ -269,6 +270,53 @@ static partial class Program
         turret.AddCover(pose, 0f, 5f, 0.35f, 2f, 1, 1);
         BeamShadeReader stopped = Read(pose, turret);
         Check(Is(stopped, 8f, 0.65f, 0.65f) && Is(stopped, 12f, 0f, 0f), "nothing is drawn past the wall that stops a turret's beam");
+    }
+
+    // More shadows in one lane than there is room for must not bring back light that is stopped.
+    static void CheckFullLanes()
+    {
+        var pose = new BeamPose(0, 0, 0f, 40f, 4f, 6f);
+        foreach (int roofs in new[] { 12, 26 })
+        {
+            var shade = new BeamShade();
+            var runs = new List<DarkRun>();
+            for (int lane = 0; lane < BeamShade.Lanes; lane++)
+            {
+                pose.GetLaneRay(BeamShade.LaneAt(lane), out float ox, out float oz, out float rx, out float rz);
+                float scale = (float)Math.Sqrt(rx * rx + rz * rz);
+                BeamGrid.TraceOver(0, 0, rx / scale, rz / scale, pose.ReachDepth, (x, z) => z == 7 ? BeamCell.Wall :
+                    z >= 10 && z < 10 + 2 * roofs && z % 2 == 0 ? BeamCell.Roofed : BeamCell.Open, 1.5f, BeamPose.LensForward * scale * 0.5f, ox, oz, runs);
+                shade.AddRuns(lane, runs, scale);
+            }
+            shade.AddCover(pose, 0f, 30f, 0.5f, 1.5f, 1, 1);
+            BeamShadeReader drawn = Read(pose, shade);
+            bool dark = true, noAir = true;
+            for (float z = 7f; z < 12f + 2 * roofs; z += 0.25f) dark &= drawn.Transmission(0f, z - BeamPose.LensForward, out _) < 0.001f;
+            // A span shared by many roofs has a softer end, which can reach the last one.
+            for (int z = 10; z < (roofs < BeamShade.MaxSpans ? 10 : 8) + 2 * roofs; z += 2)
+            {
+                drawn.Transmission(0f, z - BeamPose.LensForward, out float air);
+                noAir &= air < 0.001f;
+            }
+            Check(dark && noAir, $"the ground stays dark past {roofs} separate roofs, and no light is drawn over them");
+        }
+
+        // Low things in a row, whose shadows do not touch.
+        var row = new List<BeamShadowGeometry.CoverCell>();
+        for (int z = 8; z <= 65; z += 3) row.Add(new BeamShadowGeometry.CoverCell(0, z, z, 0.6f, 1.01f));
+        BeamShadeReader many = Draw(pose, row.ToArray());
+        bool shaded = true, lit = true;
+        foreach (var cell in row)
+        {
+            shaded &= Math.Abs(many.Transmission(0f, cell.Z + 0.3f - BeamPose.LensForward, out _) - 0.6f) < 0.02f;
+            lit &= many.Transmission(0f, cell.Z + 2f - BeamPose.LensForward, out _) > 0.99f;
+        }
+        Check(row.Count == 20 && shaded && lit, "every one of twenty separate shadows in a lane is drawn");
+
+        var full = new BeamShade();
+        for (int i = 0; i < BeamShade.MaxSpans; i++) full.AddCover(pose, 0f, 8f + i, 0.1f, 1.01f, i, 0);
+        full.AddCover(pose, 0f, 40f, 0.5f, 1.3f, 99, 0);
+        Check(Math.Abs(Read(pose, full).Transmission(0f, 45f, out _) - 0.5f) < 0.001f, "a full lane keeps the shadow that takes more light");
     }
 
     // Away from soft edges, the ground drawn behind walls and roofs is exactly the traced one.

@@ -4,7 +4,7 @@ using System;
 // that tests can ask how much light is drawn at a point. The geometry tests check that it holds the same constants.
 internal sealed class BeamShadeReader
 {
-    internal const int Lanes = 129, MaxSpans = 12;
+    internal const int Lanes = 129, MaxSpans = 24;
     internal const float LensForward = 35f / 128f;
     internal const float SoftBase = 0.04f, SoftGrowth = 0.025f, SoftMax = 0.5f;
     internal const float StartRamp = 0.12f, EndShare = 0.1f, EndMin = 0.1f, EndMax = 1.2f;

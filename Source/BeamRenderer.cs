@@ -49,6 +49,8 @@ namespace DirectedSearchlights
         // The engine makes a new texture for every change of a texture, but only copies into a buffer.
         private ComputeBuffer spanBuffer;
         private int builtRevision;
+        // Whether the buffer holds the latest shade. A failed frame is tried again.
+        private bool uploaded;
         // Copied from the beam when its shade is built.
         private BeamPose pose;
         private Color ground;
@@ -69,11 +71,17 @@ namespace DirectedSearchlights
 #endif
             if (!beam.HasReachedBounds || !EnsureResources()) return;
             bool rebuilt = builtRevision != beam.VisualRevision;
-            if (rebuilt) Rebuild(map);
-            if (CollectPawns(map, pawns) || rebuilt)
+            if (rebuilt)
             {
+                uploaded = false;
+                Rebuild(map);
+            }
+            if (CollectPawns(map, pawns) || !uploaded)
+            {
+                uploaded = false;
                 Combine();
                 Upload();
+                uploaded = true;
             }
             UpdateGroundLight(map.skyManager);
             Graphics.DrawMesh(mesh, Matrix4x4.identity, material, 0);
@@ -85,18 +93,24 @@ namespace DirectedSearchlights
 
         public void Dispose()
         {
+            ReleaseResources();
+            pawnLight.Dispose();
+        }
+
+        private void ReleaseResources()
+        {
             if (mesh != null) UnityEngine.Object.Destroy(mesh);
             if (material != null) UnityEngine.Object.Destroy(material);
             spanBuffer?.Dispose();
             mesh = null;
             material = null;
             spanBuffer = null;
-            pawnLight.Dispose();
         }
 
         private bool EnsureResources()
         {
-            if (material != null) return true;
+            // The mesh comes last, so it stands for all of them.
+            if (mesh != null) return true;
             if (shaderMissing) return false;
             Shader shader = DefDatabase<ShaderDef>.GetNamedSilentFail(ShaderName)?.Shader;
             if (shader == null)
@@ -105,15 +119,18 @@ namespace DirectedSearchlights
                 Log.Error("[Directed Searchlights] The beam shader " + ShaderName + " is missing, so beams are not drawn. Lighting still works.");
                 return false;
             }
+            // Nothing is left over from a frame that failed halfway.
+            ReleaseResources();
             material = new Material(shader);
             spanBuffer = new ComputeBuffer(BeamShade.MaxSpans * BeamShade.Lanes, 16);
             material.SetBuffer(SpansId, spanBuffer);
             pawnLight.EnsureResources();
             material.SetVector(AirId, Haze);
-            mesh = new Mesh();
-            mesh.MarkDynamic();
             builtRevision = beam.VisualRevision - 1;
             ground = default;
+            var outline = new Mesh();
+            outline.MarkDynamic();
+            mesh = outline;
             return true;
         }
 
@@ -123,7 +140,6 @@ namespace DirectedSearchlights
             using OpticsProfiler.Scope visualBuildScope = OpticsProfiler.Measure(OpticsProfileStage.VisualBuild);
             OpticsProfiler.Add(OpticsProfileCounter.MeshBuilds);
 #endif
-            builtRevision = beam.VisualRevision;
             MeshPoseCount++;
             pose = beam.Pose;
             BuildOutline();
@@ -138,6 +154,7 @@ namespace DirectedSearchlights
                 for (int lane = 0; lane < BeamShade.Lanes; lane++) AddWalls(lane, clearPast);
             }
             AddCover(map);
+            builtRevision = beam.VisualRevision;
         }
 
         private void AddWalls(int index, float clearPast)

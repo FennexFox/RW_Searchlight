@@ -12,7 +12,7 @@ namespace DirectedSearchlights
     {
         // The shader has the same two numbers.
         internal const int Lanes = 129;
-        internal const int MaxSpans = 12;
+        internal const int MaxSpans = 24;
         // Share of the light in the air that is still drawn where a tower's beam passes over dark ground.
         internal const float AirOverDarkGround = 0.5f;
         private const float Endless = 1000000f;
@@ -54,10 +54,14 @@ namespace DirectedSearchlights
 
         internal void CopyFrom(BeamShade other)
         {
-            Array.Copy(other.spans, spans, spans.Length);
             Array.Copy(other.counts, counts, counts.Length);
-            Array.Copy(other.cells, cells, cells.Length);
-            Array.Copy(other.things, things, things.Length);
+            for (int lane = 0; lane < Lanes; lane++)
+            for (int i = lane * MaxSpans, stop = i + counts[lane]; i < stop; i++)
+            {
+                spans[i] = other.spans[i];
+                cells[i] = other.cells[i];
+                things[i] = other.things[i];
+            }
         }
 
         /// <summary>The turret's beam ends here.</summary>
@@ -67,14 +71,26 @@ namespace DirectedSearchlights
         /// <summary>Where a tower's light passes over dark ground. Lengths are along the ray.</summary>
         internal void AddRuns(int lane, List<DarkRun> runs, float rayScale)
         {
+            // The dark ground first. There are few such runs, because each is longer than the one before.
             foreach (DarkRun run in runs)
-                Add(lane, new Span
-                {
-                    Start = run.Start / rayScale,
-                    End = Math.Min(Endless, run.End / rayScale),
-                    Ground = run.Covered ? 0f : 1f,
-                    Air = run.Covered ? 1f : 1f - AirOverDarkGround
-                }, NoCell, 0);
+                if (!run.Covered)
+                    Add(lane, new Span
+                    {
+                        Start = run.Start / rayScale,
+                        End = Math.Min(Endless, run.End / rayScale),
+                        Ground = 1f,
+                        Air = 1f - AirOverDarkGround
+                    }, NoCell, 0);
+            int covered = 0;
+            foreach (DarkRun run in runs)
+            {
+                if (!run.Covered) continue;
+                float end = Math.Min(Endless, run.End / rayScale);
+                // When the list is full, roofs that follow each other share a span.
+                if (counts[lane] == MaxSpans && covered > 0) spans[lane * MaxSpans + MaxSpans - 1].End = end;
+                else Add(lane, new Span { Start = run.Start / rayScale, End = end, Air = 1f }, NoCell, 0);
+                covered++;
+            }
         }
 
         /// <summary>
@@ -220,7 +236,7 @@ namespace DirectedSearchlights
                 }
             if (counts[lane] == MaxSpans)
             {
-                // Behind this many things there is hardly any light left. Leave out the weakest.
+                // Leave out the shadow that takes the least light over its length. What stops the light always stays.
                 int weakest = first;
                 for (int i = first + 1; i < slot; i++)
                     if (Weight(spans[i]) < Weight(spans[weakest])) weakest = i;
@@ -233,6 +249,10 @@ namespace DirectedSearchlights
             things[slot] = thing;
         }
 
-        private static float Weight(Span span) => Math.Max(span.Ground, span.Air);
+        private static float Weight(Span span)
+        {
+            float share = Math.Max(span.Ground, span.Air);
+            return share >= 1f ? float.PositiveInfinity : share * (span.End - span.Start);
+        }
     }
 }
