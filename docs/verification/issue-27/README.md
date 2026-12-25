@@ -47,6 +47,14 @@ The highest cost is for a light that cannot join a larger group, for example bec
 
 The added time per tick was not measured. The lighting performance check was not run, because its lamps keep the default Spread, whose choices did not change.
 
+## Policy text
+
+The tooltip of the target sharing button, in English and Korean, on a 1024 by 768 screen:
+
+![The tooltip of the target sharing button in English and Korean](tooltip.jpg)
+
+The first version of the text gave tooltips 270 and 254 interface pixels tall. It was shortened to 158 and 126. The line breaks work, and nothing is cut off at 1440 by 900, at 1024 by 768, or at 1024 by 768 with an interface scale of 1.5. The details left out are in the mod's README. The captures came from a temporary test mod that is not in the repository.
+
 ## Checks
 
 These passed on this DLL:
@@ -57,4 +65,4 @@ These passed on this DLL:
 
 The first coordination run stopped in the new mixed case, because its pawns were placed so that two lamps started on the wrong one. The placement was corrected and the run repeated.
 
-The new policy text was not looked at in the game. Combat Extended was not run, because beams and light did not change.
+Combat Extended was not run, because beams and light did not change.
