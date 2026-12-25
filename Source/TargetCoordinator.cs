@@ -47,8 +47,7 @@ namespace DirectedSearchlights
                     light.RecordScan(tick);
                     if (light.UsesFixedDetection && light.HasFixedEnemy) continue;
                     Pawn current = light.LockedTarget;
-                    bool redistribute = current != null && light.Policy == AssignmentPolicy.Spread &&
-                        !light.HasManualTarget && ReservationsFor(current) > 1;
+                    bool redistribute = current != null && !light.HasManualTarget && MayFindBetterTarget(light, current);
                     if (!redistribute) ResetRedistribution(light);
                     if (current != null && !redistribute) continue;
 
@@ -111,6 +110,19 @@ namespace DirectedSearchlights
             dueLights.Clear();
         }
 
+        // Answered from the counts alone, so that settled lights build no candidate list.
+        private bool MayFindBetterTarget(Building_Searchlight light, Pawn current)
+        {
+            int sharing = ReservationsFor(current);
+            switch (light.Policy)
+            {
+                case AssignmentPolicy.Spread: return sharing > 1;
+                // A larger group needs more lights elsewhere than there are here.
+                case AssignmentPolicy.Concentrate: return reservations.Count - sharing > sharing;
+                default: return false;
+            }
+        }
+
         private void TryRedistribute(Building_Searchlight light, int tick)
         {
             alternatives.TryGetValue(light, out var previous);
@@ -122,22 +134,26 @@ namespace DirectedSearchlights
             else alternatives[light] = (alternative, tick);
         }
 
-        private Pawn BestCandidate(Building_Searchlight light, bool freeDirectOnly, Pawn previousAlternative)
+        private Pawn BestCandidate(Building_Searchlight light, bool redistribute, Pawn previousAlternative)
         {
             TargetCandidate best = default;
-            int bestOccupancy = 0;
-            bool usesReservations = !light.UsesFixedDetection && light.Policy == AssignmentPolicy.Spread;
+            int bestRank = 0;
+            bool spreads = !light.UsesFixedDetection && light.Policy == AssignmentPolicy.Spread;
+            bool gathers = !light.UsesFixedDetection && light.Policy == AssignmentPolicy.Concentrate;
+            // The light's own reservation counts here, so groups of equal size never swap lights.
+            int currentCount = redistribute ? ReservationsFor(light.LockedTarget) : 0;
             foreach (Pawn pawn in candidates)
             {
-                int count = usesReservations ? ReservationsFor(pawn) : 0;
-                if (freeDirectOnly && count > 0) continue;
+                int count = spreads || gathers ? ReservationsFor(pawn) : 0;
+                if (redistribute && (gathers ? count <= currentCount : count > 0)) continue;
+                int rank = gathers ? -count : count;
                 CandidateEvaluationCount++;
-                if (!light.TryDescribeCandidate(pawn, out TargetCandidate candidate) || (freeDirectOnly && !candidate.Direct))
+                if (!light.TryDescribeCandidate(pawn, out TargetCandidate candidate) || (redistribute && !candidate.Direct))
                     continue;
                 if (pawn == previousAlternative) return pawn;
-                if (best.Pawn != null && !candidate.Precedes(best, count, bestOccupancy)) continue;
+                if (best.Pawn != null && !candidate.Precedes(best, rank, bestRank)) continue;
                 best = candidate;
-                bestOccupancy = count;
+                bestRank = rank;
             }
             return best.Pawn;
         }

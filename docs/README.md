@@ -32,6 +32,7 @@ verification records.
 
 | Record | Contents |
 | --- | --- |
+| [Issue #27 result](verification/issue-27/README.md) | Concentrate gathers lights: choice of target, moves, stability beside Spread, and cost |
 | [Issue #26 result](verification/issue-26/README.md) | The mark over detected hostiles: captures by day, by night, on snow and zoomed out |
 | [Issue #13 result](verification/issue-13/README.md) | Tall tower art, the beam from the raised lamp, and the lamp height comparison |
 | [Issue #12 result](verification/issue-12/README.md) | Cone of light, soft shadows, light on pawns, postures and roofs past walls: checks, drawing cost and the current full performance run |
