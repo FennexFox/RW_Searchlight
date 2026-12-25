@@ -17,7 +17,15 @@ namespace SearchlightLightingHarness
     /// </summary>
     public sealed class HeightShadowCheck : GameComponent
     {
+        // For the screenshots. Every probed cell is aimed at, because light aimed far away passes above what is near.
         private const int AimDistance = 60;
+        // Where a person is lit while the lamp aims 30 cells away, and how brightly.
+        private const int ConeAim = 30;
+        private static readonly (bool tower, int distance, byte light, bool lying)[] ConeCells =
+        {
+            (false, 5, 0, false), (false, 7, 0, false), (false, 12, 1, false), (false, 12, 0, true), (false, 20, 1, false), (false, 30, 36, false), (false, 30, 36, true), (false, 45, 10, false), (false, 61, 0, false),
+            (true, 10, 0, false), (true, 18, 0, false), (true, 25, 1, false), (true, 30, 36, false), (true, 47, 0, false)
+        };
         private const int SettleTicks = 16;
         private const float SaturatedIntensity = 0.5f / 3.6f * 255f;
         private const BindingFlags InstanceFields = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -65,7 +73,7 @@ namespace SearchlightLightingHarness
         private Building_Searchlight turret, tower;
         private Pawn probe, shooter;
         private Building_Door door;
-        private int sceneIndex = -1, probeIndex;
+        private int sceneIndex = -1, probeIndex, probesChecked, strictProbes;
         private bool built, measuringBare = true, finished;
         private int nextTick, nextFrame, captureFrame;
         private string screenshot;
@@ -128,6 +136,10 @@ namespace SearchlightLightingHarness
         {
             const float person = 0.65f, chunk = 0.5f;
             Add("turret-person-10", false, () => Animal(PawnKindDefOf.Colonist, 10), 16, 12f, P(11, person), P(20, person), P(21, 1f), P(40, 1f));
+            // Lying down, a person is 0.3 cells tall. Nothing moves, so the lamp has to notice the change.
+            Add("turret-person-lies-down", false, () => Animal(PawnKindDefOf.Colonist, 10), 16, 12f,
+                P(13, person), P(12, person, LieDown), P(13, 1f), P(13, person, StandUp));
+            if (requireCe) AddCombatExtendedScenes();
             Add("turret-chunk-12", false, () => Chunk(12), 16, 12f, P(13, chunk), P(16, chunk), P(17, 1f));
             Add("turret-rat-10", false, () => Animal(Kind("Rat"), 10), 16, 12f, P(13, 0.93f), P(14, 1f));
             Add("turret-elephant-10", false, () => Animal(Kind("Elephant"), 10), 24, 18f, P(11, 0.1f), P(30, 0.1f), P(60, 0.1f));
@@ -151,6 +163,21 @@ namespace SearchlightLightingHarness
             // The far wall at 24 shades out to 36.75. Without its roof the room is lit past the first wall's strip.
             Add("tower-roofed-room", true, () => { Room(10, 24, 5); Roof(10, 24, 5); }, 24, 24f,
                 P(12, 0f), P(17, 0f), P(23, 0f), P(36, 0f), P(37, 1f), P(17, 1f, ClearRoofs), P(17, 0f, () => Roof(10, 24, 5)));
+            // Without its far wall the room's roof, which ends at 23.5, shades the ground out to 35.25.
+            Add("tower-roofed-room-open-end", true, () => { Room(10, 24, 5); OpenFarSide(24, 5); Roof(10, 23, 5); }, 24, 24f,
+                P(17, 0f), P(23, 0f), P(24, 0f), P(35, 0f), P(36, 1f), P(17, 1f, ClearRoofs), P(24, 1f), P(24, 0f, () => Roof(10, 23, 5)));
+            Add("tower-roofed-room-open-door", true, () =>
+                {
+                    Room(10, 24, 5);
+                    foreach (Thing wall in East(24).GetThingList(map).ToArray()) wall.Destroy(DestroyMode.Vanish);
+                    door = (Building_Door)Build(DefDatabase<ThingDef>.GetNamed("Door"), 24, 0);
+                    OpenDoor();
+                    Roof(10, 24, 5);
+                }, 24, 24f, P(23, 0f), P(25, 0f), P(36, 0f), P(37, 1f));
+            // Two walls beside the beam hold the roof up. It ends at 20.5 and shades the ground out to 30.75.
+            Add("tower-roof-past-wall", true, () => { Wall(8); RoofOnSideWalls(16, 20); }, 18, 18f,
+                P(12, 0f), P(13, 1f), P(15, 1f), P(16, 0f), P(20, 0f), P(21, 0f), P(30, 0f), P(31, 1f),
+                P(21, 1f, ClearRoofs), P(21, 0f, () => Roof(16, 20, 4)), P(31, 1f));
             Add("tower-roof-only", true, () => Roof(8, 16, 4), 14, 18f, P(9, 1f), P(12, 1f), P(18, 1f));
             Add("tower-door", true, () => { Wall(8, gap: true); door = (Building_Door)Build(DefDatabase<ThingDef>.GetNamed("Door"), 8, 0); }, 12, 14f,
                 P(9, 0f), P(12, 0f), P(13, 1f), P(9, 1f, OpenDoor), P(12, 1f), P(9, 0f, CloseDoor), P(13, 1f));
@@ -158,6 +185,39 @@ namespace SearchlightLightingHarness
             Add("tower-smoothed-rock", true, () => { Rock(20, 20, "SmoothedGranite"); }, 20, 18f, P(19, 1f), P(21, 0f), P(40, 0f));
             Add("tower-person-past-wall", true, () => { Wall(10); Animal(PawnKindDefOf.Colonist, 20); }, 18, 18f,
                 P(15, 0f), P(16, 1f), P(21, person), P(24, person), P(25, 1f));
+        }
+
+        private void AddCombatExtendedScenes()
+        {
+            const float person = 0.65f;
+            // Combat Extended's suppressed pawns lie down.
+            Add("turret-person-suppressed", false, () => Animal(PawnKindDefOf.Colonist, 10), 16, 12f, P(13, person), P(12, person, Hunker), P(13, 1f));
+            // Shooting counts as crouching, 0.61 cells tall, when the setting is on.
+            Add("turret-person-shooting", false, () => { Animal(PawnKindDefOf.Colonist, 10); Shoot(); CountCrouching(false); }, 16, 12f,
+                P(16, person), P(15, person, () => CountCrouching(true)), P(16, 1f), P(16, person, () => CountCrouching(false)));
+        }
+
+        private Pawn Blocker => (Pawn)props.Last(prop => prop is Pawn);
+
+        private void LieDown() => Blocker.jobs.posture = PawnPosture.LayingOnGroundNormal;
+
+        private void StandUp() => Blocker.jobs.posture = PawnPosture.Standing;
+
+        private void Hunker()
+        {
+            Pawn pawn = Blocker;
+            pawn.jobs.StartJob(JobMaker.MakeJob(DefDatabase<JobDef>.GetNamed("HunkerDown"), pawn), JobCondition.InterruptForced);
+            for (int i = 0; i < 300 && pawn.GetPosture() == PawnPosture.Standing; i++) pawn.jobs.JobTrackerTick();
+            Check(pawn.CurJobDef.defName == "HunkerDown" && pawn.GetPosture() != PawnPosture.Standing, "a suppressed pawn lies down");
+        }
+
+        private void Shoot() => Blocker.jobs.StartJob(JobMaker.MakeJob(JobDefOf.Wait_Combat), JobCondition.InterruptForced);
+
+        private static void CountCrouching(bool on)
+        {
+            object settings = typeof(Building_Searchlight).Assembly.GetType("DirectedSearchlights.SearchlightsMod", true)
+                .GetProperty("Settings", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+            settings.GetType().GetField("crouchingCounts", InstanceFields).SetValue(settings, on);
         }
 
         private void Advance()
@@ -177,7 +237,8 @@ namespace SearchlightLightingHarness
             if (requireCe) CheckAccuracy(scene);
 
             // The probe itself casts a shadow, so photograph the scene without it.
-            probe.Position = origin + new IntVec3(-7, 0, 0);
+            MoveProbe(origin + new IntVec3(-7, 0, 0));
+            Aim(scene.Tower, AimDistance);
             Find.CameraDriver.SetRootPosAndSize(East(scene.View).ToVector3Shifted(), scene.Zoom);
             captureFrame = -1;
             screenshot = Path.Combine(Path.GetDirectoryName(output), scene.Name + ".png");
@@ -188,8 +249,17 @@ namespace SearchlightLightingHarness
         private void MeasureBare()
         {
             bool isTower = turret.Destroyed;
+            (bool tower, int distance, byte light, bool lying)[] cone = ConeCells.Where(c => c.tower == isTower).ToArray();
             (int distance, int side)[] cells = scenes.Where(s => s.Tower == isTower).SelectMany(s => s.Probes).Select(p => (p.Distance, p.Side)).Distinct().ToArray();
-            if (probeIndex > 0)
+            if (probeIndex > cells.Length)
+            {
+                (_, int distance, byte expected, bool lying) = cone[probeIndex - cells.Length - 1];
+                byte light = Published(probe.Position);
+                Record($"cone; tower={isTower}; aim={ConeAim}; distance={distance}; lying={lying}; published={light}");
+                // One stands for any light, where the edge of the cone crosses the person.
+                Check(expected == 1 ? light > 0 : Math.Abs(light - expected) <= 1, $"aimed at {ConeAim}, a person at {distance}{(lying ? ", lying down," : "")} gets {light}, expected {expected}");
+            }
+            else if (probeIndex > 0)
             {
                 (int distance, int side) = cells[probeIndex - 1];
                 Check(probe.Position == East(distance, side), "the probe pawn stayed where it was put");
@@ -200,10 +270,20 @@ namespace SearchlightLightingHarness
             }
             if (probeIndex < cells.Length)
             {
-                probe.Position = East(cells[probeIndex].distance, cells[probeIndex++].side);
+                Aim(isTower, cells[probeIndex].distance);
+                MoveProbe(East(cells[probeIndex].distance, cells[probeIndex++].side));
                 Schedule(probeIndex == 1 ? 60 : SettleTicks);
                 return;
             }
+            if (probeIndex < cells.Length + cone.Length)
+            {
+                Aim(isTower, ConeAim);
+                probe.jobs.posture = cone[probeIndex - cells.Length].lying ? PawnPosture.LayingOnGroundNormal : PawnPosture.Standing;
+                MoveProbe(East(cone[probeIndex++ - cells.Length].distance));
+                Schedule(SettleTicks);
+                return;
+            }
+            probe.jobs.posture = PawnPosture.Standing;
             probeIndex = 0;
             measuringBare = false;
             sceneIndex = scenes.FindIndex(s => s.Tower == isTower);
@@ -221,7 +301,13 @@ namespace SearchlightLightingHarness
             probeIndex = 0;
             built = false;
             bool wasTower = scenes[sceneIndex].Tower;
-            if (++sceneIndex == scenes.Count) { Finish("PASS fresh"); return; }
+            if (++sceneIndex == scenes.Count)
+            {
+                Record($"drawn beam; probes={probesChecked}; away from soft edges={strictProbes}");
+                Check(strictProbes >= probesChecked / 2, "most probes compare the drawing exactly");
+                Finish("PASS fresh");
+                return;
+            }
             if (scenes[sceneIndex].Tower != wasTower)
             {
                 turret.Destroy(DestroyMode.Vanish);
@@ -231,10 +317,25 @@ namespace SearchlightLightingHarness
             Schedule(SettleTicks);
         }
 
+        // The drawn shadow follows the picture of a pawn, which would otherwise slide to the new cell for some frames.
+        private void MoveProbe(IntVec3 cell)
+        {
+            probe.Position = cell;
+            probe.Notify_Teleported();
+        }
+
+        // At once, without waiting for the lamp to tilt.
+        private void Aim(bool isTower, int distance)
+        {
+            Lamp(isTower).SetAimCell(East(distance));
+            typeof(Building_Searchlight).GetField("aimRange", InstanceFields).SetValue(Lamp(isTower), (float)distance);
+        }
+
         private void PlaceProbe(Scene scene)
         {
             scene.Probes[probeIndex].Before?.Invoke();
-            probe.Position = East(scene.Probes[probeIndex].Distance, scene.Probes[probeIndex].Side);
+            Aim(scene.Tower, scene.Probes[probeIndex].Distance);
+            MoveProbe(East(scene.Probes[probeIndex].Distance, scene.Probes[probeIndex].Side));
             Find.CameraDriver.SetRootPosAndSize(probe.Position.ToVector3Shifted(), 14f);
             Schedule(SettleTicks);
         }
@@ -244,20 +345,30 @@ namespace SearchlightLightingHarness
             Building_Searchlight lamp = Lamp(scene.Tower);
             IntVec3 cell = East(expected.Distance, expected.Side);
             string where = $"{scene.Name} at {expected.Distance}, {expected.Side}";
-            Check(lamp.IsOperating && lamp.AimRange == AimDistance && probe.Position == cell, where + ": the lamp and the pawn are in place");
+            Check(lamp.IsOperating && lamp.AimRange == expected.Distance && probe.Position == cell, where + ": the lamp and the pawn are in place");
 
             byte full = bare[(scene.Tower, expected.Distance, expected.Side)];
             byte light = expected.Transmission >= 1f ? full
                 : (byte)Math.Floor(Math.Min(SaturatedIntensity, full) * expected.Transmission + 0.5f);
             float ground = map.glowGrid.GroundGlowAt(cell, ignoreSky: true);
             Color32 color = map.glowGrid.VisualGlowAt(cell);
-            int level = MeshLevel(lamp, cell);
-            Record($"{where}; expected={expected.Transmission:F2}/{light}; published={Published(cell)}; ground={ground:F4}; color={color}; drawnLevel={level}");
+            float drawn = new DrawnBeam(lamp).Transmission(cell, out _, out bool nearEdge);
+            if (!nearEdge) strictProbes++;
+            probesChecked++;
+            Record($"{where}; expected={expected.Transmission:F2}/{light}; published={Published(cell)}; ground={ground:F4}; color={color}; drawn={drawn:F3}; nearEdge={nearEdge}");
             Check(Math.Abs(Published(cell) - light) <= 1, $"{where}: expected light {light}, found {Published(cell)}");
+            if (color.r != color.g || color.g != color.b)
+                Record($"{where}: other light; tick={Find.TickManager.TicksGame}; sources=" + string.Join(", ", map.listerThings.AllThings
+                    .Where(thing => (thing is Fire || thing.TryGetComp<CompGlower>() != null) && thing.Position.DistanceTo(cell) < 25f)
+                    .Select(thing => $"{thing.ThingID}@{thing.Position - origin}")) +
+                    "; pawns=" + string.Join(", ", map.mapPawns.AllPawnsSpawned.Where(pawn => pawn != probe && pawn != shooter && !props.Contains(pawn))
+                    .Select(pawn => $"{pawn.ThingID}({pawn.Faction?.def.defName})@{pawn.Position - origin} {pawn.CurJobDef?.defName}")));
             Check(color.r == color.g && color.g == color.b, $"{where}: only the searchlight lights this cell, found {color}");
             Check(Math.Abs(ground - Math.Min(0.5f, color.r * (3.6f / 255f))) < 0.01f && Math.Abs(color.r - light) <= 1,
                 $"{where}: the game reads the published light, found {ground} and {color}");
-            Check(level == Mathf.RoundToInt(expected.Transmission * 15f), $"{where}: the drawn beam has transmission level {level}");
+            // The middle of a soft edge lies on the sampled edge, so near one the drawing is off by half the step at most.
+            Check(Math.Abs(drawn - expected.Transmission) < (nearEdge ? 0.51f : 0.01f),
+                $"{where}: the drawn beam lets {drawn} of the light through");
             if (requireCe) penalties.Add(LightingShift(cell));
         }
 
@@ -303,31 +414,6 @@ namespace SearchlightLightingHarness
             NextScene();
         }
 
-        // Transmission level of the drawn beam over a cell's center. 0 where nothing is drawn.
-        private int MeshLevel(Building_Searchlight lamp, IntVec3 cell)
-        {
-            object renderer = typeof(Building_Searchlight).GetField("beamRenderer", InstanceFields).GetValue(lamp);
-            var mesh = (Mesh)renderer.GetType().GetField("mesh", InstanceFields).GetValue(renderer);
-            Check(mesh != null, "the beam was drawn");
-            Vector3[] vertices = mesh.vertices;
-            Vector2[] uv = mesh.uv;
-            int[] triangles = mesh.triangles;
-            // Slightly beside the center line, which is an edge between two strips, and slightly outward:
-            // some shadows end exactly at a cell's center, which then counts as lit.
-            Vector3 point = cell.ToVector3Shifted() + new Vector3(0.01f, 0f, 0.003f);
-            for (int i = 0; i < triangles.Length; i += 3)
-            {
-                Vector3 a = vertices[triangles[i]], b = vertices[triangles[i + 1]], c = vertices[triangles[i + 2]];
-                float area = Cross(a, b, c);
-                if (Math.Abs(area) < 0.000001f || Cross(a, b, point) * area < 0f || Cross(b, c, point) * area < 0f || Cross(c, a, point) * area < 0f) continue;
-                Vector2 tile = uv[triangles[i]];
-                return Mathf.FloorToInt(tile.x * 4f) + 4 * Mathf.FloorToInt(tile.y * 4f);
-            }
-            return 0;
-        }
-
-        private static float Cross(Vector3 a, Vector3 b, Vector3 c) => (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
-
         private static float LampHeight(string name) =>
             (float)typeof(Building_Searchlight).GetField(name, BindingFlags.Static | BindingFlags.NonPublic).GetRawConstantValue();
 
@@ -368,6 +454,22 @@ namespace SearchlightLightingHarness
                 if (x == near || x == far || Math.Abs(z) == halfDepth) Build(ThingDefOf.Wall, x, z);
         }
 
+        private void OpenFarSide(int far, int halfDepth)
+        {
+            for (int z = 1 - halfDepth; z < halfDepth; z++)
+                foreach (Thing wall in East(far, z).GetThingList(map).ToArray()) if (wall is Building) wall.Destroy(DestroyMode.Vanish);
+        }
+
+        private void RoofOnSideWalls(int near, int far)
+        {
+            for (int x = near; x <= far; x++)
+            {
+                Build(ThingDefOf.Wall, x, -5);
+                Build(ThingDefOf.Wall, x, 5);
+            }
+            Roof(near, far, 4);
+        }
+
         private void Rock(int near, int far, string defName)
         {
             for (int x = near; x <= far; x++)
@@ -392,7 +494,7 @@ namespace SearchlightLightingHarness
 
         private void ClearWalls()
         {
-            foreach (Thing prop in props) prop.Destroy(DestroyMode.Vanish);
+            foreach (Thing prop in props) if (!prop.Destroyed) prop.Destroy(DestroyMode.Vanish);
             props.Clear();
         }
 

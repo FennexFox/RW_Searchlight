@@ -13,16 +13,15 @@ namespace DirectedSearchlights
         ObstacleScan,
         BeamTrace,
         VisualBuild,
-        LaneConstruction,
-        LaneSort,
-        BuildShadowedMesh,
-        VisualHits,
         CollectHits,
         PawnPolling,
         PawnInvalidation,
         SampleLight,
         Draw,
-        MeshUpload
+        MeshUpload,
+        Outline,
+        ShadeCover,
+        ShadeCombine
     }
 
     internal enum OpticsProfileCounter
@@ -34,22 +33,16 @@ namespace DirectedSearchlights
         ShadowCellsWithThings,
         CoverCellsCaptured,
         ObstacleCellsScanned,
-        ObstacleCandidatesChecked,
         RayTraceCalls,
         RayCellTests,
-        LanesBuilt,
-        LaneSorts,
-        VisualHitsCalls,
         CollectHitsCalls,
         ShadowCoverCandidates,
         ShadowIntersectionTests,
-        VisualCoverHits,
         ShadowHits,
         DrawCalls,
         MeshBuilds,
+        ShadeBuilds,
         MeshUploads,
-        MeshVertices,
-        MeshTriangles,
         PawnPollCalls,
         PawnPollCandidates,
         PawnInvalidationCalls,
@@ -114,6 +107,12 @@ namespace DirectedSearchlights
         internal static void Add(OpticsProfileCounter counter, long amount = 1)
         {
             if (enabled && amount != 0) Interlocked.Add(ref counterValues[(int)counter], amount);
+        }
+
+        // For counts inside a ray, where an interlocked add would cost more than the work it counts. Main thread only.
+        internal static void AddUnshared(OpticsProfileCounter counter, long amount)
+        {
+            if (enabled) counterValues[(int)counter] += amount;
         }
 
         internal static long ReadCounter(string name)

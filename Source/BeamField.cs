@@ -20,17 +20,12 @@ namespace DirectedSearchlights
         private float diameter;
         private int lastRebuildTick = int.MinValue;
         private bool needsVisualClipping;
-        private CellRect obstacleBounds;
-        private int cachedEdificeRevision;
-        private readonly List<IntVec3> obstacles = new List<IntVec3>();
         private readonly List<IntVec3> relevantBlockers = new List<IntVec3>();
         private readonly List<IntVec3> previousRelevantBlockers = new List<IntVec3>();
         private readonly List<IntVec3> retainedRayEdifices = new List<IntVec3>();
         private Map retainedMap;
         private IntVec3 retainedFrom, retainedTo;
         private int retainedRevision;
-        private bool hasObstacleCache;
-        internal int ObstacleScanCount { get; private set; }
         internal int RetainedRayTraceCount { get; private set; }
         private CellRect reachedBounds;
         private bool hasReachedBounds;
@@ -38,19 +33,20 @@ namespace DirectedSearchlights
         private readonly Func<int, int, bool> visualSnapshotTransparency;
         // For a lamp taller than a wall, how the light passes over the cells under the beam.
         private readonly float wallShadowScale;
+        private readonly float lampHeight;
         private readonly Func<int, int, BeamCell> currentMapCell;
         // The end of the ray being sampled, relative to the lamp.
-        private float sampledX, sampledZ;
+        private bool sampledPastWall;
         // The map's own grid, kept for those rays.
         private Building[] edifices;
         private int mapSizeX, mapSizeZ;
-        private readonly Func<int, int, BeamCell> visualSnapshotCell;
         private int publishedSurroundings;
         // Opaque cells in scan order, published every tick. Only a mesh build looks cells up, so the set is filled then.
         private List<int> visualOpaqueCells = new List<int>();
         private List<int> nextOpaqueCells = new List<int>();
         private readonly HashSet<int> visualOpaqueLookup = new HashSet<int>();
-        private readonly Dictionary<int, bool> sampledPawnCells = new Dictionary<int, bool>();
+        // Whether light reaches a cell, and up to which height that was asked.
+        private readonly Dictionary<int, (float Height, bool Reached)> sampledPawnCells = new Dictionary<int, (float, bool)>();
         private bool combatExtendedActive;
         private BeamPose pose;
         private Pawn trackedPawn;
@@ -60,6 +56,8 @@ namespace DirectedSearchlights
         private Map sampledMap;
         private bool hasSampleSnapshot;
         private bool hasPotentialBlockingLane;
+        // How far along the beam the first cell that can block it lies.
+        private float nearestBlocker;
         private readonly BeamShadowField shadows;
         private bool shadowsDirty;
         internal int ShadowInvalidationRebuildCount { get; private set; }
@@ -69,24 +67,23 @@ namespace DirectedSearchlights
         internal int VisualRevision { get; private set; }
         internal BeamPose Pose => pose;
         internal BeamShadowField Shadows => shadows;
-        internal IReadOnlyList<IntVec3> Blockers => relevantBlockers;
         internal bool NeedsVisualClipping => needsVisualClipping;
         internal bool HasReachedBounds => hasReachedBounds;
         internal bool LightsOverWalls => !float.IsPositiveInfinity(wallShadowScale);
         internal float WallShadowScale => wallShadowScale;
         // Opaque cells as of the last publish, so a draw never mixes in later map changes.
-        // Call PrepareSnapshot first.
+        // Only for a lamp that does not light over walls. Call PrepareSnapshot first.
         internal Func<int, int, bool> SnapshotTransparency => visualSnapshotTransparency;
 
         public BeamField(float lampHeight = Building_Searchlight.TurretLampHeight)
         {
+            this.lampHeight = lampHeight;
             shadows = new BeamShadowField(lampHeight);
             wallShadowScale = BeamShadowGeometry.ShadowScale(lampHeight, BeamShadowGeometry.WallHeight);
             // Reused by every simulated cell ray; avoid a closure allocation per sample.
             currentMapTransparency = IsCurrentMapCellTransparent;
             visualSnapshotTransparency = IsVisualSnapshotCellTransparent;
             currentMapCell = CurrentMapCell;
-            visualSnapshotCell = VisualSnapshotCell;
         }
 
         public void Update(Map newMap, IntVec3 newOrigin, float newHeading, float newRange, float newDiameter)
@@ -127,7 +124,6 @@ namespace DirectedSearchlights
                 combatExtendedActive = newMap != null &&
                     LoadedModManager.RunningModsListForReading.Any(mod =>
                         string.Equals(mod.PackageIdPlayerFacing, CombatExtendedPackageId, StringComparison.OrdinalIgnoreCase));
-            if (map != newMap || origin != newOrigin || newRange <= 0f) hasObstacleCache = false;
             if (map != newMap) searchlights = newMap?.GetComponent<SearchlightMap>();
             if (map != newMap)
             {
@@ -172,13 +168,14 @@ namespace DirectedSearchlights
 #if OPTICS_PROFILER
                 OpticsProfiler.Add(OpticsProfileCounter.ReceiverSampleTests);
 #endif
-                if (TrySampleIntensity(trackedPawnOffset.x, trackedPawnOffset.y, out byte trackedIntensity,
+                float height = BeamShadowField.Height(trackedPawn);
+                if (TrySampleIntensity(trackedPawnOffset.x, trackedPawnOffset.y, height, out byte trackedIntensity,
                     trackedPawn.thingIDNumber))
                 {
                     // Ground glow is indexed by the occupied cell even while the
                     // pawn's subcell position has crossed its center or boundary.
                     PublishSample(destination, map.cellIndices.CellToIndex(trackedPawnCell), trackedIntensity);
-                    if (combatExtendedActive) SampleNeighbors(trackedPawnCell, destination);
+                    if (combatExtendedActive) SampleNeighbors(trackedPawnCell, height, destination);
                 }
             }
 
@@ -190,31 +187,37 @@ namespace DirectedSearchlights
             {
                 Pawn pawn = pawns[i];
                 if (!pawn.Spawned || ReferenceEquals(pawn, trackedPawn)) continue;
-                if (SampleCellCenter(pawn.Position, destination) && combatExtendedActive)
-                    SampleNeighbors(pawn.Position, destination);
+                // Most pawns are nowhere near the beam. Their height matters only inside it.
+                IntVec3 cell = pawn.Position;
+                if (!pose.TryGetLane(cell.x - origin.x, cell.z - origin.z, out _, out _)) continue;
+                float height = BeamShadowField.Height(pawn);
+                if (SampleCellCenter(cell, height, destination) && combatExtendedActive)
+                    SampleNeighbors(cell, height, destination);
             }
         }
 
-        private void SampleNeighbors(IntVec3 center, Dictionary<int, byte> destination)
+        private void SampleNeighbors(IntVec3 center, float height, Dictionary<int, byte> destination)
         {
-            // CE reads surrounding cell centers with independent coverage rays.
+            // CE averages the light of the cells around its target. Ask how much would fall on the pawn there, not on
+            // the ground, or a pawn whose body is lit above dark ground would count as standing in the dark.
             for (int dx = -1; dx <= 1; dx++)
             for (int dz = -1; dz <= 1; dz++)
                 if (dx != 0 || dz != 0)
-                    SampleCellCenter(new IntVec3(center.x + dx, 0, center.z + dz), destination);
+                    SampleCellCenter(new IntVec3(center.x + dx, 0, center.z + dz), height, destination);
         }
 
-        private bool SampleCellCenter(IntVec3 cell, Dictionary<int, byte> destination)
+        private bool SampleCellCenter(IntVec3 cell, float height, Dictionary<int, byte> destination)
         {
 #if OPTICS_PROFILER
             OpticsProfiler.Add(OpticsProfileCounter.ReceiverSampleTests);
 #endif
             if (!reachedBounds.Contains(cell) || !cell.InBounds(map)) return false;
             int index = map.cellIndices.CellToIndex(cell);
-            if (sampledPawnCells.TryGetValue(index, out bool reached)) return reached;
+            if (sampledPawnCells.TryGetValue(index, out (float Height, bool Reached) sampled) && sampled.Height == height)
+                return sampled.Reached;
 
-            reached = TrySampleIntensity(cell.x - origin.x, cell.z - origin.z, out byte intensity);
-            sampledPawnCells.Add(index, reached);
+            bool reached = TrySampleIntensity(cell.x - origin.x, cell.z - origin.z, height, out byte intensity);
+            sampledPawnCells[index] = (height, reached);
             PublishSample(destination, index, intensity);
             return reached;
         }
@@ -225,19 +228,38 @@ namespace DirectedSearchlights
                 destination[index] = intensity;
         }
 
-        private bool TrySampleIntensity(float relativeX, float relativeZ, out byte intensity, int? receiverThingId = null)
+        private bool TrySampleIntensity(float relativeX, float relativeZ, float height, out byte intensity, int? receiverThingId = null)
         {
             intensity = 0;
             if (!pose.TryGetLane(relativeX, relativeZ, out float lane, out float depth)) return false;
-            if (hasPotentialBlockingLane)
+            // Settle what the light passes above before looking for walls and shadows.
+            byte unshaded = BeamLightField.IntensityAt(pose, lane, depth, height);
+            if (unshaded == 0) return false;
+            if (!Reaches(relativeX, relativeZ, lane, depth)) return false;
+
+            intensity = unshaded;
+            float transmission = shadows.Transmission(lane, depth, receiverThingId);
+            if (transmission < 1f) intensity = BeamShadowGeometry.ApplyTransmission(intensity, transmission);
+            return true;
+        }
+
+        /// <summary>The share of the light that walls, roofs and shadows let through to a pawn at a point.</summary>
+        internal float ShareReaching(float relativeX, float relativeZ, Pawn pawn)
+            => pose.TryGetLane(relativeX, relativeZ, out float lane, out float depth) && Reaches(relativeX, relativeZ, lane, depth)
+                ? shadows.Transmission(lane, depth, pawn.thingIDNumber) : 0f;
+
+        // Whether walls, roofs and rock let the light through to a point.
+        private bool Reaches(float relativeX, float relativeZ, float lane, float depth)
+        {
+            // A ray that ends in front of every blocker needs no tracing. One cell covers the extent of a blocker.
+            if (hasPotentialBlockingLane && depth + BeamPose.LensForward + 1f >= nearestBlocker)
             {
                 if (!pose.GetSampleRay(relativeX, relativeZ, lane, out float rayX, out float rayZ,
                     out float rayLength, out float offsetX, out float offsetZ)) return false;
                 if (LightsOverWalls)
                 {
                     float rayScale = depth > 0f ? rayLength / depth : 1f;
-                    sampledX = relativeX;
-                    sampledZ = relativeZ;
+                    sampledPastWall = false;
                     if (!BeamGrid.TraceOver(origin.x, origin.z, rayX, rayZ, rayLength, currentMapCell, wallShadowScale,
                         WallShadowOffset(rayScale), offsetX, offsetZ)) return false;
                 }
@@ -248,28 +270,58 @@ namespace DirectedSearchlights
                     if (reached < rayLength - 0.0001f) return false;
                 }
             }
-
-            intensity = BeamLightField.IntensityAt(pose, lane, depth);
-            if (shadows.HasCover)
-            {
-                float transmission = shadows.Transmission(lane, depth, receiverThingId);
-                intensity = BeamShadowGeometry.ApplyTransmission(intensity, transmission);
-            }
             return true;
         }
 
         // Shadow lengths count from the lamp's center, and rays start at the lens.
         internal float WallShadowOffset(float rayScale) => BeamPose.LensForward * rayScale * (wallShadowScale - 1f);
 
-        internal void PrepareSnapshot()
+        /// <summary>
+        /// Prepares the opaque cells of the last publish for tracing the drawn beam, for a lamp that lights over walls
+        /// together with the roofs. Returns the depth past which nothing is in the way.
+        /// </summary>
+        internal float PrepareSnapshot(BeamCells cells)
         {
-            visualOpaqueLookup.Clear();
-            for (int i = 0; i < visualOpaqueCells.Count; i++) visualOpaqueLookup.Add(visualOpaqueCells[i]);
+            float farthest = 0f;
+            if (LightsOverWalls) farthest = CaptureRoofs(cells);
+            else visualOpaqueLookup.Clear();
+            foreach (int key in visualOpaqueCells)
+            {
+                // Cells that the light passes over are inverted, see ScanBlockers.
+                int index = key < 0 ? ~key : key, x = index % mapSizeX, z = index / mapSizeX;
+                if (LightsOverWalls) cells.Set(x, z, key < 0 ? BeamCell.Wall : BeamCell.Solid);
+                else visualOpaqueLookup.Add(index);
+                farthest = Math.Max(farthest, (x - origin.x) * pose.ForwardX + (z - origin.z) * pose.ForwardZ);
+            }
+            // The edge of the map ends the light too.
+            bool insideMap = reachedBounds.minX >= 0 && reachedBounds.minZ >= 0 && reachedBounds.maxX < mapSizeX && reachedBounds.maxZ < mapSizeZ;
+            // Past the center of the farthest cell, add its own extent.
+            return insideMap ? Math.Min(pose.ReachDepth, farthest + 1f) : pose.ReachDepth;
         }
 
-        // Copies the cells under the beam for the mesh. Opaque cells are those of the last publish.
-        internal void CaptureCells(BeamCells cells)
-            => cells.Fill(reachedBounds.minX, reachedBounds.minZ, reachedBounds.Width, reachedBounds.Height, visualSnapshotCell);
+        // Copies the roofs over the cells that ScanBlockers searches, and returns how far they go.
+        private float CaptureRoofs(BeamCells cells)
+        {
+            cells.Reset(reachedBounds.minX, reachedBounds.minZ, reachedBounds.Width, reachedBounds.Height);
+            RoofGrid roofs = map.roofGrid;
+            float farthest = 0f;
+            int last = pose.LastScanRow(pose.ReachDepth, 1f);
+            for (int row = -1; row <= last; row++)
+            {
+                int major = row * pose.ScanMajorSign;
+                float center = row * pose.ScanMinorComponent / pose.ScanMajorMagnitude, span = pose.BlockerRowHalfSpan(row);
+                for (int minor = Mathf.CeilToInt(center - span), end = Mathf.FloorToInt(center + span); minor <= end; minor++)
+                {
+                    int x = pose.ScanXMajor ? major : minor, z = pose.ScanXMajor ? minor : major;
+                    int cellX = origin.x + x, cellZ = origin.z + z;
+                    if ((uint)cellX >= (uint)mapSizeX || (uint)cellZ >= (uint)mapSizeZ) continue;
+                    bool roofed = roofs.Roofed(cellZ * mapSizeX + cellX);
+                    cells.Set(cellX, cellZ, roofed ? BeamCell.Roofed : BeamCell.Open);
+                    if (roofed) farthest = Math.Max(farthest, x * pose.ForwardX + z * pose.ForwardZ);
+                }
+            }
+            return farthest;
+        }
 
         // Whether a lamp of this height can light the ground at a cell. A lamp taller than a wall
         // shines over it, so this differs from the low line of sight below.
@@ -342,6 +394,7 @@ namespace DirectedSearchlights
             relevantBlockers.Clear();
             nextOpaqueCells.Clear();
             hasPotentialBlockingLane = false;
+            nearestBlocker = float.PositiveInfinity;
             needsVisualClipping = false;
             if (map == null || !origin.InBounds(map) || range <= 0f)
             {
@@ -349,15 +402,12 @@ namespace DirectedSearchlights
                 return;
             }
 
-            pose = new BeamPose(origin.x, origin.z, heading, range, diameter);
+            pose = new BeamPose(origin.x, origin.z, heading, range, diameter, lampHeight);
             if (pose.BodyLength <= 0f)
             {
                 PublishOptics(forceSampleRefresh);
                 return;
             }
-            // This envelope includes short-aim negative-Spread convergence. If
-            // that bound changes, keep those poses on eager exact clipping until
-            // the deferred blocker snapshot covers their wider lanes.
             pose.GetVisualBounds(out float visualMinX, out float visualMinZ,
                 out float visualMaxX, out float visualMaxZ);
             int minX = Mathf.FloorToInt(visualMinX) - 1;
@@ -369,57 +419,49 @@ namespace DirectedSearchlights
 
             // Edifice membership includes natural rock. Snapshot transparency
             // for deferred visual traces while the simulation keeps its live map callback.
-            int edificeRevision = searchlights.EdificeRevision;
-            // In unobstructed space every strip reaches its analytical rounded tip.
             // Keep the supercover trace for beams touching blockers or the map edge.
             // A sub-cell focus narrower than the lens can send converging strips
             // across the axis beyond the focus, outside the ordinary sector.
             bool needsClipping = pose.Spread < 0f || minX < 0 || minZ < 0 || maxX >= map.Size.x || maxZ >= map.Size.z;
-            if (ScanBlockers(minX, minZ, maxX, maxZ, edificeRevision)) needsClipping = true;
+            if (ScanBlockers()) needsClipping = true;
             hasPotentialBlockingLane = relevantBlockers.Count > 0;
             needsVisualClipping = needsClipping;
             PublishOptics(forceSampleRefresh);
         }
 
-        // Collects the opaque cells in the beam's bounds, and returns whether any can clip it.
-        private bool ScanBlockers(int minX, int minZ, int maxX, int maxZ, int edificeRevision)
+        // Collects the opaque cells under and next to the beam, and returns whether any can clip it.
+        private bool ScanBlockers()
         {
 #if OPTICS_PROFILER
             using OpticsProfiler.Scope scanScope = OpticsProfiler.Measure(OpticsProfileStage.ObstacleScan);
 #endif
-            if (!hasObstacleCache || cachedEdificeRevision != edificeRevision
-                || minX < obstacleBounds.minX || maxX > obstacleBounds.maxX
-                || minZ < obstacleBounds.minZ || maxZ > obstacleBounds.maxZ)
+            bool alongX = pose.ScanXMajor;
+            int majorOrigin = alongX ? origin.x : origin.z, minorOrigin = alongX ? origin.z : origin.x;
+            int majorSize = alongX ? mapSizeX : mapSizeZ, minorSize = alongX ? mapSizeZ : mapSizeX;
+            int majorStep = alongX ? 1 : mapSizeX, minorStep = alongX ? mapSizeX : 1;
+            int last = pose.LastScanRow(pose.ReachDepth, 1f);
+            for (int row = -1; row <= last; row++)
             {
-                obstacleBounds = reachedBounds.ExpandedBy(2);
-                obstacles.Clear();
-                for (int x = Mathf.Max(0, obstacleBounds.minX); x <= Mathf.Min(map.Size.x - 1, obstacleBounds.maxX); x++)
-                for (int z = Mathf.Max(0, obstacleBounds.minZ); z <= Mathf.Min(map.Size.z - 1, obstacleBounds.maxZ); z++)
+                int major = row * pose.ScanMajorSign, majorCell = majorOrigin + major;
+                if ((uint)majorCell >= (uint)majorSize) continue;
+                float center = row * pose.ScanMinorComponent / pose.ScanMajorMagnitude, span = pose.BlockerRowHalfSpan(row);
+                int minor = Math.Max(Mathf.CeilToInt(center - span), -minorOrigin);
+                int end = Math.Min(Mathf.FloorToInt(center + span), minorSize - 1 - minorOrigin);
+                int index = majorCell * majorStep + (minorOrigin + minor) * minorStep;
+#if OPTICS_PROFILER
+                OpticsProfiler.Add(OpticsProfileCounter.ObstacleCellsScanned, Math.Max(0, end - minor + 1));
+#endif
+                for (; minor <= end; minor++, index += minorStep)
                 {
-                    IntVec3 cell = new IntVec3(x, 0, z);
-                    if (cell != origin && cell.GetEdifice(map) != null) obstacles.Add(cell);
+                    Building edifice = edifices[index];
+                    if (edifice == null || (major == 0 && minor == 0) || edifice.CanBeSeenOver()) continue;
+                    // One list holds both kinds of opaque cell. Those the light passes over are inverted.
+                    nextOpaqueCells.Add(!LightsOverWalls || edifice.def.mineable ? index : ~index);
+                    int x = alongX ? major : minor, z = alongX ? minor : major;
+                    if (!pose.IsPotentialBlockerCell(x, z)) continue;
+                    relevantBlockers.Add(new IntVec3(origin.x + x, 0, origin.z + z));
+                    nearestBlocker = Math.Min(nearestBlocker, x * pose.ForwardX + z * pose.ForwardZ);
                 }
-#if OPTICS_PROFILER
-                OpticsProfiler.Add(OpticsProfileCounter.ObstacleCellsScanned,
-                    CellRect.WholeMap(map).ClipInsideRect(obstacleBounds).Area);
-#endif
-                hasObstacleCache = true;
-                cachedEdificeRevision = edificeRevision;
-                ObstacleScanCount++;
-            }
-
-#if OPTICS_PROFILER
-            OpticsProfiler.Add(OpticsProfileCounter.ObstacleCandidatesChecked, obstacles.Count);
-#endif
-            foreach (IntVec3 cell in obstacles)
-            {
-                int x = cell.x, z = cell.z;
-                if (x < minX || x > maxX || z < minZ || z > maxZ) continue;
-                int index = z * mapSizeX + x;
-                Building edifice = edifices[index];
-                if (edifice == null || edifice.CanBeSeenOver()) continue;
-                nextOpaqueCells.Add(!LightsOverWalls || edifice.def.mineable ? index : ~index);
-                if (pose.IsPotentialBlockerCell(x - origin.x, z - origin.z)) relevantBlockers.Add(cell);
             }
             return relevantBlockers.Count > 0;
         }
@@ -485,36 +527,21 @@ namespace DirectedSearchlights
 
         private bool IsVisualSnapshotCellTransparent(int x, int z)
         {
-            IntVec3 cell = new IntVec3(x, 0, z);
-            return cell.InBounds(map) && !visualOpaqueLookup.Contains(OpaqueKey(map, cell, true));
+            return (uint)x < (uint)mapSizeX && (uint)z < (uint)mapSizeZ && !visualOpaqueLookup.Contains(z * mapSizeX + x);
         }
 
-        // The cell for a ray that only asks whether its end is lit. A roof darkens nothing but its own
-        // cell, so roofs matter next to the end alone, and most cells need a single array read.
+        // The cell for one sampled ray. Roofs shade only past a wall, so until then a cell needs a single array read.
         private BeamCell CurrentMapCell(int x, int z)
         {
             if ((uint)x >= (uint)mapSizeX || (uint)z >= (uint)mapSizeZ) return BeamCell.Solid;
             int index = z * mapSizeX + x;
             Building edifice = edifices[index];
             if (edifice != null && !edifice.CanBeSeenOver())
+            {
+                sampledPastWall = true;
                 return edifice.def.mineable ? BeamCell.Solid : BeamCell.Wall;
-            return Mathf.Abs(x - origin.x - sampledX) <= 1f && Mathf.Abs(z - origin.z - sampledZ) <= 1f &&
-                map.roofGrid.Roofed(index) ? BeamCell.Roofed : BeamCell.Open;
-        }
-
-        private BeamCell VisualSnapshotCell(int x, int z)
-        {
-            IntVec3 cell = new IntVec3(x, 0, z);
-            if (!cell.InBounds(map) || visualOpaqueLookup.Contains(OpaqueKey(map, cell, true))) return BeamCell.Solid;
-            if (visualOpaqueLookup.Contains(OpaqueKey(map, cell, false))) return BeamCell.Wall;
-            return cell.Roofed(map) ? BeamCell.Roofed : BeamCell.Open;
-        }
-
-        // One list holds both kinds of opaque cell: those that end the light and those it passes over.
-        private static int OpaqueKey(Map map, IntVec3 cell, bool solid)
-        {
-            int index = map.cellIndices.CellToIndex(cell);
-            return solid ? index : ~index;
+            }
+            return sampledPastWall && map.roofGrid.Roofed(index) ? BeamCell.Roofed : BeamCell.Open;
         }
 
         private static BeamCell CellAt(Map map, int x, int z)

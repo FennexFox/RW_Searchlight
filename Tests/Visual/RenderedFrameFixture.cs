@@ -588,9 +588,12 @@ namespace SearchlightVisualHarness
             return $"frame-timing; scene={scene.ToLowerInvariant()}; speed={speed.ToString().ToLowerInvariant()}; " +
                 $"frames={sorted.Length}; medianMs={median:F3}; p95Ms={p95:F3}; medianFps={1000d / median:F1}; " +
                 $"draws={after.DrawCalls - before.DrawCalls}; meshBuilds={after.MeshBuilds - before.MeshBuilds}; " +
-                $"meshUploads={after.MeshUploads - before.MeshUploads}; meshVertices={after.MeshVertices - before.MeshVertices}; drawStageCalls={after.DrawStageCalls - before.DrawStageCalls}; " +
+                $"meshUploads={after.MeshUploads - before.MeshUploads}; perUploadMs={(buildMs + uploadMs) / Math.Max(1, after.MeshUploads - before.MeshUploads):F3}; drawStageCalls={after.DrawStageCalls - before.DrawStageCalls}; " +
                 $"drawStageMs={drawMs:F2}; " +
-                $"visualBuildStageMs={buildMs:F2}; meshUploadStageMs={uploadMs:F2}";
+                $"visualBuildStageMs={buildMs:F2}; meshUploadStageMs={uploadMs:F2}; stages=" +
+                // Time outside nested stages.
+                string.Join(",", after.Exclusive.Select(stage => (stage.Key, Ms: (stage.Value - before.Exclusive[stage.Key]) * 1000d / Stopwatch.Frequency))
+                    .Where(stage => stage.Ms >= 0.05d).OrderByDescending(stage => stage.Ms).Select(stage => $"{stage.Key}:{stage.Ms:F2}"));
         }
 
         private static double Percentile50(double[] sorted)
@@ -661,11 +664,12 @@ namespace SearchlightVisualHarness
                     DrawCalls = ReadCounter("DrawCalls"),
                     MeshBuilds = ReadCounter("MeshBuilds"),
                     MeshUploads = ReadCounter("MeshUploads"),
-                    MeshVertices = ReadCounter("MeshVertices"),
                     DrawTicks = ReadStageInclusive("Draw"),
                     VisualBuildTicks = ReadStageInclusive("VisualBuild"),
                     MeshUploadTicks = ReadStageInclusive("MeshUpload"),
-                    DrawStageCalls = ReadStageCalls("Draw")
+                    DrawStageCalls = ReadStageCalls("Draw"),
+                    Exclusive = ((string[])type.GetProperty("StageNames", StaticFlags).GetValue(null, null))
+                        .ToDictionary(name => name, name => Convert.ToInt64(RequireMethod("ReadStageExclusiveTicks").Invoke(null, new object[] { name })))
                 };
             }
 
@@ -686,11 +690,11 @@ namespace SearchlightVisualHarness
             internal long DrawCalls;
             internal long MeshBuilds;
             internal long MeshUploads;
-            internal long MeshVertices;
             internal long DrawTicks;
             internal long VisualBuildTicks;
             internal long MeshUploadTicks;
             internal long DrawStageCalls;
+            internal Dictionary<string, long> Exclusive;
         }
     }
 }

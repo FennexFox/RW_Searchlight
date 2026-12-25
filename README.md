@@ -106,11 +106,29 @@ zoom: it remains based on the aim distance. With the default four-cell
 diameter, a turret's beam is about two cells wide where it is blocked halfway along a
 60-cell aim.
 
+The light is a cone from the lamp down to the aim point, so it passes above the
+ground close to the lamp. Past the aim point it thins out, and it ends at twice
+the aim distance at the latest. At the default diameter, this ground is lit
+along the middle of the beam, in cells from the lamp:
+
+| Aim distance | Turret | Tower |
+|---|---|---|
+| 10 | 5 to 20 | 7 to 17 |
+| 30 | 15 to 60 | 22 to 46 |
+| 60 | 30 to 120 | 45 to 90 |
+
+A pawn in front of the lit ground can still reach up into the cone. It gets
+light by the share of its height that is inside: a little when only the head
+is lit, all of it where the lit ground begins. With an aim of 30 cells, this
+starts for a human about 8 cells from a turret and 19 from a tower. The part of
+the pawn's picture inside the cone is drawn lit, from the head down, while the
+ground around it stays dark. A pawn lying down is lit evenly.
+
 The beam gives gameplay light to every spawned pawn it reaches, including
-animals and friendlies. The beam and shadows remain visible across the ground.
+animals and friendlies. The drawn beam lights the ground in its own color.
 In vanilla only the occupied pawn cell receives gameplay light. With Combat
 Extended, each reached pawn also samples the surrounding eight cells used by
-CE, clipped to the physical beam, range and cover. Contributions move with the
+CE at that pawn's height, clipped to the cone, walls and cover. Contributions move with the
 pawns. Overlapping searchlights use the strongest contribution. All other
 ground stays dark for the game's light checks, even at the end of the beam.
 
@@ -131,21 +149,31 @@ The shadow's length depends on height. The turret's lamp counts as 2 cells
 high and the tower's as 6. Behind an object, the shadow ends at
 `distance from the lamp to the object's far side * lamp height / (lamp height - object height)`.
 An object as tall as the lamp, or taller, shades to the end of the beam.
+Drawn shadows have soft edges that widen with distance, and a walking pawn's
+shadow moves smoothly with it. The game's light is still counted by cell.
 
 | Object | Height in cells |
 |---|---|
 | Wall, closed door | 2 |
 | Partial cover | Its cover value, such as 0.5 for a stone chunk |
 | Pawn | Square root of its body size: hare 0.45, human 1, elephant 2 |
+| Pawn lying down, asleep or downed | 0.3 of its standing height |
+
+Pawns that Combat Extended (CE) suppresses lie down, so they count as lying.
+CE also treats pawns as crouching while they shoot, reload or give first aid,
+although they are drawn standing. With CE, **Lower crouching pawns** in Mod
+Settings gives them CE's crouching height, about 0.6 for a human in the open and
+higher beside cover. It is off by default.
 
 A human 10 cells from the lamp shades the next 10 cells for a turret and 2 for
 a tower. The strip behind a wall is 2 cells long when the tower stands 4 cells
 from it, and 10 cells long at 20.
 
-Light that has passed over a wall does not reach roofed cells. Natural rock and
+Light that has passed over a wall does not reach roofed cells, and a roof there
+shades the ground behind it like a wall. Natural rock and
 the edge of the map stop the tower's light completely.
 
-Combat Extended (CE) combines this light with the shooter's night-vision
+CE combines this light with the shooter's night-vision
 capability. On RimWorld 1.7 the lighting checks used a CE 17.0 development
 snapshot.
 
@@ -155,10 +183,8 @@ cost is for long-range tracking, and for the tower's additional detection
 ability and light over walls.
 See [the power comparison](docs/verification/power-balance.md).
 
-The beam has a rounded visual falloff beyond the aim point. At the
-default diameter, the visible cap can extend up to 2 cells past the aim point;
-target detection and actual light range remain capped at 60 cells. Walls,
-closed doors and shadows shape the visual cap as they do the rest of the beam.
+Targets are detected up to 60 cells away. Light past the aim point can reach
+farther.
 
 The overlay dims as its cross-section grows. A softened inverse-area curve
 multiplies opacity by `1 / (1 + (local diameter / 6)^2)`: at six cells across,
@@ -195,8 +221,8 @@ the mod.
 .\package.ps1
 ```
 
-After a build, this copies `About`, `Assemblies`, `Defs`, `Languages` and
-`Textures` to `dist/DirectedSearchlights` and checks the result with
+After a build, this copies `About`, `Assemblies`, `Defs`, `Languages`,
+`Shaders` and `Textures` to `dist/DirectedSearchlights` and checks the result with
 `Tests/VerifyPackage.ps1`. The game uploads a mod's whole folder to the
 Workshop, so upload the packaged copy. Keep it out of a `Mods` folder that also
 contains this checkout, because both have the same package ID.

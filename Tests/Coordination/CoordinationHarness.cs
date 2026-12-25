@@ -60,7 +60,8 @@ namespace SearchlightCoordinationHarness
                     if (phase == "fresh")
                     {
                         origin = home.Center - new IntVec3(30, 0, 0);
-                        ClearArena(home, origin, 5, 67, 20);
+                        // The beams reach twice as far as the pawns they aim at.
+                        ClearArena(home, origin, 5, 110, 28);
                         Write("fresh map=" + home.Size + "; origin=" + origin);
                         BeginUniqueLocks();
                     }

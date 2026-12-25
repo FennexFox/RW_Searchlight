@@ -2,4 +2,6 @@
   <DS_BeamDiameter>조준 거리에서의 빔 지름: {0}타일</DS_BeamDiameter>
   <DS_DefaultAlertMode>새 탐조등의 탐지 알림</DS_DefaultAlertMode>
   <DS_LightingUnavailable>현재 설치 환경에서는 탐조등이 지면과 폰을 비출 수 없습니다. 빔은 그대로 표시됩니다. 자세한 원인은 게임 로그에서 확인하세요.</DS_LightingUnavailable>
+  <DS_CrouchingCounts>웅크린 폰의 높이 반영 (Combat Extended)</DS_CrouchingCounts>
+  <DS_CrouchingCountsDesc>Combat Extended에서는 사격, 재장전, 응급 처치 중인 폰이 서 있는 모습으로 보여도 웅크린 것으로 칩니다. 이 설정을 켜면 이런 폰의 그림자가 짧아지고, 탐조등 빛도 낮아진 높이를 기준으로 계산합니다. 누워 있거나 쓰러졌거나 제압된 폰의 높이는 항상 낮게 반영합니다.</DS_CrouchingCountsDesc>
 </LanguageData>
