@@ -35,9 +35,16 @@ Sampled light and the drawn beam must use the same rule. `Tests/Geometry` compar
 
 ## Drawing
 
+The tower's lamp is drawn north of its cell (`DrawnHeadOffset`), because the picture shows height that way. This moves only the light in the air. The lit ground and everything calculated still start at the cell. The mesh is one outline around both parts, and it is drawn twice:
+
+1. Below pawns: the lit ground, and the light in the air where it is low.
+2. Above the tower: the light in the air where it is higher than people and walls (`AboveFrom` and `AboveTo` in `Shaders/DS_Beam.frag.glsl`). Without this pass, the beam looks cut where it crosses a wall on screen.
+
+The map mesh holds the tower's mast. `Building_SearchlightTower.DrawHead` draws the part above the cell again over pawns, then the head and, while the lamp is on, the bright lens. The head turns to the beam's direction on screen, which differs from `AimHeading`. The tower's pictures are square because the build menu gives an icon the proportions of `drawSize`.
+
 `BeamShade` stores, for each lane, the depths where something shades the beam. `BeamRenderer` copies that into a buffer, because the engine makes a new texture for every change to one, and the shader softens every edge in one place. A pawn's shadow is drawn from where the pawn is drawn, while light is sampled by cell.
 
-The beam's mesh lies below pawns and does not light them. `PawnLight` lights each pawn's picture by the part of its height in the cone, from the head down, or evenly when it lies down. It takes two draws per pawn:
+The lit ground lies below pawns and does not light them. `PawnLight` lights each pawn's picture by the part of its height in the cone, from the head down, or evenly when it lies down. It takes two draws per pawn:
 
 1. `DS_PawnMark` draws a square just below the layers pawns are drawn in. Where something hides the square, it sets stencil bit 32.
 2. `DS_PawnLight` lights only the marked pixels. A mark does not say whose pixel it is, so the shader also gets the boxes of up to four pawns close by. The pawn in front lights its whole box, and one behind lights what is left of its own.
@@ -67,6 +74,8 @@ Line of sight is separate. The turret's detection, alerts and manual targets use
 | Beam geometry and grid traversal, without game types | `BeamGrid.cs`, `BeamCells.cs`, `BeamPose.cs`, `BeamLightField.cs`, `BeamShadowGeometry.cs` |
 | How tall a pawn is now | `PawnStature.cs` |
 | Shadows from pawns and cover | `BeamShadowField.cs`, and `ShadowCasters.cs` for changes that affect a beam |
+| The beam of one lamp, light on a map, and the `GlowGrid` patches | `BeamField.cs`, `BeamLightingMap.cs`, `LightingIntegration.cs` |
+| Mod settings | `SearchlightSettings.cs` |
 | Drawing | `BeamRenderer.cs`, `BeamShade.cs`, `PawnLight.cs`, `../Shaders`, `../Defs/Shaders_Searchlight.xml` |
 | Timing for profiled test builds | `OpticsProfiler.cs` |
 

@@ -52,8 +52,7 @@ foreach ($file in Get-ChildItem -LiteralPath (Join-Path $root 'Defs') -Recurse -
         $name = $def.defName
         if ($defs.ContainsKey($name)) { throw "Duplicate ThingDef $name" }
         $defs[$name] = $def
-        $texture = $def.SelectSingleNode('graphicData/texPath')
-        if ($texture) {
+        foreach ($texture in $def.SelectNodes('graphicData/texPath | building/blueprintGraphicData/texPath | uiIconPath')) {
             $path = Join-Path $root ('Textures/' + $texture.InnerText + '.png')
             if (-not (Test-Path -LiteralPath $path)) { throw "Missing texture for $name at $path" }
         }
@@ -61,6 +60,11 @@ foreach ($file in Get-ChildItem -LiteralPath (Join-Path $root 'Defs') -Recurse -
 }
 foreach ($name in 'DS_SearchlightTurret','DS_SearchlightTower') {
     if (-not $defs.ContainsKey($name)) { throw "Missing $name" }
+}
+# The tower draws these itself.
+foreach ($part in 'Upper', 'Head', 'Lens') {
+    $path = Join-Path $root "Textures/Things/Building/Searchlight/SearchlightTower$part.png"
+    if (-not (Test-Path -LiteralPath $path)) { throw "Missing tower texture at $path" }
 }
 # The code looks these up by name and draws no beam, or no light on pawns, without them.
 foreach ($name in 'DS_Beam', 'DS_PawnLight', 'DS_PawnMark') { if (-not $shaders.ContainsKey($name)) { throw "Missing $name" } }

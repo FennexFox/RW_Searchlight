@@ -7,6 +7,7 @@ reaches.
 
 - The light is a cone from the lamp's height down to the aim point. A shader draws
   it on the ground and on pawns, with soft shadow edges.
+- The tower is drawn tall, and its visible beam starts at the raised lamp.
 - The [issue #12 result](verification/issue-12/README.md) holds the latest full
   performance run, the latest Combat Extended checks and the comparison with the
   build before it.
@@ -31,6 +32,7 @@ verification records.
 
 | Record | Contents |
 | --- | --- |
+| [Issue #13 result](verification/issue-13/README.md) | Tall tower art, the beam from the raised lamp, and the lamp height comparison |
 | [Issue #12 result](verification/issue-12/README.md) | Cone of light, soft shadows, light on pawns, postures and roofs past walls: checks, drawing cost and the current full performance run |
 | [Issue #11 result](verification/issue-11/README.md) | Shadow length from height and tower light over walls: light in game, CE accuracy, pawn heights and rendered frames |
 | [Issue #10 result](verification/issue-10/README.md) | Removal of the endpoint mode: loading of older saves, CE checks and comparison with the previous build |
