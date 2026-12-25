@@ -61,6 +61,20 @@ foreach ($file in Get-ChildItem -LiteralPath (Join-Path $root 'Defs') -Recurse -
 foreach ($name in 'DS_SearchlightTurret','DS_SearchlightTower') {
     if (-not $defs.ContainsKey($name)) { throw "Missing $name" }
 }
+# Without their own icon and blueprint picture, the build menu and the placement preview show no head.
+foreach ($name in 'DS_SearchlightTurret','DS_SearchlightTower') {
+    $def = $defs[$name]
+    $body = $def.SelectSingleNode('graphicData/texPath').InnerText
+    foreach ($node in 'uiIconPath', 'building/blueprintGraphicData/texPath') {
+        $texture = $def.SelectSingleNode($node)
+        if (!$texture -or $texture.InnerText -eq $body) { throw "$name needs its own picture in $node" }
+    }
+    $ghost = $def.SelectSingleNode('useBlueprintGraphicAsGhost')
+    if (!$ghost -or $ghost.InnerText -ne 'true') { throw "$name must use its blueprint picture as the placement preview" }
+}
+# The turret draws its head itself.
+$turretHead = Join-Path $root 'Textures/Things/Building/Searchlight/SearchlightHead.png'
+if (-not (Test-Path -LiteralPath $turretHead)) { throw "Missing turret texture at $turretHead" }
 # The tower draws these itself.
 foreach ($part in 'Upper', 'Head', 'Lens') {
     $path = Join-Path $root "Textures/Things/Building/Searchlight/SearchlightTower$part.png"

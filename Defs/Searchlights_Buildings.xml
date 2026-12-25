@@ -16,8 +16,8 @@
         <offset>(0,0,-0.05)</offset>
       </shadowData>
     </graphicData>
-    <uiIconPath>Things/Building/Searchlight/SearchlightTurret</uiIconPath>
-    <uiIconScale>0.9</uiIconScale>
+    <useBlueprintGraphicAsGhost>true</useBlueprintGraphicAsGhost>
+    <uiIconPath>Things/Building/Searchlight/SearchlightTurretIcon</uiIconPath>
     <size>(1,1)</size>
     <rotatable>false</rotatable>
     <altitudeLayer>Building</altitudeLayer>
@@ -38,6 +38,13 @@
     </costList>
     <building>
       <destroySound>BuildingDestroyed_Metal_Small</destroySound>
+      <!-- The base with its head, which the building draws separately. A new turret points north. -->
+      <blueprintGraphicData>
+        <texPath>Things/Building/Searchlight/SearchlightTurretBlueprint</texPath>
+        <graphicClass>Graphic_Single</graphicClass>
+        <shaderType>EdgeDetect</shaderType>
+        <drawSize>(1,1)</drawSize>
+      </blueprintGraphicData>
     </building>
     <comps>
       <li Class="CompProperties_Power">
