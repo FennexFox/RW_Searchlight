@@ -84,6 +84,7 @@ namespace SearchlightScenarioHarness
                     case SweepApiStep: if (age >= 1) TickSweepApi(age); break;
                     case EnemyStandbyStep: TickEnemyStandby(age); break;
                     case SolarStep: TickSolar(age); break;
+                    case PlacementStep: TickPlacement(age); break;
                     case NightOnlyStep: if (age >= 90) TickNightOnly(age); break;
                 }
             }
@@ -112,6 +113,11 @@ namespace SearchlightScenarioHarness
             if (phase == "solar")
             {
                 BeginSolar();
+                return;
+            }
+            if (phase == "placement")
+            {
+                BeginPlacement();
                 return;
             }
             turret = SpawnLamp("DS_SearchlightTurret", origin);

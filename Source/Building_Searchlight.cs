@@ -31,7 +31,8 @@ namespace DirectedSearchlights
         private SearchlightMode mode = SearchlightMode.Automatic;
         private AssignmentPolicy policy = AssignmentPolicy.Spread;
         private DetectionAlertMode alertMode = SearchlightSettings.DefaultAlertMode;
-        private float fixedHeading = float.NaN;
+        // While the light is off the map, its headings are relative to the way the building faces.
+        private float fixedHeading;
         private float fixedRange = BeamRange;
         private float sweepHalfAngle = DefaultSweepHalfAngle;
         private float aimHeading;
@@ -54,6 +55,7 @@ namespace DirectedSearchlights
         private int lastAcquireTick = -1;
         private int acquisitionCount;
         private static Graphic headGraphic;
+        private static Graphic minifiedGraphic;
 
         public SearchlightMode CurrentMode => mode;
         public AssignmentPolicy Policy => policy;
@@ -100,8 +102,7 @@ namespace DirectedSearchlights
             flick = GetComp<CompFlickable>();
             searchlights = map.GetComponent<SearchlightMap>();
             UpdateScheduledPower();
-            if (float.IsNaN(fixedHeading))
-                fixedHeading = Rotation.AsAngle;
+            if (!respawningAfterLoad) TurnAim(Rotation.AsAngle);
             if (beam == null)
             {
                 beam = new BeamField(LampHeight);
@@ -121,9 +122,18 @@ namespace DirectedSearchlights
         {
             searchlights?.Unregister(this);
             searchlights = null;
+            manualTarget = null;
             fixedEnemy = null;
             ClearVisuals();
             DisposeBeam();
+            // A gravship can land turned, and its lights turn with it. A reinstalled light points the way it faces.
+            if (BeingTransportedOnGravship) TurnAim(-Rotation.AsAngle);
+            else
+            {
+                fixedHeading = patrolHeading = aimHeading = 0f;
+                aimRange = fixedRange;
+                ResetSweepPhase();
+            }
             base.DeSpawn(mode);
         }
 
@@ -171,6 +181,8 @@ namespace DirectedSearchlights
         protected override void Tick()
         {
             base.Tick();
+            // The game also ticks a minified turret.
+            if (!Spawned) return;
             int tick = Find.TickManager.TicksGame;
             searchlights.BeforeLightTick(tick);
             searchlights.Reconcile(this, tick);
@@ -370,6 +382,12 @@ namespace DirectedSearchlights
             beam = null;
         }
 
+        // The head is drawn apart from the base, so the game's picture of a minified turret would lack it.
+        public override Graphic Graphic => ParentHolder is MinifiedThing
+            ? minifiedGraphic ??= GraphicDatabase.Get<Graphic_Single>(
+                "Things/Building/Searchlight/SearchlightTurretBlueprint_north", ShaderDatabase.Cutout)
+            : base.Graphic;
+
         protected override void DrawAt(Vector3 drawLoc, bool flip = false)
         {
             base.DrawAt(drawLoc, flip);
@@ -464,6 +482,13 @@ namespace DirectedSearchlights
             patrolHeading = fixedHeading;
             ResetSweepPhase();
             ReleaseInvalidTargets();
+        }
+
+        private void TurnAim(float degrees)
+        {
+            fixedHeading = Mathf.Repeat(fixedHeading + degrees, 360f);
+            patrolHeading = Mathf.Repeat(patrolHeading + degrees, 360f);
+            aimHeading = Mathf.Repeat(aimHeading + degrees, 360f);
         }
 
         private void ResetSweepPhase()

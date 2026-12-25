@@ -11,7 +11,7 @@
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="ScenarioHarness.cs;TrackingScenario.cs;SweepApiScenario.cs;EnemyStandbyScenario.cs;NightOnlyScenario.cs;SolarScenario.cs" />
+    <Compile Include="ScenarioHarness.cs;TrackingScenario.cs;SweepApiScenario.cs;EnemyStandbyScenario.cs;NightOnlyScenario.cs;SolarScenario.cs;PlacementScenario.cs" />
     <Reference Include="../../Assemblies/DirectedSearchlights.dll" Private="false" />
   </ItemGroup>
   <ItemGroup>

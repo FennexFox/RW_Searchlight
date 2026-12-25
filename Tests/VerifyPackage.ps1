@@ -53,8 +53,13 @@ foreach ($file in Get-ChildItem -LiteralPath (Join-Path $root 'Defs') -Recurse -
         if ($defs.ContainsKey($name)) { throw "Duplicate ThingDef $name" }
         $defs[$name] = $def
         foreach ($texture in $def.SelectNodes('graphicData/texPath | building/blueprintGraphicData/texPath | uiIconPath')) {
-            $path = Join-Path $root ('Textures/' + $texture.InnerText + '.png')
-            if (-not (Test-Path -LiteralPath $path)) { throw "Missing texture for $name at $path" }
+            # Graphic_Multi has a picture for each direction. The game would turn or mirror another one in place of a missing one.
+            $class = $texture.ParentNode.SelectSingleNode('graphicClass')
+            $suffixes = if ($class -and $class.InnerText -eq 'Graphic_Multi') { '_north', '_east', '_south', '_west' } else { '' }
+            foreach ($suffix in $suffixes) {
+                $path = Join-Path $root ('Textures/' + $texture.InnerText + $suffix + '.png')
+                if (-not (Test-Path -LiteralPath $path)) { throw "Missing texture for $name at $path" }
+            }
         }
     }
 }

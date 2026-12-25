@@ -29,7 +29,7 @@ namespace SearchlightScenarioHarness
         private static CompPowerTrader nightOnlyGeneratorPower;
         private static Thing nightOnlyGenerator;
         private static float normalPowerOutput;
-        private static bool nightOnlySavePending;
+        private static string pendingSave;
         private static int nightOnlyPowerReadyTick = -1;
 
         private static void BeginNightOnly()
@@ -59,9 +59,10 @@ namespace SearchlightScenarioHarness
         public override void LoadedGame()
         {
             GenCommandLine.TryGetCommandLineArg("ds-scenario-phase", out string phase);
-            if (phase != "current") return;
+            if (phase is not ("current" or "placement-load")) return;
             try
             {
+                if (phase == "placement-load") { LoadedPlacement(); return; }
                 Map map = Find.CurrentMap;
                 var savedLamps = map.listerThings.AllThings.OfType<Building_Searchlight>();
                 turret = savedLamps.Single(lamp => lamp.def.defName == "DS_SearchlightTurret");
@@ -82,21 +83,23 @@ namespace SearchlightScenarioHarness
                 Next(NightOnlyStep);
                 Write("night-only save loaded; hour=" + GenLocalDate.HourOfDay(map));
             }
-            catch (Exception ex) { Fail("night-only load: " + ex); }
+            catch (Exception ex) { Fail(phase + " load: " + ex); }
         }
 
         public override void GameComponentUpdate()
         {
-            if (!nightOnlySavePending) return;
-            nightOnlySavePending = false;
+            if (pendingSave == null) return;
+            string save = pendingSave;
+            pendingSave = null;
             try
             {
-                GameDataSaveLoader.SaveGame(NightOnlySave);
-                Check(File.Exists(GenFilePaths.FilePathForSavedGame(NightOnlySave)), "night-only fixture save exists");
-                Write("night-only SAVE (enabled daytime standby on a live power network)");
+                if (save == PlacementSave) RecordSavedAim();
+                GameDataSaveLoader.SaveGame(save);
+                Check(File.Exists(GenFilePaths.FilePathForSavedGame(save)), save + " fixture save exists");
+                Write(save + " SAVE");
                 Application.Quit(0);
             }
-            catch (Exception ex) { Fail("night-only save: " + ex); }
+            catch (Exception ex) { Fail(save + " save: " + ex); }
         }
 
         private static void TickNightOnly(int age)
@@ -118,7 +121,7 @@ namespace SearchlightScenarioHarness
                     break;
                 case NightOnlyPhase.EnabledDaytime:
                     CheckDaytimeStandby();
-                    nightOnlySavePending = true;
+                    pendingSave = NightOnlySave;
                     step = 99;
                     break;
                 case NightOnlyPhase.ReloadedDaytime:
