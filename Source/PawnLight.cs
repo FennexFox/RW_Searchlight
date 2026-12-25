@@ -16,7 +16,7 @@ namespace DirectedSearchlights
         // How far to each side the light that reaches a pawn is averaged, so that shadows cross it gradually.
         private const float SampleOffset = 0.3f;
         // Where a person's feet and head are drawn, from the middle of the cell.
-        private const float FeetOffset = -0.5f, PersonHeight = 1.2f, PersonHalfWidth = 0.38f;
+        internal const float FeetOffset = -0.5f, PersonHeight = 1.2f, PersonHalfWidth = 0.38f;
         // The same as in the shader.
         private const float SideFade = 0.25f;
         // The share of an animal's picture that its body fills.

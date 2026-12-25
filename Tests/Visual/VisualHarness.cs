@@ -177,7 +177,7 @@ namespace SearchlightVisualHarness
         {
             const string name = "coordination.png";
             Find.TickManager.CurTimeSpeed = TimeSpeed.Paused;
-            Find.CameraDriver.SetRootPosAndSize((origin + new IntVec3(9, 0, 0)).ToVector3Shifted(), 13f);
+            Find.CameraDriver.SetRootPosAndSize((origin + new IntVec3(12, 0, 0)).ToVector3Shifted(), 16f);
             frameToCapture = Time.frameCount + 8;
             screenshotPath = Path.Combine(output, name);
             var map = Find.CurrentMap;

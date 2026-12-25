@@ -82,9 +82,11 @@ policies. Several lights can be assigned to the same pawn by hand.
 **Detection alerts** offers Off, Visual, or Visual + sound. Visual is the
 default. You can change the default for newly built lights in Mod Settings.
 Detections on the same map within 60 ticks share a message. Click it to visit
-the original detection cell. A brief marker identifies hostiles that a light
-can still detect, including unroofed targets a tower detects behind a wall.
-The light still has to reach a pawn to illuminate it.
+the original detection cell. For three seconds at normal speed, a dark triangle with a
+red border and a red exclamation mark appears over the head of each hostile that
+a light can still detect, including unroofed targets a tower detects behind a
+wall. It keeps its brightness at night and a readable size when you zoom
+out. The light still has to reach a pawn to illuminate it.
 
 A repeat alert requires a fresh acquisition, at least 2,500 ticks since the
 previous notification, and a period of 120 consecutive ticks outside every
@@ -253,7 +255,9 @@ and
 The [issue #12 record](docs/verification/issue-12/README.md) has the current
 performance and Combat Extended results, and the
 [issue #13 record](docs/verification/issue-13/README.md) covers the tower's
-picture and the checks since then. The [pawn lighting verification record](docs/verification/partial-shadows/README.md) includes night-time ground-light measurements and historical captures from RimWorld 1.6 and 1.7.
+picture and the checks since then. The
+[issue #26 record](docs/verification/issue-26/README.md) shows the mark over
+detected hostiles. The [pawn lighting verification record](docs/verification/partial-shadows/README.md) includes night-time ground-light measurements and historical captures from RimWorld 1.6 and 1.7.
 
 The [coordination verification record](docs/verification/coordination/README.md)
 includes the shared-target night scene, migration checks and reproduction
@@ -273,9 +277,9 @@ lower part passes the corner.
 ![The beam's upper edge stops at a steel wall while the lower part continues past the corner](docs/verification/issue-13/partial-wall.jpg)
 
 In the third, three turrets in Spread each light a different hostile. The ground
-glow at each hostile is 0.5.
+glow at each hostile is 0.5. The red marks show that they were just detected.
 
-![Three turrets light three separate hostile pawns](docs/verification/issue-13/target-sharing.jpg)
+![Three turrets light three separate hostile pawns](docs/verification/issue-26/target-sharing.jpg)
 
 The tower's beam starts at its raised lamp and passes over walls. The last
 picture shows it at night, and the tower among pawns and walls by day.

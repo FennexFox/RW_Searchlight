@@ -66,6 +66,9 @@ foreach ($part in 'Upper', 'Head', 'Lens') {
     $path = Join-Path $root "Textures/Things/Building/Searchlight/SearchlightTower$part.png"
     if (-not (Test-Path -LiteralPath $path)) { throw "Missing tower texture at $path" }
 }
+# The mark over detected pawns, looked up by name in the code.
+$markTexture = Join-Path $root 'Textures/UI/Overlays/DirectedSearchlights/DetectionMark.png'
+if (-not (Test-Path -LiteralPath $markTexture)) { throw "Missing detection mark texture at $markTexture" }
 # The code looks these up by name and draws no beam, or no light on pawns, without them.
 foreach ($name in 'DS_Beam', 'DS_PawnLight', 'DS_PawnMark') { if (-not $shaders.ContainsKey($name)) { throw "Missing $name" } }
 $about = [xml](Get-Content -LiteralPath (Join-Path $root 'About/About.xml') -Encoding utf8 -Raw)
