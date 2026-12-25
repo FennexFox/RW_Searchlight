@@ -22,6 +22,14 @@ Light is sampled only at pawns the beam reaches. With Combat Extended, the cells
 
 `Landing` in `Shaders/DS_BeamLight.glsl` repeats the cone for the drawn ground, and `Tests/BeamShadeReader.cs` repeats the shader for tests. Change them together.
 
+## Suppression with Combat Extended
+
+`Patches/CombatExtended.xml` adds `StatPart_LitBySearchlight` to Combat Extended's `Suppressability` stat. Combat Extended reads that stat for each shot near a pawn and multiplies the suppression by it. The patch looks for the stat, so without Combat Extended nothing is added and nothing runs. The mod needs no reference to Combat Extended's DLL.
+
+The part multiplies the stat according to the contrast that `LightingIntegration.AddedGlow` returns: the game's `GroundGlowAt` with searchlights minus the same call without them. For the second call, a flag for the current thread makes the `GlowGrid` patch leave the value alone. The game therefore works out both values, and there is no copy of its formula to keep in step. A cell without searchlight light returns early.
+
+The part can run wherever the stat is read, for example for the info card, for gear or for a pawn off the map. It keeps no state, so there is nothing to save or clean up. If the `GlowGrid` patches fail, there is no contrast and the stat stays as it is.
+
 ## Heights and walls
 
 `Building_Searchlight` holds the lamp heights: `TurretLampHeight` (2 cells) and `TowerLampHeight` (6). `BeamShadowGeometry` holds the height of walls and of standing pawns and the shadow length formula. `PawnStature` lowers pawns that lie down or, with the setting on, crouch in Combat Extended. `ShadowCasters` watches for the change, because a pawn can lie down without moving. Everything that casts a shadow uses that formula. `AimHeightCells` only sets the tilt speed.
@@ -85,6 +93,7 @@ The two cannot chase each other. Concentrate needs strictly more lights on the n
 | How tall a pawn is now | `PawnStature.cs` |
 | Shadows from pawns and cover | `BeamShadowField.cs`, and `ShadowCasters.cs` for changes that affect a beam |
 | The beam of one lamp, light on a map, and the `GlowGrid` patches | `BeamField.cs`, `BeamLightingMap.cs`, `LightingIntegration.cs` |
+| Suppression with Combat Extended | `StatPart_LitBySearchlight.cs`, `../Patches/CombatExtended.xml` |
 | Mod settings | `SearchlightSettings.cs` |
 | Drawing | `BeamRenderer.cs`, `BeamShade.cs`, `PawnLight.cs`, `../Shaders`, `../Defs/Shaders_Searchlight.xml` |
 | Timing for profiled test builds | `OpticsProfiler.cs` |

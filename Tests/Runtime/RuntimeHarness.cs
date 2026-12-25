@@ -225,6 +225,12 @@ namespace SearchlightRuntimeHarness
         private static void Baseline()
         {
             Write("baseline; elapsedMs=" + Clock.ElapsedMilliseconds + "; target=" + target.Position + "; snapshots=" + string.Join(" | ", lamps.Select(Snapshot).ToArray()) + "; power=" + PowerSnapshot());
+            bool requireCe = GenCommandLine.CommandLineArgPassed("ds-require-ce");
+            Check(DefDatabase<StatDef>.AllDefs.Count(stat => stat.parts?.Any(part => part is StatPart_LitBySearchlight) == true) == (requireCe ? 1 : 0),
+                "the suppression part is on Combat Extended's stat, and on none without it");
+            Check(!Log.Messages.Any(message => message.type == LogMessageType.Error && new[] { message.text, message.StackTrace }.Any(text => text != null &&
+                (text.Contains("DirectedSearchlights") || text.Contains("Directed Searchlights") || text.Contains("Suppressability")))),
+                "startup logged no errors about this mod");
             Check(lamps.All(t => Convert.ToBoolean(Read(t, "IsOperating"))), "both original lamps powered");
             Check(lamps.All(t => (Read(t, "LockedTarget") as Pawn) == target), "both original lamps locked hostile pawn");
             Check(lamps.All(t => Convert.ToInt32(Read(t, "AcquisitionCount")) > 0), "both original lamps ran acquisition tick");

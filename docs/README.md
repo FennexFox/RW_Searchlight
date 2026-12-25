@@ -11,6 +11,8 @@ reaches.
 - The [issue #12 result](verification/issue-12/README.md) holds the latest full
   performance run, the latest Combat Extended checks and the comparison with the
   build before it.
+- With Combat Extended, lit hostiles are easier to suppress. The
+  [issue #30 result](verification/issue-30/README.md) has the measured effect.
 - The performance limits are defined in the
   [performance harness guide](../Tests/LightingPerformance/README.md).
 - Combat Extended was tested with a 17.0 development snapshot. Repeat the CE
@@ -32,6 +34,7 @@ verification records.
 
 | Record | Contents |
 | --- | --- |
+| [Issue #30 result](verification/issue-30/README.md) | Suppression of lit hostiles with Combat Extended: cases, and rounds needed at each multiplier |
 | [Issue #31 result](verification/issue-31/README.md) | The turret's icon, placement preview and blueprint with its head, beside the tower |
 | [Issue #27 result](verification/issue-27/README.md) | Concentrate gathers lights: choice of target, moves, stability beside Spread, and cost |
 | [Issue #26 result](verification/issue-26/README.md) | The mark over detected hostiles: captures by day, by night, on snow and zoomed out |

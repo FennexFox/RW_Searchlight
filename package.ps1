@@ -24,7 +24,7 @@ $staging = "$package.new"
 if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
 New-Item -ItemType Directory -Path $staging -Force | Out-Null
 try {
-    foreach ($folder in 'About', 'Assemblies', 'Defs', 'Languages', 'Shaders', 'Textures') {
+    foreach ($folder in 'About', 'Assemblies', 'Defs', 'Languages', 'Patches', 'Shaders', 'Textures') {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot $folder) -Destination $staging -Recurse
     }
     & (Join-Path $PSScriptRoot 'Tests/VerifyPackage.ps1') -PackagePath $staging

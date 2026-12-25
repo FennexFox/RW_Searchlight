@@ -185,6 +185,34 @@ CE combines this light with the shooter's night-vision
 capability. On RimWorld 1.7 the lighting checks used a CE 17.0 development
 snapshot.
 
+### Suppression with Combat Extended
+
+With CE, gunfire suppresses a hostile more easily while a searchlight makes it
+stand out from the dark. The light alone suppresses nobody.
+
+CE's suppressability of the hostile is multiplied by up to 1.5. The multiplier
+grows with the contrast on the hostile's own cell, which is the ground glow with
+searchlights minus the glow without them:
+
+| Situation | Multiplier |
+|---|---|
+| Dark night, aim point of a beam with the default diameter | 1.5 |
+| The same behind a stone chunk, which lets half of the light through | about 1.25 |
+| Dusk with a sky glow of 0.3 | 1.2 |
+| In full shadow, by day, or where another lamp is already as bright | 1.0 |
+
+What counts is the light that reaches the hostile, not whether a searchlight
+has it as its target. Several searchlights do not add up. Pawns that are not
+hostile to the colony are not affected, and pawns that CE never suppresses, such
+as fearless ones, stay immune. CE's info card for the pawn names the light in
+the breakdown of its suppressability.
+
+**Lit hostiles are easier to suppress** in Mod Settings turns this off, and the
+slider below it sets the largest multiplier from 1.0 to 2.0. Both take effect at
+once and show only with CE. The [issue #30 record](docs/verification/issue-30/README.md)
+has measurements in the game: the same fire of one rifleman made a hostile
+hunker down after 36 rounds without the light and after 18 with it.
+
 Power use is 150 W for the turret and 250 W for the tower. These are three and
 five times the researched vanilla floodlight's 50 W, respectively. The added
 cost is for long-range tracking, and for the tower's additional detection
@@ -230,7 +258,7 @@ the mod.
 ```
 
 After a build, this copies `About`, `Assemblies`, `Defs`, `Languages`,
-`Shaders` and `Textures` to `dist/DirectedSearchlights` and checks the result with
+`Patches`, `Shaders` and `Textures` to `dist/DirectedSearchlights` and checks the result with
 `Tests/VerifyPackage.ps1`. The game uploads a mod's whole folder to the
 Workshop, so upload the packaged copy. Keep it out of a `Mods` folder that also
 contains this checkout, because both have the same package ID.

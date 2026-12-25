@@ -22,17 +22,17 @@ namespace SearchlightOpticsHarness
 
         public OpticsCheck(Game game)
         {
-            if (resultPath != null) return;
+            if (resultPath != null || !Yard.Selected("optics")) return;
             GenCommandLine.TryGetCommandLineArg("ds-optics-result", out resultPath);
             if (string.IsNullOrEmpty(resultPath)) resultPath = Path.Combine(GenFilePaths.SaveDataFolderPath, "optics-results.txt");
             Write("created; assemblyMvid=" + typeof(Building_Searchlight).Assembly.ManifestModule.ModuleVersionId.ToString("D"));
         }
 
-        public override void StartedNewGame() { Find.TickManager.CurTimeSpeed = TimeSpeed.Superfast; }
+        public override void StartedNewGame() { if (Yard.Selected("optics")) Find.TickManager.CurTimeSpeed = TimeSpeed.Superfast; }
 
         public override void GameComponentTick()
         {
-            if (phase == 99 || Find.CurrentMap == null) return;
+            if (phase == 99 || !Yard.Selected("optics") || Find.CurrentMap == null) return;
             try
             {
                 if (shooter != null && shooter.Spawned) shooter.pather.StopDead();
