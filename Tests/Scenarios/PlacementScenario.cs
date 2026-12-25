@@ -29,6 +29,8 @@ namespace SearchlightScenarioHarness
 
         private static void BeginPlacement()
         {
+            // The mortar needs firm ground, which a random map may not have here.
+            foreach (IntVec3 cell in CellRect.CenteredOn(origin, 4)) Find.CurrentMap.terrainGrid.SetTerrain(cell, TerrainDefOf.Soil);
             worker = SpawnProbe(origin + new IntVec3(-2, 0, -12));
             foreach (string name in new[] { "DS_SearchlightTurret", "DS_SearchlightTower" })
                 foreach (Rot4 rot in Rot4.AllRotations) CheckPlacement(ThingDef.Named(name), rot);
@@ -186,7 +188,9 @@ namespace SearchlightScenarioHarness
                 string pair = def.defName + " facing " + rot.ToStringHuman() + " by " + name;
                 AcceptanceReport report = GenConstruct.CanPlaceBlueprintAt(def, cell, rot, map);
                 Check(!report.Accepted && report.Reason == reason, pair + " cannot share the operator's cell: " + report.Reason);
-                Check(CanPlace(def, cell + rot.FacingCell, rot), pair + " can stand one cell farther away");
+                IntVec3 farther = cell + rot.FacingCell;
+                Check(CanPlace(def, farther, rot), pair + " can stand one cell farther away; " + farther + " on " + farther.GetTerrain(map) + ": " +
+                    GenConstruct.CanPlaceBlueprintAt(def, farther, rot, map, stuffDef: def.MadeFromStuff ? ThingDefOf.Steel : null).Reason);
                 tried++;
             }
             Check(tried >= 2, def.defName + " was tried on " + tried + " sides of " + name);
@@ -204,7 +208,7 @@ namespace SearchlightScenarioHarness
             Check(turret.LockedTarget == null && Read(turret, "manualTarget") == null, "a minified turret has no target");
             Check(target == null || Reservations(target) == 0, "a minified turret reserves nothing");
             Check(PublishedLight().Count == 0 && (target == null || Dark(target.Position)), "a minified turret leaves no light");
-            Check(packed.Graphic.path.EndsWith("SearchlightTurretBlueprint_north"), "the minified turret shows its head");
+            Check(packed.Graphic.path.EndsWith("SearchlightTurretMinified"), "the minified turret shows its head");
             CheckKeptSettings();
         }
 

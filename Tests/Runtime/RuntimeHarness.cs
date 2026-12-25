@@ -141,6 +141,8 @@ namespace SearchlightRuntimeHarness
         {
             var map = Find.CurrentMap;
             Write("setup-begin; elapsedMs=" + Clock.ElapsedMilliseconds);
+            // Without this research a light needs an operator to track.
+            Find.ResearchManager.FinishProject(ResearchProjectDef.Named("GunTurrets"), doCompletionLetter: false);
             origin = FindOpenFixture(map);
             Write("open-fixture; origin=" + origin + "; elapsedMs=" + Clock.ElapsedMilliseconds);
             // Generated plants and chunks cast shadows that can dim the light on the target.

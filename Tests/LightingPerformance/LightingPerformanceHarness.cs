@@ -326,6 +326,8 @@ namespace SearchlightLightingPerformanceHarness
         private static void Setup()
         {
             map = Find.CurrentMap;
+            // Without this research a light needs an operator to track.
+            Find.ResearchManager.FinishProject(ResearchProjectDef.Named("GunTurrets"), doCompletionLetter: false);
             // Full runs cross the day when RimWorld pauses for colony names.
             Faction.OfPlayer.Name = "Performance fixture";
             if (map.Parent is Settlement settlement)
@@ -981,7 +983,8 @@ namespace SearchlightLightingPerformanceHarness
                 throw new InvalidOperationException("Tower light over walls reached pawns in " + (towerLitTicks - towerLitTicksAtSampleStart) + " ticks.");
             if (IsRotatingWorkload(workloads[workloadIndex]) && Lamps.Count > 0 &&
                 LampsOn(modeIndex) && rotationChanges - rotationChangesAtSampleStart < minimumRotationChanges)
-                throw new InvalidOperationException("Rotating fixture changed heading too few times: " + (rotationChanges - rotationChangesAtSampleStart));
+                throw new InvalidOperationException("Rotating fixture changed heading too few times: " + (rotationChanges - rotationChangesAtSampleStart) +
+                    "; locked=" + string.Join(", ", Lamps.Select(l => l.LockedTarget == null ? "none" : l.LockedTarget.kindDef.defName + "/" + l.LockedTarget.Faction + "/" + l.LockedTarget.Position)));
             if (workloads[workloadIndex] == Workload.MovingTarget && Lamps.Count > 0 &&
                 (walker == null || !walker.Spawned || walkerTransitions - walkerTransitionsAtSampleStart < 2 ||
                     walkerPathViolations != walkerPathViolationsAtSampleStart || !IsWalkerOnCorridor(walker.Position) ||

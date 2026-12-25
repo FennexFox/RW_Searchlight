@@ -48,9 +48,11 @@ The tower's lamp is drawn north of its cell (`DrawnHeadOffset`), because the pic
 1. Below pawns: the lit ground, and the light in the air where it is low.
 2. Above the tower: the light in the air where it is higher than people and walls (`AboveFrom` and `AboveTo` in `Shaders/DS_Beam.frag.glsl`). Without this pass, the beam looks cut where it crosses a wall on screen.
 
-The map mesh holds the tower's mast. `Building_SearchlightTower.DrawHead` draws the part above the cell again over pawns, then the head and, while the lamp is on, the bright lens. The head turns to the beam's direction on screen, which differs from `AimHeading`. The tower's pictures are square because the build menu gives an icon the proportions of `drawSize`. The icons and blueprint pictures of both lights show the base and head together, so remake them when either part's art changes. The blueprint has a picture for each direction, and the placement preview uses it too. A minified turret is drawn with the one that faces north (`Building_Searchlight.Graphic`), because the game would draw only the base.
+The map mesh holds the tower's mast. `Building_SearchlightTower.DrawHead` draws the part above the cell again over pawns, then the head and, while the lamp is on, the bright lens. The head turns to the beam's direction on screen, which differs from `AimHeading`. The tower's pictures are square because the build menu gives an icon the proportions of `drawSize`. The icons and blueprint pictures of both lights show the base and head together, so remake them when either part's art changes. The blueprint has a picture for each direction, which also shows the control box, and the placement preview uses it too. A minified turret has its own picture without the box (`Building_Searchlight.Graphic`), because the game would draw only the base.
 
 The buildings rotate, but their pictures must not. `drawRotated` off keeps them upright, and `allowFlip` off keeps the game from mirroring them when they face west.
+
+The control box is a separate picture (`SearchlightTurretControls`, `SearchlightTowerControls`), two cells wide and centered on the light. `Building_Searchlight.Print` puts it in the map mesh, so it costs nothing per frame. The picture is named for the way the building faces, with the box on the opposite side. West mirrors east. For a light that faces south the box is behind the light, so it is drawn below the light.
 
 `BeamShade` stores, for each lane, the depths where something shades the beam. `BeamRenderer` copies that into a buffer, because the engine makes a new texture for every change to one, and the shader softens every edge in one place. A pawn's shadow is drawn from where the pawn is drawn, while light is sampled by cell.
 
@@ -80,6 +82,15 @@ Line of sight is separate. The turret's detection, alerts and manual targets use
 
 The game also ticks a minified building, so `Tick` returns early when the light is not on a map.
 
+## The operator
+
+`CompSearchlightOperator` uses the game's `CompMannable` and `ManTurret` job. `Needed` is true until Gun Turrets is finished. In `Building_Searchlight`, `CanTrack` adds the operator to `CanScan`. Detecting, keeping a target and turning in Sweep and Automatic ask for `CanTrack`, or for `IsOperated` where power is already known. `CanScan` and `IsOperating` do not ask for an operator, because a fixed light works unattended and a lit light stays lit.
+
+- The class must stay a subclass of `CompMannable`. Hostile pawns look for turrets to man by that exact type, and the game casts what they find to `Building_TurretGun`, which would throw an error.
+- The game does not save who mans a building, so the comp saves it and marks the pawn as manning when it loads. Otherwise a loaded light would release its target before the pawn's first tick.
+- The job never ends by itself. After the research, `CompTick` ends it for a pawn at the light, and for a pawn that was still on its way when it arrives.
+- `Patches/GunTurrets.xml` adds the line in the research window. Its translations use the line's position in the list, so another mod that adds a line first would get this mod's text on its own.
+
 ## Choosing targets
 
 `TargetCoordinator` counts the lights that have reserved each pawn. Every light scans once in 30 ticks and takes the best candidate: visible ones first, then by the policy's rank of that count, then the nearest, then the lowest pawn ID. Independent ignores the count, Spread prefers the lowest and Concentrate the highest.
@@ -94,6 +105,7 @@ The two cannot chase each other. Concentrate needs strictly more lights on the n
 | --- | --- |
 | Lamp state, power, aim, saved settings | `Building_Searchlight.cs` |
 | Per-map registration and drawing | `SearchlightMap.cs` |
+| The operator until Gun Turrets is researched | `CompSearchlightOperator.cs`, `../Patches/GunTurrets.xml` |
 | Target assignment and reservations | `TargetCoordinator.cs` |
 | Detection alerts, and the mark over a detected pawn | `DetectionAlerts.cs`, `DetectionMark.cs` |
 | Lamp commands and the sweep editor | `SearchlightCoordinationUI.cs`, `SearchlightSweepUI.cs` |
