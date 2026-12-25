@@ -89,10 +89,12 @@ foreach ($name in 'DS_Beam', 'DS_PawnLight', 'DS_PawnMark') { if (-not $shaders.
 $patch = [xml](Get-Content -LiteralPath (Join-Path $root 'Patches/CombatExtended.xml') -Encoding utf8 -Raw)
 $parts = @($patch.SelectNodes('/Patch/Operation[@Class="PatchOperationConditional"][contains(xpath, "Suppressability")]//value//li/@Class'))
 if ($parts.Count -ne 2) { throw 'Patches/CombatExtended.xml must add the suppression part with and without existing parts, only where the stat exists.' }
-$assemblyText = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($libraries[0].FullName))
+$library = Read-SearchlightAssembly $libraries[0].FullName
 foreach ($part in $parts) {
-    $typeName = $part.Value -replace '^DirectedSearchlights\.', ''
-    if ($typeName -eq $part.Value -or !$assemblyText.Contains("$typeName`0")) { throw "The DLL has no class $($part.Value), which the Combat Extended patch adds." }
+    try { $null = $library.GetType($part.Value, $true) }
+    # The class exists, but its base class is in the game's assembly, which is not loaded here.
+    catch [IO.FileNotFoundException] { }
+    catch { throw "The DLL has no class $($part.Value), which the Combat Extended patch adds. $_" }
 }
 $about = [xml](Get-Content -LiteralPath (Join-Path $root 'About/About.xml') -Encoding utf8 -Raw)
 if ($GameVersion -notin $about.ModMetaData.supportedVersions.li) { throw "Expected $GameVersion support in About.xml." }

@@ -35,8 +35,8 @@ This changes a decision in issue #7, that CE benefits only through `GroundGlowAt
 | Two lights | 0.500 | 1.500 |
 | Beside a torch | 0.500 | 1.000 |
 | No power, then power restored | 0, 0.500 | 1.000, 1.500 |
-| Low sun, sky glow 0.324 | 0.500 | 1.176 |
-| Day | 0.935 | 1.000 |
+| Low sun, sky glow 0.288 | 0.500 | 1.212 |
+| Day | 0.923 | 1.000 |
 
 Also checked: a lit colonist keeps the plain value, a fearless pawn stays at 0 and gets no suppression, a pawn off the map has the plain value, 600 ticks of light alone add no suppression, the breakdown names the light, the option turned off removes the effect and the line, and settings survive saving and loading. A saved 9 loads as 2.0, 0.2 as 1.0 and an invalid number as 1.5.
 
