@@ -89,7 +89,7 @@ The game also ticks a minified building, so `Tick` returns early when the light 
 - The class must stay a subclass of `CompMannable`. Hostile pawns look for turrets to man by that exact type, and the game casts what they find to `Building_TurretGun`, which would throw an error.
 - The game does not save who mans a building, so the comp saves it and marks the pawn as manning when it loads. Otherwise a loaded light would release its target before the pawn's first tick.
 - The job never ends by itself. After the research, `CompTick` ends it for a pawn at the light, and for a pawn that was still on its way when it arrives.
-- `Patches/GunTurrets.xml` adds the line in the research window. Its translations use the line's position in the list, so another mod that adds a line first would get this mod's text on its own.
+- `CompProperties_SearchlightOperator` adds the line in the research window when the Defs load. A patch would need a translation by position in the list, which could replace another mod's line.
 
 ## Choosing targets
 
@@ -105,7 +105,7 @@ The two cannot chase each other. Concentrate needs strictly more lights on the n
 | --- | --- |
 | Lamp state, power, aim, saved settings | `Building_Searchlight.cs` |
 | Per-map registration and drawing | `SearchlightMap.cs` |
-| The operator until Gun Turrets is researched | `CompSearchlightOperator.cs`, `../Patches/GunTurrets.xml` |
+| The operator until Gun Turrets is researched | `CompSearchlightOperator.cs` |
 | Target assignment and reservations | `TargetCoordinator.cs` |
 | Detection alerts, and the mark over a detected pawn | `DetectionAlerts.cs`, `DetectionMark.cs` |
 | Lamp commands and the sweep editor | `SearchlightCoordinationUI.cs`, `SearchlightSweepUI.cs` |

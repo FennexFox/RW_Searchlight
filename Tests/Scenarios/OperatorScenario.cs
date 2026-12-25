@@ -43,7 +43,14 @@ namespace SearchlightScenarioHarness
             Check(!GunTurrets.IsFinished, "the research is open at the start");
             foreach (string name in new[] { "DS_SearchlightTurret", "DS_SearchlightTower" })
                 Check(ThingDef.Named(name).researchPrerequisites.Single() == ResearchProjectDefOf.ColoredLights, name + " needs Advanced Lights only");
-            Check(GunTurrets.customUnlockTexts.Count == 1, "Gun Turrets lists automatic tracking");
+            string unlock = "DS_ResearchUnlock".Translate();
+            Check(unlock != "DS_ResearchUnlock" && GunTurrets.customUnlockTexts.SequenceEqual(new[] { unlock }), "Gun Turrets lists automatic tracking once");
+            // A line that another mod added first stays.
+            GunTurrets.customUnlockTexts = new List<string> { "Another mod" };
+            foreach (string name in new[] { "DS_SearchlightTurret", "DS_SearchlightTower" })
+                ThingDef.Named(name).GetCompProperties<CompProperties_SearchlightOperator>().ResolveReferences(ThingDef.Named(name));
+            Check(GunTurrets.customUnlockTexts.SequenceEqual(new[] { "Another mod", unlock }), "another mod's line stays beside automatic tracking");
+            GunTurrets.customUnlockTexts.RemoveAt(0);
             SetEnemyStandbyHour(1);
             worker = SpawnWorker(false);
             pacifist = SpawnWorker(true);

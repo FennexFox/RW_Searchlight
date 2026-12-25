@@ -12,6 +12,7 @@
   <DS_ModeSweep>회전 조사</DS_ModeSweep>
   <DS_ModeAutomatic>자동</DS_ModeAutomatic>
   <DS_NeedsOperator>조작자 없음: 적을 탐색하지 않음</DS_NeedsOperator>
+  <DS_ResearchUnlock>조작자 없이 작동하는 탐조등 자동 추적</DS_ResearchUnlock>
   <DS_SelectTarget>목표 선택</DS_SelectTarget>
   <DS_ClearTarget>목표 해제</DS_ClearTarget>
   <DS_SetDirection>방향 설정</DS_SetDirection>

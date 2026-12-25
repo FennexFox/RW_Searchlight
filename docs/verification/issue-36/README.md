@@ -7,7 +7,9 @@ Checked on 2026-12-26 for [issue #36](https://github.com/FennexFox/RW_Searchligh
 | DLL | MVID `8231f9b2-ccd5-48a3-9d23-f5380eb6bab4`, SHA-256 `686852afd689bf60a4626dcc22dba3ae9fae5a2a6c282d214011929ef1d998ad` |
 | Game | RimWorld 1.7.5041 with Harmony. A Combat Extended 17.0 development build for the CE startup run |
 
-The pictures and checks here were made before the control box was added. The [control box result](../control-box/README.md) has the final DLL and the checks that were run again with it.
+The pictures and checks here were made before the control box was added. The [control box result](../control-box/README.md) has the checks that were run again with it.
+
+A later change adds the line of Gun Turrets in code instead of by a patch, so that it cannot replace another mod's line. That is the final DLL: MVID `16417d3a-7223-446a-b229-397b33659e51`, SHA-256 `2ae31dd332dfa8dbe08e28726a24257fe6b8ff2aab29e7af03da94a7f9e38214`. With it, `build.ps1`, `package.ps1`, `Run-Scenarios.ps1 -Operator`, both `Run-Runtime.ps1` cases and the Korean research window were checked again. `-Operator` now also checks that a line another mod added first stays.
 
 ## What was seen in the game
 
@@ -97,4 +99,3 @@ No single run passed as a whole:
 - Removing a map while a light on it is operated.
 - Operating a light with Combat Extended. Only startup was run with it.
 - The cost of lights that are operated. The performance run has the research finished.
-- Another mod that also adds a line to Gun Turrets. The translation goes by position, so it could then replace the wrong line.

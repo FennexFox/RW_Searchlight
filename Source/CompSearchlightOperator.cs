@@ -14,6 +14,21 @@ namespace DirectedSearchlights
         static SearchlightDefOf() => DefOfHelper.EnsureInitializedInCtor(typeof(SearchlightDefOf));
     }
 
+    public class CompProperties_SearchlightOperator : CompProperties_Mannable
+    {
+        public CompProperties_SearchlightOperator() => compClass = typeof(CompSearchlightOperator);
+
+        // The research window lists what Gun Turrets changes. The game would translate a line in a Def by its position,
+        // which other mods can shift. This runs again when the player changes the language.
+        public override void ResolveReferences(ThingDef parentDef)
+        {
+            base.ResolveReferences(parentDef);
+            List<string> unlocks = SearchlightDefOf.GunTurrets.customUnlockTexts ??= new List<string>();
+            string line = "DS_ResearchUnlock".Translate();
+            if (!unlocks.Contains(line)) unlocks.Add(line);
+        }
+    }
+
     /// <summary>
     /// The operator's place at a searchlight, until Gun Turrets is researched. It must stay a subclass: hostile pawns
     /// look for turrets to man by the exact type CompMannable, and the game then casts what they find to Building_TurretGun.

@@ -63,9 +63,7 @@
       </li>
       <li Class="CompProperties_Flickable"/>
       <li Class="CompProperties_Breakdownable"/>
-      <li Class="CompProperties_Mannable">
-        <compClass>DirectedSearchlights.CompSearchlightOperator</compClass>
-      </li>
+      <li Class="DirectedSearchlights.CompProperties_SearchlightOperator"/>
     </comps>
     <placeWorkers>
       <li>PlaceWorker_PreventInteractionSpotOverlap</li>
@@ -142,9 +140,7 @@
       </li>
       <li Class="CompProperties_Flickable"/>
       <li Class="CompProperties_Breakdownable"/>
-      <li Class="CompProperties_Mannable">
-        <compClass>DirectedSearchlights.CompSearchlightOperator</compClass>
-      </li>
+      <li Class="DirectedSearchlights.CompProperties_SearchlightOperator"/>
     </comps>
     <placeWorkers>
       <li>PlaceWorker_NotUnderRoof</li>
