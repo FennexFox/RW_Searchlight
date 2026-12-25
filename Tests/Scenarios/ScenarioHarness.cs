@@ -85,6 +85,7 @@ namespace SearchlightScenarioHarness
                     case EnemyStandbyStep: TickEnemyStandby(age); break;
                     case SolarStep: TickSolar(age); break;
                     case PlacementStep: TickPlacement(age); break;
+                    case OperatorStep: TickOperator(age); break;
                     case NightOnlyStep: if (age >= 90) TickNightOnly(age); break;
                 }
             }
@@ -110,6 +111,13 @@ namespace SearchlightScenarioHarness
                         thing.Destroy(DestroyMode.Vanish);
             }
             GenCommandLine.TryGetCommandLineArg("ds-scenario-phase", out string phase);
+            if (phase == "operator")
+            {
+                RunOperator(OperatorChecks());
+                return;
+            }
+            // Without this research a light needs an operator to track.
+            Find.ResearchManager.FinishProject(GunTurrets, doCompletionLetter: false);
             if (phase == "solar")
             {
                 BeginSolar();
@@ -335,9 +343,9 @@ namespace SearchlightScenarioHarness
             BeginSweepApi();
         }
 
-        private static Building_Searchlight SpawnLamp(string defName, IntVec3 cell)
+        private static Building_Searchlight SpawnLamp(string defName, IntVec3 cell, Rot4? rot = null)
         {
-            var lamp = (Building_Searchlight)GenSpawn.Spawn(DefDatabase<ThingDef>.GetNamed(defName), cell, Find.CurrentMap);
+            var lamp = (Building_Searchlight)GenSpawn.Spawn(DefDatabase<ThingDef>.GetNamed(defName), cell, Find.CurrentMap, rot ?? Rot4.North);
             lamp.SetPolicy(AssignmentPolicy.Independent);
             Check(lamp.Policy == AssignmentPolicy.Independent, defName + " uses Independent policy");
             lamp.GetComp<CompPowerTrader>().PowerOn = true;

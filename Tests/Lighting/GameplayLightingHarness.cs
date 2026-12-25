@@ -136,6 +136,8 @@ namespace SearchlightLightingHarness
         private void Setup(Map currentMap)
         {
             map = currentMap;
+            // Without this research a light needs an operator to track.
+            Find.ResearchManager.FinishProject(ResearchProjectDef.Named("GunTurrets"), doCompletionLetter: false);
             var assembly = typeof(Building_Searchlight).Assembly;
             Record($"game={VersionControl.CurrentVersionString}; phase={runPhase}; assemblyMvid={assembly.ManifestModule.ModuleVersionId:D}");
             var harmony = ModLister.GetModWithIdentifier("brrainz.harmony");

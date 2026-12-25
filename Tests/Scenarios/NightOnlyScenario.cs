@@ -59,10 +59,11 @@ namespace SearchlightScenarioHarness
         public override void LoadedGame()
         {
             GenCommandLine.TryGetCommandLineArg("ds-scenario-phase", out string phase);
-            if (phase is not ("current" or "placement-load")) return;
+            if (phase is not ("current" or "placement-load" or "operator-load")) return;
             try
             {
                 if (phase == "placement-load") { LoadedPlacement(); return; }
+                if (phase == "operator-load") { LoadedOperator(); return; }
                 Map map = Find.CurrentMap;
                 var savedLamps = map.listerThings.AllThings.OfType<Building_Searchlight>();
                 turret = savedLamps.Single(lamp => lamp.def.defName == "DS_SearchlightTurret");

@@ -59,6 +59,8 @@ namespace SearchlightCoordinationHarness
                     Find.TickManager.CurTimeSpeed = TimeSpeed.Superfast;
                     if (phase == "fresh")
                     {
+                        // Without this research a light needs an operator to track.
+                        Find.ResearchManager.FinishProject(ResearchProjectDef.Named("GunTurrets"), doCompletionLetter: false);
                         origin = home.Center - new IntVec3(30, 0, 0);
                         // The beams reach twice as far as the pawns they aim at.
                         ClearArena(home, origin, 5, 110, 28);

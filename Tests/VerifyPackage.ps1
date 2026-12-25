@@ -78,6 +78,14 @@ foreach ($name in 'DS_SearchlightTurret','DS_SearchlightTower') {
     if (!$ghost -or $ghost.InnerText -ne 'true') { throw "$name must use its blueprint picture as the placement preview" }
 }
 # The turret draws its head itself.
+foreach ($building in 'Turret', 'Tower') {
+    foreach ($direction in 'north', 'east', 'south') {
+        $path = Join-Path $root "Textures/Things/Building/Searchlight/Searchlight${building}Controls_$direction.png"
+        if (-not (Test-Path -LiteralPath $path)) { throw "Missing control box texture at $path" }
+    }
+}
+$minified = Join-Path $root 'Textures/Things/Building/Searchlight/SearchlightTurretMinified.png'
+if (-not (Test-Path -LiteralPath $minified)) { throw "Missing minified turret texture at $minified" }
 $turretHead = Join-Path $root 'Textures/Things/Building/Searchlight/SearchlightHead.png'
 if (-not (Test-Path -LiteralPath $turretHead)) { throw "Missing turret texture at $turretHead" }
 # The tower draws these itself.

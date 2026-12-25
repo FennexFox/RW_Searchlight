@@ -24,6 +24,7 @@ Update these guides in the same change when what they describe changes.
 - The light is a cone from the lamp's height down to the aim point. It passes above the ground near the lamp, thins out past the aim point and ends at twice the aim distance. A pawn is lit by the share of its body that is inside the cone. The drawn ground and the light on pawns follow the same cone.
 - Tracking uses the pawn's progress between cells. Keep the existing pan and tilt limits when changing how aim is updated.
 - A powered light with **Activate on detection** can scan while its beam is off and its draw is zero. **Night only** also gates scanning. With Atmosphere Overhaul active, the schedule follows the local solar horizon.
+- Until Gun Turrets is researched, Sweep and Automatic turn, detect, track and alert only while a pawn operates the light. **Activate on detection** also needs the operator, in every mode. A fixed light that is always on or night only works unattended. When its operator leaves, a light in Sweep or Automatic that is always on or night only stays lit on its last aim. One set to **Activate on detection** goes dark. Both release their target. After the research nothing needs an operator.
 - A beam lights only the pawns it reaches. With Combat Extended it also lights the reached cells around them. Overlapping searchlights use the maximum. When testing ground light, exclude sky light and let the glow grid refresh first.
 - With Combat Extended, light from searchlights makes gunfire suppress a hostile more easily, by the glow they add on the pawn's own cell. Light alone never suppresses anyone. Without Combat Extended nothing changes.
 - Harmony is required. If patching the game's lighting fails, the mod logs an error, draws the beams without lighting anything, and says so in the settings window.
@@ -43,6 +44,7 @@ Set `$game` to the same RimWorld installation used for the build. Build the DLL 
 | Beam math or grid traversal | `dotnet run --project Tests/Geometry/GeometryTests.csproj -c Release` |
 | Tracking, standby, power or save/load | `Tests/Scenarios/Run-Scenarios.ps1 -RimWorldPath $game` |
 | Rotation, placement or reinstalling | `Tests/Scenarios/Run-Scenarios.ps1 -RimWorldPath $game -Placement` |
+| The operator or the Gun Turrets research | `Tests/Scenarios/Run-Scenarios.ps1 -RimWorldPath $game -Operator` |
 | Target sharing, reservations or alerts | `Tests/Coordination/Run-Coordination.ps1 -RimWorldPath $game` |
 | Rendered beam shape or clipping | `Tests/Visual/Run-Visual.ps1 -RimWorldPath $game` |
 | Light on pawns, shadows, or a failed lighting patch | `Tests/Lighting/Run-Lighting.ps1 -RimWorldPath $game` with the switches in [its guide](Tests/Lighting/README.md) |

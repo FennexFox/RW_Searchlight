@@ -111,6 +111,8 @@ namespace SearchlightVisualHarness
             }
             // The rotating scenes also time earlier builds, which this check does not know.
             if (!GenCommandLine.CommandLineArgPassed("ds-visual-rotating")) CheckObstacles(map);
+            // Without this research a light needs an operator to track.
+            Find.ResearchManager.FinishProject(ResearchProjectDef.Named("GunTurrets"), doCompletionLetter: false);
             lamp = (Building_Searchlight)GenSpawn.Spawn(DefDatabase<ThingDef>.GetNamed("DS_SearchlightTurret"), origin, map);
             lamp.GetComp<CompPowerTrader>().PowerOn = true;
             lamp.SetMode(SearchlightMode.Fixed);

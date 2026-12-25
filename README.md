@@ -13,7 +13,7 @@ This folder is the mod root. The mod requires
 [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077).
 Enable Harmony and **Directed Searchlights** in RimWorld's Mods menu, with
 Harmony first, and restart the game. The mod includes a built assembly. After
-researching Electricity, build either light from the Security category and
+researching Advanced Lights, build either light from the Security category and
 connect it to power:
 
 | Building | Power | Cost |
@@ -27,12 +27,12 @@ Both buildings can be rotated when you place them. The preview and the blueprint
 show the lamp turned that way, and a new light starts aimed in that direction. It
 can still aim anywhere.
 
-The cell behind the light, opposite to the way it faces, is reserved for an
-operator, but pawns cannot operate the lights yet. The game marks the cell in the
-preview, as it does for a mortar. It refuses a place where a building blocks that
-cell or where another building already uses it as its own operator's cell. It also
-refuses later buildings that would block it. A wall may stand on the other three
-sides.
+The cell behind the light, opposite to the way it faces, is its operator's place.
+A control box beside the light shows that side, also in the preview and the
+blueprint. The game marks the cell in the preview, as it does for a mortar. It
+refuses a place where a building blocks that cell or where another building already
+uses it as its own operator's cell. It also refuses later buildings that would block
+it. A wall may stand on the other three sides.
 
 The turret can be uninstalled and reinstalled. It then points the way it now faces
 and keeps its other settings, such as mode, range, target sharing, alerts and sweep
@@ -56,6 +56,30 @@ Each light saves its power mode.
 | Fixed | Holds the direction and range set by the selected aim cell. |
 | Sweep | Sweeps within a configurable sector (90 degrees by default, adjustable from 1 to 360 degrees). Targets must remain inside that sector. If it loses its target, it resumes its sweep. |
 | Automatic | Patrols through 360 degrees and tracks valid hostile pawns. |
+
+### Operating a light by hand
+
+Until Gun Turrets is researched, a light needs an operator to look for enemies.
+Select a colonist, right-click the light and choose the order to man it, as for a
+mortar. The colonist walks to the cell behind the light and stays until you give
+another order, also when hungry or tired. The operator stands on the ground and
+controls the lamp by cable, also for the tower. Anyone who can man a mortar can
+do it, and so can colonists incapable of violence. Skills have no effect.
+
+| | Without an operator | With an operator, or after Gun Turrets |
+|---|---|---|
+| Fixed, Always on or Night only | Works | Works |
+| Sweep and Automatic | Stays lit on its last aim. No turning, detection, tracking or alerts | Works |
+| Activate on detection, in every mode | Stays dark | Works |
+
+An operated light picks its targets, and you can still choose one. When the
+operator leaves, the light releases its target. A target chosen by hand is
+remembered for the next operator, as it is through a power loss. The inspect pane
+says when a light needs an operator.
+
+The research also changes lights that are already built. The order disappears, and
+whoever is operating a light goes back to other work. If the difficulty disables
+turrets, the research is not available and the lights keep working by hand.
 
 Select a building and designate an aim cell to set its direction and patrol
 range. In Sweep and Automatic modes, **Select target** gives a valid hostile

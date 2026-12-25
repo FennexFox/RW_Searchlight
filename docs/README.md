@@ -11,6 +11,8 @@ reaches.
 - The [issue #12 result](verification/issue-12/README.md) holds the latest full
   performance run, the latest Combat Extended checks and the comparison with the
   build before it.
+- Until Gun Turrets is researched, a pawn operates a light that tracks. The
+  [issue #36 result](verification/issue-36/README.md) has the checks.
 - With Combat Extended, lit hostiles are easier to suppress. The
   [issue #30 result](verification/issue-30/README.md) has the measured effect.
 - The performance limits are defined in the
@@ -34,6 +36,8 @@ verification records.
 
 | Record | Contents |
 | --- | --- |
+| [Control box result](verification/control-box/README.md) | The control box on the operator's side: directions, night, walls, previews and blueprints |
+| [Issue #36 result](verification/issue-36/README.md) | The operator until Gun Turrets is researched: modes, rotations, saves and the end of the research |
 | [Issue #30 result](verification/issue-30/README.md) | Suppression of lit hostiles with Combat Extended: cases, and rounds needed at each multiplier |
 | [Issue #35 result](verification/issue-35/README.md) | Rotation, first aim, reinstalling the turret, the operator's cell and gravship landings |
 | [Issue #31 result](verification/issue-31/README.md) | The turret's icon, placement preview and blueprint with its head, beside the tower |

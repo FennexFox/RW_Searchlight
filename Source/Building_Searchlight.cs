@@ -49,6 +49,7 @@ namespace DirectedSearchlights
         private SearchlightMap searchlights;
         private CompPowerTrader power;
         private CompFlickable flick;
+        private CompMannable crew;
         private enum PowerMode { AlwaysOn, NightOnly, EnemyOnly }
         private PowerMode powerMode;
         private bool powerSuspended;
@@ -68,6 +69,9 @@ namespace DirectedSearchlights
         public bool IsOperating => CanScan && !InEnemyStandby;
         private bool CanScan => Spawned && power != null && power.PowerOn &&
             (flick == null || flick.SwitchIsOn) && !InDaytimeStandby && (!RequiresOpenSky || !Position.Roofed(Map));
+        // A fixed light that is always on or night only works without an operator, so CanScan does not ask for one.
+        private bool IsOperated => !CompSearchlightOperator.Needed || crew.MannedNow;
+        private bool CanTrack => CanScan && IsOperated;
         private bool InEnemyStandby => powerMode == PowerMode.EnemyOnly && (mode == SearchlightMode.Fixed ? fixedEnemy : lockedTarget) == null;
         private bool InDaytimeStandby => powerMode == PowerMode.NightOnly && Spawned && searchlights.IsDaylight;
         public int AcquisitionCount => acquisitionCount;
@@ -77,7 +81,7 @@ namespace DirectedSearchlights
         internal bool UsesFixedDetection => mode == SearchlightMode.Fixed && powerMode == PowerMode.EnemyOnly;
         internal bool HasFixedEnemy => fixedEnemy != null;
         internal DetectionAlertMode EffectiveAlertMode => mode == SearchlightMode.Fixed ? DetectionAlertMode.Off : alertMode;
-        private bool ScansForEnemies => mode != SearchlightMode.Fixed || powerMode == PowerMode.EnemyOnly;
+        internal bool ScansForEnemies => mode != SearchlightMode.Fixed || powerMode == PowerMode.EnemyOnly;
 
         internal bool InvalidateShadows(IntVec3 cell) => beam?.InvalidateShadows(cell) ?? false;
 
@@ -100,6 +104,7 @@ namespace DirectedSearchlights
             base.SpawnSetup(map, respawningAfterLoad);
             power = GetComp<CompPowerTrader>();
             flick = GetComp<CompFlickable>();
+            crew = GetComp<CompMannable>();
             searchlights = map.GetComponent<SearchlightMap>();
             UpdateScheduledPower();
             if (!respawningAfterLoad) TurnAim(Rotation.AsAngle);
@@ -203,6 +208,7 @@ namespace DirectedSearchlights
                 desiredHeading = Mathf.Atan2(trackingOffset.x, trackingOffset.y) * Mathf.Rad2Deg;
                 desiredRange = Mathf.Min(BeamRange, trackingOffset.magnitude);
             }
+            else if (mode != SearchlightMode.Fixed && !IsOperated) { desiredHeading = aimHeading; desiredRange = aimRange; }
             else if (mode == SearchlightMode.Sweep)
             {
                 sweepOffset += SweepDegreesPerTick * sweepDirection;
@@ -253,7 +259,7 @@ namespace DirectedSearchlights
         internal bool ScanDue(int tick)
         {
             return ScansForEnemies &&
-                (tick + thingIDNumber) % AcquireInterval == 0 && CanScan;
+                (tick + thingIDNumber) % AcquireInterval == 0 && CanTrack;
         }
 
         internal void RecordScan(int tick)
@@ -266,13 +272,13 @@ namespace DirectedSearchlights
         {
             if (mode == SearchlightMode.Fixed)
             {
-                if (fixedEnemy != null && (!UsesFixedDetection || !CanScan || !ValidTarget(fixedEnemy)))
+                if (fixedEnemy != null && (!UsesFixedDetection || !CanTrack || !ValidTarget(fixedEnemy)))
                     fixedEnemy = null;
                 return null;
             }
             if (manualTarget != null)
             {
-                if (ValidTarget(manualTarget)) return CanScan ? manualTarget : null;
+                if (ValidTarget(manualTarget)) return CanTrack ? manualTarget : null;
                 if (lockedTarget == manualTarget)
                 {
                     manualTarget = null;
@@ -280,7 +286,7 @@ namespace DirectedSearchlights
                 }
                 manualTarget = null;
             }
-            return CanScan && ValidTarget(lockedTarget) ? lockedTarget : null;
+            return CanTrack && ValidTarget(lockedTarget) ? lockedTarget : null;
         }
 
         internal void ApplyLock(Pawn pawn, int tick)
@@ -294,7 +300,7 @@ namespace DirectedSearchlights
 
         private bool ValidTarget(Pawn pawn) => IsDetectableHostile(pawn, Map) &&
             WithinDetectionArea(pawn.Position, out _, pawn == lockedTarget || pawn == manualTarget || pawn == fixedEnemy);
-        internal bool CanDetect(Pawn pawn) => ScansForEnemies && CanScan && ValidTarget(pawn);
+        internal bool CanDetect(Pawn pawn) => ScansForEnemies && CanTrack && ValidTarget(pawn);
 
         // The coordinator has already checked hostility and visibility state for this batch.
         internal bool TryDescribeCandidate(Pawn pawn, out TargetCandidate candidate)
@@ -385,8 +391,21 @@ namespace DirectedSearchlights
         // The head is drawn apart from the base, so the game's picture of a minified turret would lack it.
         public override Graphic Graphic => ParentHolder is MinifiedThing
             ? minifiedGraphic ??= GraphicDatabase.Get<Graphic_Single>(
-                "Things/Building/Searchlight/SearchlightTurretBlueprint_north", ShaderDatabase.Cutout)
+                "Things/Building/Searchlight/SearchlightTurretMinified", ShaderDatabase.Cutout)
             : base.Graphic;
+
+        // The operator's control box stands at a corner on the operator's side. It never moves, so it is part of the map mesh.
+        public override void Print(SectionLayer layer)
+        {
+            base.Print(layer);
+            Graphic controls = GraphicDatabase.Get<Graphic_Multi>(def.graphicData.texPath + "Controls",
+                ShaderDatabase.Transparent, new Vector2(2f, 2f), Color.white);
+            Vector3 center = this.TrueCenter();
+            // Behind a light that faces south, in front of the others and of the turret's head.
+            center.y += Rotation == Rot4.South ? -0.02f : 0.06f;
+            Printer_Plane.PrintPlane(layer, center, controls.drawSize, controls.MatAt(Rotation),
+                flipUv: Rotation == Rot4.West && controls.WestFlipped);
+        }
 
         protected override void DrawAt(Vector3 drawLoc, bool flip = false)
         {
@@ -406,7 +425,7 @@ namespace DirectedSearchlights
         {
             if (pawn != null && !CanDesignate(pawn)) return;
             manualTarget = pawn;
-            SetImmediateLock(CanScan ? pawn : null);
+            SetImmediateLock(CanTrack ? pawn : null);
             lastAcquireTick = -1;
             UpdateScheduledPower();
             RefreshBeam();

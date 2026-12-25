@@ -3,7 +3,7 @@
   <ThingDef ParentName="BuildingBase">
     <defName>DS_SearchlightTurret</defName>
     <label>searchlight turret</label>
-    <description>A powered directional searchlight that can be aimed to illuminate distant ground.</description>
+    <description>A powered directional searchlight that can be aimed to illuminate distant ground. Until Gun Turrets is researched, someone standing beside it has to control the lamp by cable to search for and follow enemies.</description>
     <thingClass>DirectedSearchlights.Building_Searchlight</thingClass>
     <drawerType>MapMeshAndRealTime</drawerType>
     <tickerType>Normal</tickerType>
@@ -27,7 +27,7 @@
       <li>BuildingsSecurity</li>
     </thingCategories>
     <size>(1,1)</size>
-    <!-- Behind the light. Pawns cannot operate it yet. -->
+    <!-- Behind the light, for its operator. -->
     <hasInteractionCell>true</hasInteractionCell>
     <interactionCellOffset>(0,0,-1)</interactionCellOffset>
     <altitudeLayer>Building</altitudeLayer>
@@ -48,12 +48,12 @@
     </costList>
     <building>
       <destroySound>BuildingDestroyed_Metal_Small</destroySound>
-      <!-- The base with its head, which the building draws separately. One picture for each direction. -->
+      <!-- The base with its head and control box, which the building draws separately. One picture for each direction. -->
       <blueprintGraphicData>
         <texPath>Things/Building/Searchlight/SearchlightTurretBlueprint</texPath>
         <graphicClass>Graphic_Multi</graphicClass>
         <shaderType>EdgeDetect</shaderType>
-        <drawSize>(1,1)</drawSize>
+        <drawSize>(2,2)</drawSize>
       </blueprintGraphicData>
     </building>
     <comps>
@@ -63,6 +63,7 @@
       </li>
       <li Class="CompProperties_Flickable"/>
       <li Class="CompProperties_Breakdownable"/>
+      <li Class="DirectedSearchlights.CompProperties_SearchlightOperator"/>
     </comps>
     <placeWorkers>
       <li>PlaceWorker_PreventInteractionSpotOverlap</li>
@@ -70,14 +71,14 @@
     <designationCategory>Security</designationCategory>
     <constructionSkillPrerequisite>4</constructionSkillPrerequisite>
     <researchPrerequisites>
-      <li>Electricity</li>
+      <li>ColoredLights</li>
     </researchPrerequisites>
   </ThingDef>
 
   <ThingDef ParentName="BuildingBase">
     <defName>DS_SearchlightTower</defName>
     <label>searchlight tower</label>
-    <description>A tall, high-powered directional searchlight. Its light passes over walls and leaves a dark strip behind them. Its elevated mount must remain outdoors.</description>
+    <description>A tall, high-powered directional searchlight. Its light passes over walls and leaves a dark strip behind them. Its elevated mount must remain outdoors. Until Gun Turrets is researched, someone standing beside it has to control the lamp by cable to search for and follow enemies.</description>
     <thingClass>DirectedSearchlights.Building_SearchlightTower</thingClass>
     <drawerType>MapMeshAndRealTime</drawerType>
     <tickerType>Normal</tickerType>
@@ -100,7 +101,7 @@
     <useBlueprintGraphicAsGhost>true</useBlueprintGraphicAsGhost>
     <uiIconPath>Things/Building/Searchlight/SearchlightTowerIcon</uiIconPath>
     <size>(1,1)</size>
-    <!-- Behind the light. Pawns cannot operate it yet. -->
+    <!-- Behind the light, for its operator. -->
     <hasInteractionCell>true</hasInteractionCell>
     <interactionCellOffset>(0,0,-1)</interactionCellOffset>
     <altitudeLayer>Building</altitudeLayer>
@@ -123,7 +124,7 @@
     </costList>
     <building>
       <destroySound>BuildingDestroyed_Metal_Medium</destroySound>
-      <!-- The tower with its head, which the building draws separately. One picture for each direction. -->
+      <!-- The tower with its head and control box, which the building draws separately. One picture for each direction. -->
       <blueprintGraphicData>
         <texPath>Things/Building/Searchlight/SearchlightTowerBlueprint</texPath>
         <graphicClass>Graphic_Multi</graphicClass>
@@ -139,6 +140,7 @@
       </li>
       <li Class="CompProperties_Flickable"/>
       <li Class="CompProperties_Breakdownable"/>
+      <li Class="DirectedSearchlights.CompProperties_SearchlightOperator"/>
     </comps>
     <placeWorkers>
       <li>PlaceWorker_NotUnderRoof</li>
@@ -147,7 +149,7 @@
     <designationCategory>Security</designationCategory>
     <constructionSkillPrerequisite>5</constructionSkillPrerequisite>
     <researchPrerequisites>
-      <li>Electricity</li>
+      <li>ColoredLights</li>
     </researchPrerequisites>
   </ThingDef>
 </Defs>
