@@ -71,7 +71,7 @@ namespace DirectedSearchlights
                     int d2 = x * x + z * z;
                     if (d2 == 0 || d2 > radius * radius) continue;
                     IntVec3 cell = Position + new IntVec3(x, 0, z);
-                    if (cell.InBounds(Map) && !cell.Fogged(Map) && BeamField.Clear(Map, Position, cell))
+                    if (cell.InBounds(Map) && !cell.Fogged(Map) && BeamField.LightReaches(Map, Position, cell, LampHeight))
                         reachable.Add(cell);
                 }
             }

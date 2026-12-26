@@ -1,0 +1,503 @@
+2026-12-26T02:43:24.8095949Z created; assemblyMvid=6b61ccff-4613-4155-980c-932aa74ea1e6
+2026-12-26T02:43:26.7327238Z setup; distance=25; window=600; trials=24; weapon=Gun_AssaultRifle; shootingSkill=10; mood=0.5; threshold=73.6
+2026-12-26T02:43:27.9078463Z trial; same; shooters=1; trial=0; condition=no light; rounds=47; suppressedAfter=5/53; hunkeredAfter=30/377; suppressedTicks=547; hunkeredTicks=223
+2026-12-26T02:43:28.1715888Z trial; same; shooters=1; trial=0; condition=x1.00; rounds=47; suppressedAfter=5/53; hunkeredAfter=30/377; suppressedTicks=547; hunkeredTicks=223
+2026-12-26T02:43:28.4452203Z trial; same; shooters=1; trial=0; condition=x1.25; rounds=47; suppressedAfter=5/53; hunkeredAfter=24/291; suppressedTicks=547; hunkeredTicks=309
+2026-12-26T02:43:28.7093942Z trial; same; shooters=1; trial=0; condition=x1.50; rounds=47; suppressedAfter=4/49; hunkeredAfter=18/216; suppressedTicks=551; hunkeredTicks=384
+2026-12-26T02:43:28.9733224Z trial; same; shooters=1; trial=0; condition=x2.00; rounds=47; suppressedAfter=4/49; hunkeredAfter=12/138; suppressedTicks=551; hunkeredTicks=462
+2026-12-26T02:43:29.2093841Z trial; live; shooters=1; trial=0; condition=no light; rounds=45; suppressedAfter=5/52; hunkeredAfter=30/372; suppressedTicks=548; hunkeredTicks=228
+2026-12-26T02:43:29.4464912Z trial; live; shooters=1; trial=0; condition=x1.00; rounds=47; suppressedAfter=4/49; hunkeredAfter=36/447; suppressedTicks=551; hunkeredTicks=153
+2026-12-26T02:43:29.6713159Z trial; live; shooters=1; trial=0; condition=x1.25; rounds=47; suppressedAfter=5/53; hunkeredAfter=24/299; suppressedTicks=547; hunkeredTicks=301
+2026-12-26T02:43:29.9095415Z trial; live; shooters=1; trial=0; condition=x1.50; rounds=47; suppressedAfter=4/47; hunkeredAfter=18/211; suppressedTicks=553; hunkeredTicks=389
+2026-12-26T02:43:30.1564359Z trial; live; shooters=1; trial=0; condition=x2.00; rounds=47; suppressedAfter=4/47; hunkeredAfter=12/134; suppressedTicks=553; hunkeredTicks=466
+2026-12-26T02:43:30.5243776Z trial; same; shooters=1; trial=1; condition=no light; rounds=46; suppressedAfter=5/51; hunkeredAfter=30/375; suppressedTicks=549; hunkeredTicks=225
+2026-12-26T02:43:30.6749486Z trial; same; shooters=1; trial=1; condition=x1.00; rounds=46; suppressedAfter=5/51; hunkeredAfter=30/375; suppressedTicks=549; hunkeredTicks=225
+2026-12-26T02:43:30.7948151Z trial; same; shooters=1; trial=1; condition=x1.25; rounds=46; suppressedAfter=5/51; hunkeredAfter=24/298; suppressedTicks=549; hunkeredTicks=302
+2026-12-26T02:43:30.9201979Z trial; same; shooters=1; trial=1; condition=x1.50; rounds=46; suppressedAfter=4/47; hunkeredAfter=23/285; suppressedTicks=553; hunkeredTicks=315
+2026-12-26T02:43:31.0539645Z trial; same; shooters=1; trial=1; condition=x2.00; rounds=46; suppressedAfter=4/47; hunkeredAfter=17/207; suppressedTicks=553; hunkeredTicks=393
+2026-12-26T02:43:31.1884052Z trial; live; shooters=1; trial=1; condition=no light; rounds=46; suppressedAfter=4/47; hunkeredAfter=36/453; suppressedTicks=553; hunkeredTicks=147
+2026-12-26T02:43:31.3310246Z trial; live; shooters=1; trial=1; condition=x1.00; rounds=46; suppressedAfter=4/50; hunkeredAfter=36/448; suppressedTicks=550; hunkeredTicks=152
+2026-12-26T02:43:31.4652215Z trial; live; shooters=1; trial=1; condition=x1.25; rounds=47; suppressedAfter=4/47; hunkeredAfter=30/368; suppressedTicks=553; hunkeredTicks=232
+2026-12-26T02:43:31.5925066Z trial; live; shooters=1; trial=1; condition=x1.50; rounds=47; suppressedAfter=4/49; hunkeredAfter=24/295; suppressedTicks=551; hunkeredTicks=305
+2026-12-26T02:43:31.7236082Z trial; live; shooters=1; trial=1; condition=x2.00; rounds=47; suppressedAfter=3/47; hunkeredAfter=11/131; suppressedTicks=553; hunkeredTicks=469
+2026-12-26T02:43:31.9431021Z trial; same; shooters=1; trial=2; condition=no light; rounds=46; suppressedAfter=4/47; hunkeredAfter=24/289; suppressedTicks=553; hunkeredTicks=311
+2026-12-26T02:43:32.0343781Z trial; same; shooters=1; trial=2; condition=x1.00; rounds=46; suppressedAfter=4/47; hunkeredAfter=24/289; suppressedTicks=553; hunkeredTicks=311
+2026-12-26T02:43:32.1199837Z trial; same; shooters=1; trial=2; condition=x1.25; rounds=46; suppressedAfter=4/47; hunkeredAfter=17/207; suppressedTicks=553; hunkeredTicks=393
+2026-12-26T02:43:32.2017363Z trial; same; shooters=1; trial=2; condition=x1.50; rounds=46; suppressedAfter=3/45; hunkeredAfter=12/137; suppressedTicks=555; hunkeredTicks=463
+2026-12-26T02:43:32.3105420Z trial; same; shooters=1; trial=2; condition=x2.00; rounds=46; suppressedAfter=3/45; hunkeredAfter=10/126; suppressedTicks=555; hunkeredTicks=474
+2026-12-26T02:43:32.4133524Z trial; live; shooters=1; trial=2; condition=no light; rounds=47; suppressedAfter=4/53; hunkeredAfter=36/452; suppressedTicks=547; hunkeredTicks=148
+2026-12-26T02:43:32.5177918Z trial; live; shooters=1; trial=2; condition=x1.00; rounds=47; suppressedAfter=4/49; hunkeredAfter=30/377; suppressedTicks=551; hunkeredTicks=223
+2026-12-26T02:43:32.6185635Z trial; live; shooters=1; trial=2; condition=x1.25; rounds=47; suppressedAfter=5/51; hunkeredAfter=30/367; suppressedTicks=549; hunkeredTicks=233
+2026-12-26T02:43:32.7199604Z trial; live; shooters=1; trial=2; condition=x1.50; rounds=47; suppressedAfter=4/47; hunkeredAfter=24/289; suppressedTicks=553; hunkeredTicks=311
+2026-12-26T02:43:32.8176635Z trial; live; shooters=1; trial=2; condition=x2.00; rounds=47; suppressedAfter=4/47; hunkeredAfter=17/208; suppressedTicks=553; hunkeredTicks=392
+2026-12-26T02:43:33.0091312Z trial; same; shooters=1; trial=3; condition=no light; rounds=46; suppressedAfter=5/52; hunkeredAfter=42/531; suppressedTicks=548; hunkeredTicks=69
+2026-12-26T02:43:33.1035337Z trial; same; shooters=1; trial=3; condition=x1.00; rounds=46; suppressedAfter=5/52; hunkeredAfter=42/527; suppressedTicks=548; hunkeredTicks=73
+2026-12-26T02:43:33.1828796Z trial; same; shooters=1; trial=3; condition=x1.25; rounds=46; suppressedAfter=5/52; hunkeredAfter=30/377; suppressedTicks=548; hunkeredTicks=223
+2026-12-26T02:43:33.2568396Z trial; same; shooters=1; trial=3; condition=x1.50; rounds=46; suppressedAfter=4/48; hunkeredAfter=28/361; suppressedTicks=552; hunkeredTicks=239
+2026-12-26T02:43:33.3401405Z trial; same; shooters=1; trial=3; condition=x2.00; rounds=46; suppressedAfter=4/48; hunkeredAfter=18/212; suppressedTicks=552; hunkeredTicks=388
+2026-12-26T02:43:33.4379123Z trial; live; shooters=1; trial=3; condition=no light; rounds=43; suppressedAfter=4/48; hunkeredAfter=36/455; suppressedTicks=552; hunkeredTicks=145
+2026-12-26T02:43:33.5460168Z trial; live; shooters=1; trial=3; condition=x1.00; rounds=47; suppressedAfter=4/49; hunkeredAfter=30/377; suppressedTicks=551; hunkeredTicks=223
+2026-12-26T02:43:33.6466450Z trial; live; shooters=1; trial=3; condition=x1.25; rounds=47; suppressedAfter=5/51; hunkeredAfter=36/445; suppressedTicks=549; hunkeredTicks=155
+2026-12-26T02:43:33.7417766Z trial; live; shooters=1; trial=3; condition=x1.50; rounds=47; suppressedAfter=4/47; hunkeredAfter=24/293; suppressedTicks=553; hunkeredTicks=307
+2026-12-26T02:43:33.8358572Z trial; live; shooters=1; trial=3; condition=x2.00; rounds=47; suppressedAfter=4/48; hunkeredAfter=17/208; suppressedTicks=552; hunkeredTicks=392
+2026-12-26T02:43:34.0284627Z trial; same; shooters=1; trial=4; condition=no light; rounds=47; suppressedAfter=5/54; hunkeredAfter=42/530; suppressedTicks=546; hunkeredTicks=70
+2026-12-26T02:43:34.1153420Z trial; same; shooters=1; trial=4; condition=x1.00; rounds=47; suppressedAfter=5/54; hunkeredAfter=42/526; suppressedTicks=546; hunkeredTicks=74
+2026-12-26T02:43:34.1983822Z trial; same; shooters=1; trial=4; condition=x1.25; rounds=47; suppressedAfter=5/54; hunkeredAfter=30/370; suppressedTicks=546; hunkeredTicks=230
+2026-12-26T02:43:34.2719348Z trial; same; shooters=1; trial=4; condition=x1.50; rounds=47; suppressedAfter=4/50; hunkeredAfter=18/223; suppressedTicks=550; hunkeredTicks=377
+2026-12-26T02:43:34.3500860Z trial; same; shooters=1; trial=4; condition=x2.00; rounds=47; suppressedAfter=4/50; hunkeredAfter=12/143; suppressedTicks=550; hunkeredTicks=457
+2026-12-26T02:43:34.4419138Z trial; live; shooters=1; trial=4; condition=no light; rounds=47; suppressedAfter=5/52; hunkeredAfter=30/367; suppressedTicks=548; hunkeredTicks=233
+2026-12-26T02:43:34.5519363Z trial; live; shooters=1; trial=4; condition=x1.00; rounds=47; suppressedAfter=4/49; hunkeredAfter=35/444; suppressedTicks=551; hunkeredTicks=156
+2026-12-26T02:43:34.6491243Z trial; live; shooters=1; trial=4; condition=x1.25; rounds=47; suppressedAfter=5/54; hunkeredAfter=29/365; suppressedTicks=546; hunkeredTicks=235
+2026-12-26T02:43:34.7485165Z trial; live; shooters=1; trial=4; condition=x1.50; rounds=47; suppressedAfter=4/48; hunkeredAfter=24/294; suppressedTicks=552; hunkeredTicks=306
+2026-12-26T02:43:34.8442313Z trial; live; shooters=1; trial=4; condition=x2.00; rounds=47; suppressedAfter=4/47; hunkeredAfter=17/207; suppressedTicks=553; hunkeredTicks=393
+2026-12-26T02:43:35.0362476Z trial; same; shooters=1; trial=5; condition=no light; rounds=47; suppressedAfter=5/54; hunkeredAfter=42/529; suppressedTicks=546; hunkeredTicks=71
+2026-12-26T02:43:35.1131346Z trial; same; shooters=1; trial=5; condition=x1.00; rounds=47; suppressedAfter=5/54; hunkeredAfter=36/456; suppressedTicks=546; hunkeredTicks=144
+2026-12-26T02:43:35.1877561Z trial; same; shooters=1; trial=5; condition=x1.25; rounds=47; suppressedAfter=5/54; hunkeredAfter=30/377; suppressedTicks=546; hunkeredTicks=223
+2026-12-26T02:43:35.2677872Z trial; same; shooters=1; trial=5; condition=x1.50; rounds=47; suppressedAfter=4/50; hunkeredAfter=23/288; suppressedTicks=550; hunkeredTicks=312
+2026-12-26T02:43:35.3412686Z trial; same; shooters=1; trial=5; condition=x2.00; rounds=47; suppressedAfter=4/50; hunkeredAfter=17/209; suppressedTicks=550; hunkeredTicks=391
+2026-12-26T02:43:35.4222818Z trial; live; shooters=1; trial=5; condition=no light; rounds=47; suppressedAfter=5/51; hunkeredAfter=42/528; suppressedTicks=549; hunkeredTicks=72
+2026-12-26T02:43:35.5065286Z trial; live; shooters=1; trial=5; condition=x1.00; rounds=47; suppressedAfter=5/53; hunkeredAfter=36/451; suppressedTicks=547; hunkeredTicks=149
+2026-12-26T02:43:35.5994188Z trial; live; shooters=1; trial=5; condition=x1.25; rounds=47; suppressedAfter=5/51; hunkeredAfter=24/289; suppressedTicks=549; hunkeredTicks=311
+2026-12-26T02:43:35.7008739Z trial; live; shooters=1; trial=5; condition=x1.50; rounds=47; suppressedAfter=3/46; hunkeredAfter=17/208; suppressedTicks=554; hunkeredTicks=392
+2026-12-26T02:43:35.8146810Z trial; live; shooters=1; trial=5; condition=x2.00; rounds=47; suppressedAfter=4/49; hunkeredAfter=18/214; suppressedTicks=551; hunkeredTicks=386
+2026-12-26T02:43:36.0160409Z trial; same; shooters=1; trial=6; condition=no light; rounds=48; suppressedAfter=5/54; hunkeredAfter=24/291; suppressedTicks=546; hunkeredTicks=309
+2026-12-26T02:43:36.1001197Z trial; same; shooters=1; trial=6; condition=x1.00; rounds=48; suppressedAfter=5/54; hunkeredAfter=24/291; suppressedTicks=546; hunkeredTicks=309
+2026-12-26T02:43:36.1844081Z trial; same; shooters=1; trial=6; condition=x1.25; rounds=48; suppressedAfter=5/54; hunkeredAfter=18/216; suppressedTicks=546; hunkeredTicks=384
+2026-12-26T02:43:36.2571053Z trial; same; shooters=1; trial=6; condition=x1.50; rounds=48; suppressedAfter=4/50; hunkeredAfter=17/208; suppressedTicks=550; hunkeredTicks=392
+2026-12-26T02:43:36.3309223Z trial; same; shooters=1; trial=6; condition=x2.00; rounds=48; suppressedAfter=4/50; hunkeredAfter=12/139; suppressedTicks=550; hunkeredTicks=461
+2026-12-26T02:43:36.4193911Z trial; live; shooters=1; trial=6; condition=no light; rounds=48; suppressedAfter=5/52; hunkeredAfter=35/428; suppressedTicks=548; hunkeredTicks=172
+2026-12-26T02:43:36.5056464Z trial; live; shooters=1; trial=6; condition=x1.00; rounds=48; suppressedAfter=5/50; hunkeredAfter=42/512; suppressedTicks=550; hunkeredTicks=88
+2026-12-26T02:43:36.5842555Z trial; live; shooters=1; trial=6; condition=x1.25; rounds=48; suppressedAfter=4/49; hunkeredAfter=30/361; suppressedTicks=551; hunkeredTicks=239
+2026-12-26T02:43:36.6638803Z trial; live; shooters=1; trial=6; condition=x1.50; rounds=48; suppressedAfter=4/47; hunkeredAfter=18/214; suppressedTicks=553; hunkeredTicks=386
+2026-12-26T02:43:36.7516321Z trial; live; shooters=1; trial=6; condition=x2.00; rounds=48; suppressedAfter=4/48; hunkeredAfter=16/199; suppressedTicks=552; hunkeredTicks=401
+2026-12-26T02:43:36.9125873Z trial; same; shooters=1; trial=7; condition=no light; rounds=48; suppressedAfter=4/48; hunkeredAfter=42/505; suppressedTicks=552; hunkeredTicks=95
+2026-12-26T02:43:36.9911696Z trial; same; shooters=1; trial=7; condition=x1.00; rounds=48; suppressedAfter=4/48; hunkeredAfter=36/439; suppressedTicks=552; hunkeredTicks=161
+2026-12-26T02:43:37.0662464Z trial; same; shooters=1; trial=7; condition=x1.25; rounds=48; suppressedAfter=4/48; hunkeredAfter=24/280; suppressedTicks=552; hunkeredTicks=320
+2026-12-26T02:43:37.1464072Z trial; same; shooters=1; trial=7; condition=x1.50; rounds=48; suppressedAfter=3/45; hunkeredAfter=18/213; suppressedTicks=555; hunkeredTicks=387
+2026-12-26T02:43:37.2198624Z trial; same; shooters=1; trial=7; condition=x2.00; rounds=48; suppressedAfter=3/45; hunkeredAfter=12/134; suppressedTicks=555; hunkeredTicks=466
+2026-12-26T02:43:37.3052886Z trial; live; shooters=1; trial=7; condition=no light; rounds=48; suppressedAfter=4/48; hunkeredAfter=36/431; suppressedTicks=552; hunkeredTicks=169
+2026-12-26T02:43:37.3853465Z trial; live; shooters=1; trial=7; condition=x1.00; rounds=48; suppressedAfter=5/50; hunkeredAfter=36/429; suppressedTicks=550; hunkeredTicks=171
+2026-12-26T02:43:37.4729838Z trial; live; shooters=1; trial=7; condition=x1.25; rounds=48; suppressedAfter=5/51; hunkeredAfter=29/351; suppressedTicks=549; hunkeredTicks=249
+2026-12-26T02:43:37.8791781Z trial; live; shooters=1; trial=7; condition=x1.50; rounds=48; suppressedAfter=3/44; hunkeredAfter=18/212; suppressedTicks=556; hunkeredTicks=388
+2026-12-26T02:43:37.9665853Z trial; live; shooters=1; trial=7; condition=x2.00; rounds=48; suppressedAfter=4/47; hunkeredAfter=12/139; suppressedTicks=553; hunkeredTicks=461
+2026-12-26T02:43:38.1303842Z trial; same; shooters=1; trial=8; condition=no light; rounds=48; suppressedAfter=5/51; hunkeredAfter=30/354; suppressedTicks=549; hunkeredTicks=246
+2026-12-26T02:43:38.2112709Z trial; same; shooters=1; trial=8; condition=x1.00; rounds=48; suppressedAfter=5/51; hunkeredAfter=30/362; suppressedTicks=549; hunkeredTicks=238
+2026-12-26T02:43:38.2840442Z trial; same; shooters=1; trial=8; condition=x1.25; rounds=48; suppressedAfter=5/51; hunkeredAfter=23/275; suppressedTicks=549; hunkeredTicks=325
+2026-12-26T02:43:38.3729241Z trial; same; shooters=1; trial=8; condition=x1.50; rounds=48; suppressedAfter=4/47; hunkeredAfter=18/208; suppressedTicks=553; hunkeredTicks=392
+2026-12-26T02:43:38.4555839Z trial; same; shooters=1; trial=8; condition=x2.00; rounds=48; suppressedAfter=4/47; hunkeredAfter=16/197; suppressedTicks=553; hunkeredTicks=403
+2026-12-26T02:43:38.5389006Z trial; live; shooters=1; trial=8; condition=no light; rounds=48; suppressedAfter=4/56; hunkeredAfter=30/368; suppressedTicks=544; hunkeredTicks=232
+2026-12-26T02:43:38.6360953Z trial; live; shooters=1; trial=8; condition=x1.00; rounds=48; suppressedAfter=5/52; hunkeredAfter=42/514; suppressedTicks=548; hunkeredTicks=86
+2026-12-26T02:43:38.7283810Z trial; live; shooters=1; trial=8; condition=x1.25; rounds=48; suppressedAfter=5/50; hunkeredAfter=24/283; suppressedTicks=550; hunkeredTicks=317
+2026-12-26T02:43:38.8291698Z trial; live; shooters=1; trial=8; condition=x1.50; rounds=48; suppressedAfter=4/47; hunkeredAfter=24/280; suppressedTicks=553; hunkeredTicks=320
+2026-12-26T02:43:38.9207056Z trial; live; shooters=1; trial=8; condition=x2.00; rounds=48; suppressedAfter=4/47; hunkeredAfter=12/137; suppressedTicks=553; hunkeredTicks=463
+2026-12-26T02:43:39.0927100Z trial; same; shooters=1; trial=9; condition=no light; rounds=48; suppressedAfter=5/51; hunkeredAfter=36/439; suppressedTicks=549; hunkeredTicks=161
+2026-12-26T02:43:39.1689271Z trial; same; shooters=1; trial=9; condition=x1.00; rounds=48; suppressedAfter=5/51; hunkeredAfter=36/439; suppressedTicks=549; hunkeredTicks=161
+2026-12-26T02:43:39.2475861Z trial; same; shooters=1; trial=9; condition=x1.25; rounds=48; suppressedAfter=5/51; hunkeredAfter=30/359; suppressedTicks=549; hunkeredTicks=241
+2026-12-26T02:43:39.3250013Z trial; same; shooters=1; trial=9; condition=x1.50; rounds=48; suppressedAfter=4/47; hunkeredAfter=24/284; suppressedTicks=553; hunkeredTicks=316
+2026-12-26T02:43:39.4011001Z trial; same; shooters=1; trial=9; condition=x2.00; rounds=48; suppressedAfter=4/47; hunkeredAfter=17/202; suppressedTicks=553; hunkeredTicks=398
+2026-12-26T02:43:39.4842912Z trial; live; shooters=1; trial=9; condition=no light; rounds=48; suppressedAfter=4/47; hunkeredAfter=36/433; suppressedTicks=553; hunkeredTicks=167
+2026-12-26T02:43:39.5733182Z trial; live; shooters=1; trial=9; condition=x1.00; rounds=48; suppressedAfter=4/48; hunkeredAfter=42/509; suppressedTicks=552; hunkeredTicks=91
+2026-12-26T02:43:39.6533404Z trial; live; shooters=1; trial=9; condition=x1.25; rounds=48; suppressedAfter=4/46; hunkeredAfter=24/284; suppressedTicks=554; hunkeredTicks=316
+2026-12-26T02:43:39.7598003Z trial; live; shooters=1; trial=9; condition=x1.50; rounds=48; suppressedAfter=4/49; hunkeredAfter=23/278; suppressedTicks=551; hunkeredTicks=322
+2026-12-26T02:43:39.8583503Z trial; live; shooters=1; trial=9; condition=x2.00; rounds=48; suppressedAfter=4/46; hunkeredAfter=12/134; suppressedTicks=554; hunkeredTicks=466
+2026-12-26T02:43:40.0175261Z trial; same; shooters=1; trial=10; condition=no light; rounds=48; suppressedAfter=5/52; hunkeredAfter=30/361; suppressedTicks=548; hunkeredTicks=239
+2026-12-26T02:43:40.0957370Z trial; same; shooters=1; trial=10; condition=x1.00; rounds=48; suppressedAfter=5/52; hunkeredAfter=36/431; suppressedTicks=548; hunkeredTicks=169
+2026-12-26T02:43:40.1733902Z trial; same; shooters=1; trial=10; condition=x1.25; rounds=48; suppressedAfter=5/52; hunkeredAfter=23/277; suppressedTicks=548; hunkeredTicks=323
+2026-12-26T02:43:40.2528659Z trial; same; shooters=1; trial=10; condition=x1.50; rounds=48; suppressedAfter=4/48; hunkeredAfter=17/202; suppressedTicks=552; hunkeredTicks=398
+2026-12-26T02:43:40.3347342Z trial; same; shooters=1; trial=10; condition=x2.00; rounds=48; suppressedAfter=4/48; hunkeredAfter=12/132; suppressedTicks=552; hunkeredTicks=468
+2026-12-26T02:43:40.4125568Z trial; live; shooters=1; trial=10; condition=no light; rounds=48; suppressedAfter=5/51; hunkeredAfter=42/513; suppressedTicks=549; hunkeredTicks=87
+2026-12-26T02:43:40.5019471Z trial; live; shooters=1; trial=10; condition=x1.00; rounds=48; suppressedAfter=4/48; hunkeredAfter=36/434; suppressedTicks=552; hunkeredTicks=166
+2026-12-26T02:43:40.5997287Z trial; live; shooters=1; trial=10; condition=x1.25; rounds=48; suppressedAfter=4/49; hunkeredAfter=24/285; suppressedTicks=551; hunkeredTicks=315
+2026-12-26T02:43:40.6862307Z trial; live; shooters=1; trial=10; condition=x1.50; rounds=48; suppressedAfter=3/45; hunkeredAfter=18/205; suppressedTicks=555; hunkeredTicks=395
+2026-12-26T02:43:40.7637788Z trial; live; shooters=1; trial=10; condition=x2.00; rounds=48; suppressedAfter=3/44; hunkeredAfter=12/129; suppressedTicks=556; hunkeredTicks=471
+2026-12-26T02:43:40.9542329Z trial; same; shooters=1; trial=11; condition=no light; rounds=48; suppressedAfter=5/52; hunkeredAfter=36/435; suppressedTicks=548; hunkeredTicks=165
+2026-12-26T02:43:41.0300372Z trial; same; shooters=1; trial=11; condition=x1.00; rounds=48; suppressedAfter=5/52; hunkeredAfter=36/439; suppressedTicks=548; hunkeredTicks=161
+2026-12-26T02:43:41.1072913Z trial; same; shooters=1; trial=11; condition=x1.25; rounds=48; suppressedAfter=5/52; hunkeredAfter=28/349; suppressedTicks=548; hunkeredTicks=251
+2026-12-26T02:43:41.1849139Z trial; same; shooters=1; trial=11; condition=x1.50; rounds=48; suppressedAfter=4/48; hunkeredAfter=24/282; suppressedTicks=552; hunkeredTicks=318
+2026-12-26T02:43:41.2603517Z trial; same; shooters=1; trial=11; condition=x2.00; rounds=48; suppressedAfter=4/48; hunkeredAfter=18/207; suppressedTicks=552; hunkeredTicks=393
+2026-12-26T02:43:41.3472579Z trial; live; shooters=1; trial=11; condition=no light; rounds=48; suppressedAfter=5/50; hunkeredAfter=24/290; suppressedTicks=550; hunkeredTicks=310
+2026-12-26T02:43:41.4352008Z trial; live; shooters=1; trial=11; condition=x1.00; rounds=48; suppressedAfter=5/51; hunkeredAfter=42/510; suppressedTicks=549; hunkeredTicks=90
+2026-12-26T02:43:41.5136444Z trial; live; shooters=1; trial=11; condition=x1.25; rounds=48; suppressedAfter=4/46; hunkeredAfter=24/283; suppressedTicks=554; hunkeredTicks=317
+2026-12-26T02:43:41.6072564Z trial; live; shooters=1; trial=11; condition=x1.50; rounds=48; suppressedAfter=4/48; hunkeredAfter=23/277; suppressedTicks=552; hunkeredTicks=323
+2026-12-26T02:43:41.7083401Z trial; live; shooters=1; trial=11; condition=x2.00; rounds=48; suppressedAfter=3/44; hunkeredAfter=12/130; suppressedTicks=556; hunkeredTicks=470
+2026-12-26T02:43:41.8674443Z trial; same; shooters=1; trial=12; condition=no light; rounds=48; suppressedAfter=5/51; hunkeredAfter=30/364; suppressedTicks=549; hunkeredTicks=236
+2026-12-26T02:43:41.9423363Z trial; same; shooters=1; trial=12; condition=x1.00; rounds=48; suppressedAfter=5/51; hunkeredAfter=30/364; suppressedTicks=549; hunkeredTicks=236
+2026-12-26T02:43:42.0209592Z trial; same; shooters=1; trial=12; condition=x1.25; rounds=48; suppressedAfter=5/51; hunkeredAfter=24/289; suppressedTicks=549; hunkeredTicks=311
+2026-12-26T02:43:42.0944916Z trial; same; shooters=1; trial=12; condition=x1.50; rounds=48; suppressedAfter=4/47; hunkeredAfter=18/213; suppressedTicks=553; hunkeredTicks=387
+2026-12-26T02:43:42.1741415Z trial; same; shooters=1; trial=12; condition=x2.00; rounds=48; suppressedAfter=4/47; hunkeredAfter=16/197; suppressedTicks=553; hunkeredTicks=403
+2026-12-26T02:43:42.2550348Z trial; live; shooters=1; trial=12; condition=no light; rounds=48; suppressedAfter=5/50; hunkeredAfter=30/359; suppressedTicks=550; hunkeredTicks=241
+2026-12-26T02:43:42.3380538Z trial; live; shooters=1; trial=12; condition=x1.00; rounds=48; suppressedAfter=5/52; hunkeredAfter=48/586; suppressedTicks=548; hunkeredTicks=14
+2026-12-26T02:43:42.4272903Z trial; live; shooters=1; trial=12; condition=x1.25; rounds=48; suppressedAfter=5/50; hunkeredAfter=24/287; suppressedTicks=550; hunkeredTicks=313
+2026-12-26T02:43:42.5211231Z trial; live; shooters=1; trial=12; condition=x1.50; rounds=48; suppressedAfter=3/46; hunkeredAfter=18/211; suppressedTicks=554; hunkeredTicks=389
+2026-12-26T02:43:42.6111073Z trial; live; shooters=1; trial=12; condition=x2.00; rounds=48; suppressedAfter=4/46; hunkeredAfter=17/200; suppressedTicks=554; hunkeredTicks=400
+2026-12-26T02:43:42.7875349Z trial; same; shooters=1; trial=13; condition=no light; rounds=48; suppressedAfter=5/52; hunkeredAfter=30/364; suppressedTicks=548; hunkeredTicks=236
+2026-12-26T02:43:42.8674099Z trial; same; shooters=1; trial=13; condition=x1.00; rounds=48; suppressedAfter=5/52; hunkeredAfter=30/368; suppressedTicks=548; hunkeredTicks=232
+2026-12-26T02:43:42.9438710Z trial; same; shooters=1; trial=13; condition=x1.25; rounds=48; suppressedAfter=5/52; hunkeredAfter=24/282; suppressedTicks=548; hunkeredTicks=318
+2026-12-26T02:43:43.0233675Z trial; same; shooters=1; trial=13; condition=x1.50; rounds=48; suppressedAfter=4/48; hunkeredAfter=17/203; suppressedTicks=552; hunkeredTicks=397
+2026-12-26T02:43:43.1039264Z trial; same; shooters=1; trial=13; condition=x2.00; rounds=48; suppressedAfter=4/48; hunkeredAfter=12/135; suppressedTicks=552; hunkeredTicks=465
+2026-12-26T02:43:43.1836786Z trial; live; shooters=1; trial=13; condition=no light; rounds=48; suppressedAfter=5/50; hunkeredAfter=41/500; suppressedTicks=550; hunkeredTicks=100
+2026-12-26T02:43:43.2644288Z trial; live; shooters=1; trial=13; condition=x1.00; rounds=48; suppressedAfter=5/52; hunkeredAfter=36/435; suppressedTicks=548; hunkeredTicks=165
+2026-12-26T02:43:43.3515274Z trial; live; shooters=1; trial=13; condition=x1.25; rounds=48; suppressedAfter=4/46; hunkeredAfter=24/283; suppressedTicks=554; hunkeredTicks=317
+2026-12-26T02:43:43.4396222Z trial; live; shooters=1; trial=13; condition=x1.50; rounds=48; suppressedAfter=4/48; hunkeredAfter=22/273; suppressedTicks=552; hunkeredTicks=327
+2026-12-26T02:43:43.5200809Z trial; live; shooters=1; trial=13; condition=x2.00; rounds=48; suppressedAfter=4/47; hunkeredAfter=17/201; suppressedTicks=553; hunkeredTicks=399
+2026-12-26T02:43:43.6790308Z trial; same; shooters=1; trial=14; condition=no light; rounds=48; suppressedAfter=5/50; hunkeredAfter=42/513; suppressedTicks=550; hunkeredTicks=87
+2026-12-26T02:43:43.7712723Z trial; same; shooters=1; trial=14; condition=x1.00; rounds=48; suppressedAfter=5/50; hunkeredAfter=42/513; suppressedTicks=550; hunkeredTicks=87
+2026-12-26T02:43:43.8448217Z trial; same; shooters=1; trial=14; condition=x1.25; rounds=48; suppressedAfter=5/50; hunkeredAfter=24/287; suppressedTicks=550; hunkeredTicks=313
+2026-12-26T02:43:43.9205437Z trial; same; shooters=1; trial=14; condition=x1.50; rounds=48; suppressedAfter=4/46; hunkeredAfter=18/213; suppressedTicks=554; hunkeredTicks=387
+2026-12-26T02:43:43.9958484Z trial; same; shooters=1; trial=14; condition=x2.00; rounds=48; suppressedAfter=4/46; hunkeredAfter=12/133; suppressedTicks=554; hunkeredTicks=467
+2026-12-26T02:43:44.0783019Z trial; live; shooters=1; trial=14; condition=no light; rounds=48; suppressedAfter=5/51; hunkeredAfter=42/512; suppressedTicks=549; hunkeredTicks=88
+2026-12-26T02:43:44.1567264Z trial; live; shooters=1; trial=14; condition=x1.00; rounds=48; suppressedAfter=4/48; hunkeredAfter=36/431; suppressedTicks=552; hunkeredTicks=169
+2026-12-26T02:43:44.2361212Z trial; live; shooters=1; trial=14; condition=x1.25; rounds=48; suppressedAfter=4/47; hunkeredAfter=24/284; suppressedTicks=553; hunkeredTicks=316
+2026-12-26T02:43:44.3256769Z trial; live; shooters=1; trial=14; condition=x1.50; rounds=48; suppressedAfter=4/47; hunkeredAfter=24/284; suppressedTicks=553; hunkeredTicks=316
+2026-12-26T02:43:44.4238666Z trial; live; shooters=1; trial=14; condition=x2.00; rounds=48; suppressedAfter=4/47; hunkeredAfter=12/134; suppressedTicks=553; hunkeredTicks=466
+2026-12-26T02:43:44.6013925Z trial; same; shooters=1; trial=15; condition=no light; rounds=48; suppressedAfter=5/50; hunkeredAfter=30/357; suppressedTicks=550; hunkeredTicks=243
+2026-12-26T02:43:44.6866939Z trial; same; shooters=1; trial=15; condition=x1.00; rounds=48; suppressedAfter=5/50; hunkeredAfter=30/361; suppressedTicks=550; hunkeredTicks=239
+2026-12-26T02:43:44.7717846Z trial; same; shooters=1; trial=15; condition=x1.25; rounds=48; suppressedAfter=5/50; hunkeredAfter=18/213; suppressedTicks=550; hunkeredTicks=387
+2026-12-26T02:43:44.8542349Z trial; same; shooters=1; trial=15; condition=x1.50; rounds=48; suppressedAfter=4/46; hunkeredAfter=17/201; suppressedTicks=554; hunkeredTicks=399
+2026-12-26T02:43:44.9275476Z trial; same; shooters=1; trial=15; condition=x2.00; rounds=48; suppressedAfter=4/46; hunkeredAfter=12/133; suppressedTicks=554; hunkeredTicks=467
+2026-12-26T02:43:45.0116687Z trial; live; shooters=1; trial=15; condition=no light; rounds=48; suppressedAfter=4/45; hunkeredAfter=42/504; suppressedTicks=555; hunkeredTicks=96
+2026-12-26T02:43:45.0894351Z trial; live; shooters=1; trial=15; condition=x1.00; rounds=48; suppressedAfter=4/47; hunkeredAfter=36/430; suppressedTicks=553; hunkeredTicks=170
+2026-12-26T02:43:45.1704560Z trial; live; shooters=1; trial=15; condition=x1.25; rounds=48; suppressedAfter=5/50; hunkeredAfter=24/288; suppressedTicks=550; hunkeredTicks=312
+2026-12-26T02:43:45.4469608Z trial; live; shooters=1; trial=15; condition=x1.50; rounds=48; suppressedAfter=4/46; hunkeredAfter=18/204; suppressedTicks=554; hunkeredTicks=396
+2026-12-26T02:43:45.5401085Z trial; live; shooters=1; trial=15; condition=x2.00; rounds=48; suppressedAfter=4/45; hunkeredAfter=18/203; suppressedTicks=555; hunkeredTicks=397
+2026-12-26T02:43:45.7106557Z trial; same; shooters=1; trial=16; condition=no light; rounds=48; suppressedAfter=5/50; hunkeredAfter=42/508; suppressedTicks=550; hunkeredTicks=92
+2026-12-26T02:43:45.7854612Z trial; same; shooters=1; trial=16; condition=x1.00; rounds=48; suppressedAfter=5/50; hunkeredAfter=42/504; suppressedTicks=550; hunkeredTicks=96
+2026-12-26T02:43:45.8621422Z trial; same; shooters=1; trial=16; condition=x1.25; rounds=48; suppressedAfter=5/50; hunkeredAfter=29/350; suppressedTicks=550; hunkeredTicks=250
+2026-12-26T02:43:45.9404323Z trial; same; shooters=1; trial=16; condition=x1.50; rounds=48; suppressedAfter=4/46; hunkeredAfter=18/212; suppressedTicks=554; hunkeredTicks=388
+2026-12-26T02:43:46.0175651Z trial; same; shooters=1; trial=16; condition=x2.00; rounds=48; suppressedAfter=4/46; hunkeredAfter=17/200; suppressedTicks=554; hunkeredTicks=400
+2026-12-26T02:43:46.1008545Z trial; live; shooters=1; trial=16; condition=no light; rounds=48; suppressedAfter=4/45; hunkeredAfter=30/361; suppressedTicks=555; hunkeredTicks=239
+2026-12-26T02:43:46.1918954Z trial; live; shooters=1; trial=16; condition=x1.00; rounds=48; suppressedAfter=5/49; hunkeredAfter=35/424; suppressedTicks=551; hunkeredTicks=176
+2026-12-26T02:43:46.2727052Z trial; live; shooters=1; trial=16; condition=x1.25; rounds=48; suppressedAfter=4/48; hunkeredAfter=18/210; suppressedTicks=552; hunkeredTicks=390
+2026-12-26T02:43:46.3591370Z trial; live; shooters=1; trial=16; condition=x1.50; rounds=48; suppressedAfter=4/46; hunkeredAfter=16/197; suppressedTicks=554; hunkeredTicks=403
+2026-12-26T02:43:46.4380888Z trial; live; shooters=1; trial=16; condition=x2.00; rounds=48; suppressedAfter=4/45; hunkeredAfter=12/133; suppressedTicks=555; hunkeredTicks=467
+2026-12-26T02:43:46.6023346Z trial; same; shooters=1; trial=17; condition=no light; rounds=48; suppressedAfter=5/51; hunkeredAfter=30/364; suppressedTicks=549; hunkeredTicks=236
+2026-12-26T02:43:46.6776578Z trial; same; shooters=1; trial=17; condition=x1.00; rounds=48; suppressedAfter=5/51; hunkeredAfter=30/360; suppressedTicks=549; hunkeredTicks=240
+2026-12-26T02:43:46.7568910Z trial; same; shooters=1; trial=17; condition=x1.25; rounds=48; suppressedAfter=5/51; hunkeredAfter=18/214; suppressedTicks=549; hunkeredTicks=386
+2026-12-26T02:43:46.8369483Z trial; same; shooters=1; trial=17; condition=x1.50; rounds=48; suppressedAfter=4/47; hunkeredAfter=18/206; suppressedTicks=553; hunkeredTicks=394
+2026-12-26T02:43:46.9183687Z trial; same; shooters=1; trial=17; condition=x2.00; rounds=48; suppressedAfter=4/47; hunkeredAfter=12/138; suppressedTicks=553; hunkeredTicks=462
+2026-12-26T02:43:47.0054764Z trial; live; shooters=1; trial=17; condition=no light; rounds=48; suppressedAfter=4/46; hunkeredAfter=29/350; suppressedTicks=554; hunkeredTicks=250
+2026-12-26T02:43:47.0945978Z trial; live; shooters=1; trial=17; condition=x1.00; rounds=48; suppressedAfter=5/51; hunkeredAfter=36/434; suppressedTicks=549; hunkeredTicks=166
+2026-12-26T02:43:47.1914147Z trial; live; shooters=1; trial=17; condition=x1.25; rounds=48; suppressedAfter=5/49; hunkeredAfter=24/283; suppressedTicks=551; hunkeredTicks=317
+2026-12-26T02:43:47.2729324Z trial; live; shooters=1; trial=17; condition=x1.50; rounds=48; suppressedAfter=4/48; hunkeredAfter=18/210; suppressedTicks=552; hunkeredTicks=390
+2026-12-26T02:43:47.3647785Z trial; live; shooters=1; trial=17; condition=x2.00; rounds=48; suppressedAfter=4/46; hunkeredAfter=17/200; suppressedTicks=554; hunkeredTicks=400
+2026-12-26T02:43:47.5248669Z trial; same; shooters=1; trial=18; condition=no light; rounds=48; suppressedAfter=5/51; hunkeredAfter=42/512; suppressedTicks=549; hunkeredTicks=88
+2026-12-26T02:43:47.5990315Z trial; same; shooters=1; trial=18; condition=x1.00; rounds=48; suppressedAfter=5/51; hunkeredAfter=42/508; suppressedTicks=549; hunkeredTicks=92
+2026-12-26T02:43:47.6761690Z trial; same; shooters=1; trial=18; condition=x1.25; rounds=48; suppressedAfter=5/51; hunkeredAfter=30/366; suppressedTicks=549; hunkeredTicks=234
+2026-12-26T02:43:47.7522581Z trial; same; shooters=1; trial=18; condition=x1.50; rounds=48; suppressedAfter=4/47; hunkeredAfter=24/281; suppressedTicks=553; hunkeredTicks=319
+2026-12-26T02:43:47.8295598Z trial; same; shooters=1; trial=18; condition=x2.00; rounds=48; suppressedAfter=4/47; hunkeredAfter=12/139; suppressedTicks=553; hunkeredTicks=461
+2026-12-26T02:43:47.9086626Z trial; live; shooters=1; trial=18; condition=no light; rounds=48; suppressedAfter=5/49; hunkeredAfter=35/424; suppressedTicks=551; hunkeredTicks=176
+2026-12-26T02:43:47.9922279Z trial; live; shooters=1; trial=18; condition=x1.00; rounds=48; suppressedAfter=4/48; hunkeredAfter=36/430; suppressedTicks=552; hunkeredTicks=170
+2026-12-26T02:43:48.0865350Z trial; live; shooters=1; trial=18; condition=x1.25; rounds=48; suppressedAfter=4/46; hunkeredAfter=29/350; suppressedTicks=554; hunkeredTicks=250
+2026-12-26T02:43:48.1755333Z trial; live; shooters=1; trial=18; condition=x1.50; rounds=48; suppressedAfter=3/45; hunkeredAfter=16/198; suppressedTicks=555; hunkeredTicks=402
+2026-12-26T02:43:48.2636153Z trial; live; shooters=1; trial=18; condition=x2.00; rounds=48; suppressedAfter=4/46; hunkeredAfter=18/204; suppressedTicks=554; hunkeredTicks=396
+2026-12-26T02:43:48.4321733Z trial; same; shooters=1; trial=19; condition=no light; rounds=48; suppressedAfter=5/51; hunkeredAfter=36/431; suppressedTicks=549; hunkeredTicks=169
+2026-12-26T02:43:48.5118543Z trial; same; shooters=1; trial=19; condition=x1.00; rounds=48; suppressedAfter=5/51; hunkeredAfter=36/431; suppressedTicks=549; hunkeredTicks=169
+2026-12-26T02:43:48.5891277Z trial; same; shooters=1; trial=19; condition=x1.25; rounds=48; suppressedAfter=5/51; hunkeredAfter=29/352; suppressedTicks=549; hunkeredTicks=248
+2026-12-26T02:43:48.6692314Z trial; same; shooters=1; trial=19; condition=x1.50; rounds=48; suppressedAfter=4/47; hunkeredAfter=23/276; suppressedTicks=553; hunkeredTicks=324
+2026-12-26T02:43:48.7529615Z trial; same; shooters=1; trial=19; condition=x2.00; rounds=48; suppressedAfter=4/47; hunkeredAfter=12/139; suppressedTicks=553; hunkeredTicks=461
+2026-12-26T02:43:48.8389836Z trial; live; shooters=1; trial=19; condition=no light; rounds=48; suppressedAfter=4/47; hunkeredAfter=34/423; suppressedTicks=553; hunkeredTicks=177
+2026-12-26T02:43:48.9303319Z trial; live; shooters=1; trial=19; condition=x1.00; rounds=48; suppressedAfter=5/50; hunkeredAfter=36/435; suppressedTicks=550; hunkeredTicks=165
+2026-12-26T02:43:49.0296914Z trial; live; shooters=1; trial=19; condition=x1.25; rounds=48; suppressedAfter=4/46; hunkeredAfter=24/283; suppressedTicks=554; hunkeredTicks=317
+2026-12-26T02:43:49.1096161Z trial; live; shooters=1; trial=19; condition=x1.50; rounds=48; suppressedAfter=4/45; hunkeredAfter=24/286; suppressedTicks=555; hunkeredTicks=314
+2026-12-26T02:43:49.2004258Z trial; live; shooters=1; trial=19; condition=x2.00; rounds=48; suppressedAfter=3/45; hunkeredAfter=12/130; suppressedTicks=555; hunkeredTicks=470
+2026-12-26T02:43:49.3717459Z trial; same; shooters=1; trial=20; condition=no light; rounds=48; suppressedAfter=5/50; hunkeredAfter=36/437; suppressedTicks=550; hunkeredTicks=163
+2026-12-26T02:43:49.4606708Z trial; same; shooters=1; trial=20; condition=x1.00; rounds=48; suppressedAfter=5/50; hunkeredAfter=36/433; suppressedTicks=550; hunkeredTicks=167
+2026-12-26T02:43:49.5378827Z trial; same; shooters=1; trial=20; condition=x1.25; rounds=48; suppressedAfter=5/50; hunkeredAfter=30/353; suppressedTicks=550; hunkeredTicks=247
+2026-12-26T02:43:49.6150996Z trial; same; shooters=1; trial=20; condition=x1.50; rounds=48; suppressedAfter=4/46; hunkeredAfter=24/278; suppressedTicks=554; hunkeredTicks=322
+2026-12-26T02:43:49.6961959Z trial; same; shooters=1; trial=20; condition=x2.00; rounds=48; suppressedAfter=4/46; hunkeredAfter=18/204; suppressedTicks=554; hunkeredTicks=396
+2026-12-26T02:43:49.7750615Z trial; live; shooters=1; trial=20; condition=no light; rounds=48; suppressedAfter=5/52; hunkeredAfter=42/509; suppressedTicks=548; hunkeredTicks=91
+2026-12-26T02:43:49.8541800Z trial; live; shooters=1; trial=20; condition=x1.00; rounds=48; suppressedAfter=5/51; hunkeredAfter=30/362; suppressedTicks=549; hunkeredTicks=238
+2026-12-26T02:43:49.9441358Z trial; live; shooters=1; trial=20; condition=x1.25; rounds=48; suppressedAfter=5/51; hunkeredAfter=29/351; suppressedTicks=549; hunkeredTicks=249
+2026-12-26T02:43:50.0369230Z trial; live; shooters=1; trial=20; condition=x1.50; rounds=48; suppressedAfter=4/45; hunkeredAfter=24/282; suppressedTicks=555; hunkeredTicks=318
+2026-12-26T02:43:50.1150498Z trial; live; shooters=1; trial=20; condition=x2.00; rounds=48; suppressedAfter=3/45; hunkeredAfter=12/131; suppressedTicks=555; hunkeredTicks=469
+2026-12-26T02:43:50.2730731Z trial; same; shooters=1; trial=21; condition=no light; rounds=48; suppressedAfter=5/50; hunkeredAfter=35/425; suppressedTicks=550; hunkeredTicks=175
+2026-12-26T02:43:50.3516033Z trial; same; shooters=1; trial=21; condition=x1.00; rounds=48; suppressedAfter=5/50; hunkeredAfter=30/362; suppressedTicks=550; hunkeredTicks=238
+2026-12-26T02:43:50.4313914Z trial; same; shooters=1; trial=21; condition=x1.25; rounds=48; suppressedAfter=5/50; hunkeredAfter=24/279; suppressedTicks=550; hunkeredTicks=321
+2026-12-26T02:43:50.5061197Z trial; same; shooters=1; trial=21; condition=x1.50; rounds=48; suppressedAfter=4/46; hunkeredAfter=18/213; suppressedTicks=554; hunkeredTicks=387
+2026-12-26T02:43:50.5937117Z trial; same; shooters=1; trial=21; condition=x2.00; rounds=48; suppressedAfter=4/46; hunkeredAfter=17/200; suppressedTicks=554; hunkeredTicks=400
+2026-12-26T02:43:50.6784471Z trial; live; shooters=1; trial=21; condition=no light; rounds=48; suppressedAfter=4/46; hunkeredAfter=36/439; suppressedTicks=554; hunkeredTicks=161
+2026-12-26T02:43:50.7599221Z trial; live; shooters=1; trial=21; condition=x1.00; rounds=48; suppressedAfter=5/49; hunkeredAfter=42/507; suppressedTicks=551; hunkeredTicks=93
+2026-12-26T02:43:50.8406358Z trial; live; shooters=1; trial=21; condition=x1.25; rounds=48; suppressedAfter=4/47; hunkeredAfter=29/351; suppressedTicks=553; hunkeredTicks=249
+2026-12-26T02:43:50.9422052Z trial; live; shooters=1; trial=21; condition=x1.50; rounds=48; suppressedAfter=4/45; hunkeredAfter=18/208; suppressedTicks=555; hunkeredTicks=392
+2026-12-26T02:43:51.0422609Z trial; live; shooters=1; trial=21; condition=x2.00; rounds=48; suppressedAfter=4/46; hunkeredAfter=17/200; suppressedTicks=554; hunkeredTicks=400
+2026-12-26T02:43:51.2181853Z trial; same; shooters=1; trial=22; condition=no light; rounds=48; suppressedAfter=5/51; hunkeredAfter=42/506; suppressedTicks=549; hunkeredTicks=94
+2026-12-26T02:43:51.2875396Z trial; same; shooters=1; trial=22; condition=x1.00; rounds=48; suppressedAfter=5/51; hunkeredAfter=42/506; suppressedTicks=549; hunkeredTicks=94
+2026-12-26T02:43:51.3660915Z trial; same; shooters=1; trial=22; condition=x1.25; rounds=48; suppressedAfter=5/51; hunkeredAfter=24/288; suppressedTicks=549; hunkeredTicks=312
+2026-12-26T02:43:51.4582090Z trial; same; shooters=1; trial=22; condition=x1.50; rounds=48; suppressedAfter=4/47; hunkeredAfter=18/213; suppressedTicks=553; hunkeredTicks=387
+2026-12-26T02:43:51.5433061Z trial; same; shooters=1; trial=22; condition=x2.00; rounds=48; suppressedAfter=4/47; hunkeredAfter=12/138; suppressedTicks=553; hunkeredTicks=462
+2026-12-26T02:43:51.6230715Z trial; live; shooters=1; trial=22; condition=no light; rounds=48; suppressedAfter=4/45; hunkeredAfter=24/282; suppressedTicks=555; hunkeredTicks=318
+2026-12-26T02:43:51.7015432Z trial; live; shooters=1; trial=22; condition=x1.00; rounds=48; suppressedAfter=5/51; hunkeredAfter=36/435; suppressedTicks=549; hunkeredTicks=165
+2026-12-26T02:43:51.7979360Z trial; live; shooters=1; trial=22; condition=x1.25; rounds=48; suppressedAfter=5/50; hunkeredAfter=24/283; suppressedTicks=550; hunkeredTicks=317
+2026-12-26T02:43:51.9006369Z trial; live; shooters=1; trial=22; condition=x1.50; rounds=48; suppressedAfter=3/45; hunkeredAfter=17/201; suppressedTicks=555; hunkeredTicks=399
+2026-12-26T02:43:51.9783993Z trial; live; shooters=1; trial=22; condition=x2.00; rounds=48; suppressedAfter=4/47; hunkeredAfter=17/200; suppressedTicks=553; hunkeredTicks=400
+2026-12-26T02:43:52.1400601Z trial; same; shooters=1; trial=23; condition=no light; rounds=48; suppressedAfter=5/49; hunkeredAfter=42/509; suppressedTicks=551; hunkeredTicks=91
+2026-12-26T02:43:52.2257955Z trial; same; shooters=1; trial=23; condition=x1.00; rounds=48; suppressedAfter=5/49; hunkeredAfter=36/442; suppressedTicks=551; hunkeredTicks=158
+2026-12-26T02:43:52.3011409Z trial; same; shooters=1; trial=23; condition=x1.25; rounds=48; suppressedAfter=5/49; hunkeredAfter=29/350; suppressedTicks=551; hunkeredTicks=250
+2026-12-26T02:43:52.3799612Z trial; same; shooters=1; trial=23; condition=x1.50; rounds=48; suppressedAfter=4/45; hunkeredAfter=24/282; suppressedTicks=555; hunkeredTicks=318
+2026-12-26T02:43:52.4695143Z trial; same; shooters=1; trial=23; condition=x2.00; rounds=48; suppressedAfter=4/45; hunkeredAfter=17/199; suppressedTicks=555; hunkeredTicks=401
+2026-12-26T02:43:52.5571833Z trial; live; shooters=1; trial=23; condition=no light; rounds=48; suppressedAfter=5/50; hunkeredAfter=42/513; suppressedTicks=550; hunkeredTicks=87
+2026-12-26T02:43:52.6329327Z trial; live; shooters=1; trial=23; condition=x1.00; rounds=48; suppressedAfter=4/47; hunkeredAfter=41/502; suppressedTicks=553; hunkeredTicks=98
+2026-12-26T02:43:52.9212839Z trial; live; shooters=1; trial=23; condition=x1.25; rounds=48; suppressedAfter=5/50; hunkeredAfter=24/287; suppressedTicks=550; hunkeredTicks=313
+2026-12-26T02:43:53.0115835Z trial; live; shooters=1; trial=23; condition=x1.50; rounds=48; suppressedAfter=3/45; hunkeredAfter=18/213; suppressedTicks=555; hunkeredTicks=387
+2026-12-26T02:43:53.1025692Z trial; live; shooters=1; trial=23; condition=x2.00; rounds=48; suppressedAfter=4/46; hunkeredAfter=12/137; suppressedTicks=554; hunkeredTicks=463
+2026-12-26T02:43:53.3229983Z trial; same; shooters=3; trial=0; condition=no light; rounds=142; suppressedAfter=9/46; hunkeredAfter=31/127; suppressedTicks=554; hunkeredTicks=473
+2026-12-26T02:43:53.4157811Z trial; same; shooters=3; trial=0; condition=x1.00; rounds=142; suppressedAfter=9/46; hunkeredAfter=31/127; suppressedTicks=554; hunkeredTicks=473
+2026-12-26T02:43:53.5084978Z trial; same; shooters=3; trial=0; condition=x1.25; rounds=142; suppressedAfter=9/46; hunkeredAfter=18/65; suppressedTicks=554; hunkeredTicks=535
+2026-12-26T02:43:53.5994200Z trial; same; shooters=3; trial=0; condition=x1.50; rounds=142; suppressedAfter=8/44; hunkeredAfter=18/63; suppressedTicks=556; hunkeredTicks=537
+2026-12-26T02:43:53.6891961Z trial; same; shooters=3; trial=0; condition=x2.00; rounds=142; suppressedAfter=8/44; hunkeredAfter=18/57; suppressedTicks=556; hunkeredTicks=543
+2026-12-26T02:43:53.7986518Z trial; live; shooters=3; trial=0; condition=no light; rounds=139; suppressedAfter=9/45; hunkeredAfter=18/61; suppressedTicks=555; hunkeredTicks=539
+2026-12-26T02:43:53.9093413Z trial; live; shooters=3; trial=0; condition=x1.00; rounds=142; suppressedAfter=10/46; hunkeredAfter=18/63; suppressedTicks=554; hunkeredTicks=537
+2026-12-26T02:43:54.0230819Z trial; live; shooters=3; trial=0; condition=x1.25; rounds=142; suppressedAfter=10/46; hunkeredAfter=29/125; suppressedTicks=554; hunkeredTicks=475
+2026-12-26T02:43:54.1335122Z trial; live; shooters=3; trial=0; condition=x1.50; rounds=142; suppressedAfter=9/44; hunkeredAfter=18/57; suppressedTicks=556; hunkeredTicks=543
+2026-12-26T02:43:54.2444130Z trial; live; shooters=3; trial=0; condition=x2.00; rounds=142; suppressedAfter=8/44; hunkeredAfter=17/56; suppressedTicks=556; hunkeredTicks=544
+2026-12-26T02:43:54.4605318Z trial; same; shooters=3; trial=1; condition=no light; rounds=142; suppressedAfter=9/45; hunkeredAfter=18/62; suppressedTicks=555; hunkeredTicks=538
+2026-12-26T02:43:54.5645541Z trial; same; shooters=3; trial=1; condition=x1.00; rounds=142; suppressedAfter=9/45; hunkeredAfter=18/62; suppressedTicks=555; hunkeredTicks=538
+2026-12-26T02:43:54.6576989Z trial; same; shooters=3; trial=1; condition=x1.25; rounds=142; suppressedAfter=9/45; hunkeredAfter=18/58; suppressedTicks=555; hunkeredTicks=542
+2026-12-26T02:43:54.7610594Z trial; same; shooters=3; trial=1; condition=x1.50; rounds=142; suppressedAfter=8/44; hunkeredAfter=17/56; suppressedTicks=556; hunkeredTicks=544
+2026-12-26T02:43:54.8494068Z trial; same; shooters=3; trial=1; condition=x2.00; rounds=142; suppressedAfter=8/44; hunkeredAfter=15/53; suppressedTicks=556; hunkeredTicks=547
+2026-12-26T02:43:54.9597313Z trial; live; shooters=3; trial=1; condition=no light; rounds=142; suppressedAfter=9/45; hunkeredAfter=18/65; suppressedTicks=555; hunkeredTicks=535
+2026-12-26T02:43:55.0697459Z trial; live; shooters=3; trial=1; condition=x1.00; rounds=142; suppressedAfter=10/45; hunkeredAfter=18/64; suppressedTicks=555; hunkeredTicks=536
+2026-12-26T02:43:55.1821999Z trial; live; shooters=3; trial=1; condition=x1.25; rounds=141; suppressedAfter=9/45; hunkeredAfter=18/63; suppressedTicks=555; hunkeredTicks=537
+2026-12-26T02:43:55.3062879Z trial; live; shooters=3; trial=1; condition=x1.50; rounds=142; suppressedAfter=8/44; hunkeredAfter=18/61; suppressedTicks=556; hunkeredTicks=539
+2026-12-26T02:43:55.4146606Z trial; live; shooters=3; trial=1; condition=x2.00; rounds=142; suppressedAfter=9/44; hunkeredAfter=17/55; suppressedTicks=556; hunkeredTicks=545
+2026-12-26T02:43:55.6294149Z trial; same; shooters=3; trial=2; condition=no light; rounds=142; suppressedAfter=9/45; hunkeredAfter=29/125; suppressedTicks=555; hunkeredTicks=475
+2026-12-26T02:43:55.7315648Z trial; same; shooters=3; trial=2; condition=x1.00; rounds=142; suppressedAfter=9/45; hunkeredAfter=29/125; suppressedTicks=555; hunkeredTicks=475
+2026-12-26T02:43:55.8219712Z trial; same; shooters=3; trial=2; condition=x1.25; rounds=142; suppressedAfter=9/45; hunkeredAfter=18/63; suppressedTicks=555; hunkeredTicks=537
+2026-12-26T02:43:55.9148098Z trial; same; shooters=3; trial=2; condition=x1.50; rounds=142; suppressedAfter=8/44; hunkeredAfter=18/59; suppressedTicks=556; hunkeredTicks=541
+2026-12-26T02:43:56.0045794Z trial; same; shooters=3; trial=2; condition=x2.00; rounds=142; suppressedAfter=8/44; hunkeredAfter=17/55; suppressedTicks=556; hunkeredTicks=545
+2026-12-26T02:43:56.1212930Z trial; live; shooters=3; trial=2; condition=no light; rounds=141; suppressedAfter=9/45; hunkeredAfter=18/66; suppressedTicks=555; hunkeredTicks=534
+2026-12-26T02:43:56.2328528Z trial; live; shooters=3; trial=2; condition=x1.00; rounds=142; suppressedAfter=10/46; hunkeredAfter=18/66; suppressedTicks=554; hunkeredTicks=534
+2026-12-26T02:43:56.3400649Z trial; live; shooters=3; trial=2; condition=x1.25; rounds=142; suppressedAfter=10/45; hunkeredAfter=18/61; suppressedTicks=555; hunkeredTicks=539
+2026-12-26T02:43:56.4639067Z trial; live; shooters=3; trial=2; condition=x1.50; rounds=142; suppressedAfter=8/44; hunkeredAfter=18/62; suppressedTicks=556; hunkeredTicks=538
+2026-12-26T02:43:56.5746649Z trial; live; shooters=3; trial=2; condition=x2.00; rounds=142; suppressedAfter=10/45; hunkeredAfter=16/54; suppressedTicks=555; hunkeredTicks=546
+2026-12-26T02:43:56.7985351Z trial; same; shooters=3; trial=3; condition=no light; rounds=142; suppressedAfter=10/44; hunkeredAfter=26/120; suppressedTicks=556; hunkeredTicks=480
+2026-12-26T02:43:56.8930674Z trial; same; shooters=3; trial=3; condition=x1.00; rounds=142; suppressedAfter=10/44; hunkeredAfter=26/120; suppressedTicks=556; hunkeredTicks=480
+2026-12-26T02:43:56.9868042Z trial; same; shooters=3; trial=3; condition=x1.25; rounds=142; suppressedAfter=10/44; hunkeredAfter=18/61; suppressedTicks=556; hunkeredTicks=539
+2026-12-26T02:43:57.0788320Z trial; same; shooters=3; trial=3; condition=x1.50; rounds=142; suppressedAfter=10/44; hunkeredAfter=18/59; suppressedTicks=556; hunkeredTicks=541
+2026-12-26T02:43:57.1692990Z trial; same; shooters=3; trial=3; condition=x2.00; rounds=142; suppressedAfter=10/44; hunkeredAfter=16/53; suppressedTicks=556; hunkeredTicks=547
+2026-12-26T02:43:57.2802078Z trial; live; shooters=3; trial=3; condition=no light; rounds=140; suppressedAfter=9/46; hunkeredAfter=18/65; suppressedTicks=554; hunkeredTicks=535
+2026-12-26T02:43:57.3891301Z trial; live; shooters=3; trial=3; condition=x1.00; rounds=142; suppressedAfter=10/44; hunkeredAfter=31/126; suppressedTicks=556; hunkeredTicks=474
+2026-12-26T02:43:57.5024439Z trial; live; shooters=3; trial=3; condition=x1.25; rounds=142; suppressedAfter=9/45; hunkeredAfter=18/62; suppressedTicks=555; hunkeredTicks=538
+2026-12-26T02:43:57.6289113Z trial; live; shooters=3; trial=3; condition=x1.50; rounds=141; suppressedAfter=7/43; hunkeredAfter=18/57; suppressedTicks=557; hunkeredTicks=543
+2026-12-26T02:43:57.7298647Z trial; live; shooters=3; trial=3; condition=x2.00; rounds=142; suppressedAfter=10/44; hunkeredAfter=18/56; suppressedTicks=556; hunkeredTicks=544
+2026-12-26T02:43:57.9495162Z trial; same; shooters=3; trial=4; condition=no light; rounds=142; suppressedAfter=9/45; hunkeredAfter=30/126; suppressedTicks=555; hunkeredTicks=474
+2026-12-26T02:43:58.0411823Z trial; same; shooters=3; trial=4; condition=x1.00; rounds=142; suppressedAfter=9/45; hunkeredAfter=30/126; suppressedTicks=555; hunkeredTicks=474
+2026-12-26T02:43:58.1319550Z trial; same; shooters=3; trial=4; condition=x1.25; rounds=142; suppressedAfter=9/45; hunkeredAfter=18/63; suppressedTicks=555; hunkeredTicks=537
+2026-12-26T02:43:58.2287947Z trial; same; shooters=3; trial=4; condition=x1.50; rounds=142; suppressedAfter=8/44; hunkeredAfter=18/59; suppressedTicks=556; hunkeredTicks=541
+2026-12-26T02:43:58.3213620Z trial; same; shooters=3; trial=4; condition=x2.00; rounds=142; suppressedAfter=8/44; hunkeredAfter=16/54; suppressedTicks=556; hunkeredTicks=546
+2026-12-26T02:43:58.4372780Z trial; live; shooters=3; trial=4; condition=no light; rounds=142; suppressedAfter=8/44; hunkeredAfter=28/123; suppressedTicks=556; hunkeredTicks=477
+2026-12-26T02:43:58.5410942Z trial; live; shooters=3; trial=4; condition=x1.00; rounds=142; suppressedAfter=10/45; hunkeredAfter=18/65; suppressedTicks=555; hunkeredTicks=535
+2026-12-26T02:43:58.6539336Z trial; live; shooters=3; trial=4; condition=x1.25; rounds=142; suppressedAfter=10/44; hunkeredAfter=18/60; suppressedTicks=556; hunkeredTicks=540
+2026-12-26T02:43:58.7734389Z trial; live; shooters=3; trial=4; condition=x1.50; rounds=141; suppressedAfter=8/44; hunkeredAfter=18/58; suppressedTicks=556; hunkeredTicks=542
+2026-12-26T02:43:58.8956830Z trial; live; shooters=3; trial=4; condition=x2.00; rounds=142; suppressedAfter=7/43; hunkeredAfter=16/54; suppressedTicks=557; hunkeredTicks=546
+2026-12-26T02:43:59.1041145Z trial; same; shooters=3; trial=5; condition=no light; rounds=142; suppressedAfter=10/45; hunkeredAfter=28/124; suppressedTicks=555; hunkeredTicks=476
+2026-12-26T02:43:59.2084449Z trial; same; shooters=3; trial=5; condition=x1.00; rounds=142; suppressedAfter=10/45; hunkeredAfter=28/124; suppressedTicks=555; hunkeredTicks=476
+2026-12-26T02:43:59.2978136Z trial; same; shooters=3; trial=5; condition=x1.25; rounds=142; suppressedAfter=10/45; hunkeredAfter=18/61; suppressedTicks=555; hunkeredTicks=539
+2026-12-26T02:43:59.3878670Z trial; same; shooters=3; trial=5; condition=x1.50; rounds=142; suppressedAfter=10/45; hunkeredAfter=18/57; suppressedTicks=555; hunkeredTicks=543
+2026-12-26T02:43:59.4813546Z trial; same; shooters=3; trial=5; condition=x2.00; rounds=142; suppressedAfter=10/45; hunkeredAfter=16/53; suppressedTicks=555; hunkeredTicks=547
+2026-12-26T02:43:59.5919749Z trial; live; shooters=3; trial=5; condition=no light; rounds=142; suppressedAfter=10/46; hunkeredAfter=30/125; suppressedTicks=554; hunkeredTicks=475
+2026-12-26T02:43:59.7041243Z trial; live; shooters=3; trial=5; condition=x1.00; rounds=144; suppressedAfter=10/45; hunkeredAfter=33/127; suppressedTicks=555; hunkeredTicks=473
+2026-12-26T02:43:59.8090176Z trial; live; shooters=3; trial=5; condition=x1.25; rounds=144; suppressedAfter=10/44; hunkeredAfter=18/59; suppressedTicks=556; hunkeredTicks=541
+2026-12-26T02:43:59.9303255Z trial; live; shooters=3; trial=5; condition=x1.50; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/60; suppressedTicks=556; hunkeredTicks=540
+2026-12-26T02:44:00.0400095Z trial; live; shooters=3; trial=5; condition=x2.00; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/56; suppressedTicks=556; hunkeredTicks=544
+2026-12-26T02:44:00.2691836Z trial; same; shooters=3; trial=6; condition=no light; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/62; suppressedTicks=557; hunkeredTicks=538
+2026-12-26T02:44:00.3595788Z trial; same; shooters=3; trial=6; condition=x1.00; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/62; suppressedTicks=557; hunkeredTicks=538
+2026-12-26T02:44:00.4503507Z trial; same; shooters=3; trial=6; condition=x1.25; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/56; suppressedTicks=557; hunkeredTicks=544
+2026-12-26T02:44:00.5429585Z trial; same; shooters=3; trial=6; condition=x1.50; rounds=144; suppressedAfter=8/42; hunkeredAfter=17/54; suppressedTicks=558; hunkeredTicks=546
+2026-12-26T02:44:00.6332106Z trial; same; shooters=3; trial=6; condition=x2.00; rounds=144; suppressedAfter=8/42; hunkeredAfter=14/50; suppressedTicks=558; hunkeredTicks=550
+2026-12-26T02:44:00.7563056Z trial; live; shooters=3; trial=6; condition=no light; rounds=144; suppressedAfter=9/44; hunkeredAfter=26/121; suppressedTicks=556; hunkeredTicks=479
+2026-12-26T02:44:00.8750465Z trial; live; shooters=3; trial=6; condition=x1.00; rounds=144; suppressedAfter=9/43; hunkeredAfter=30/122; suppressedTicks=557; hunkeredTicks=478
+2026-12-26T02:44:00.9885122Z trial; live; shooters=3; trial=6; condition=x1.25; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/59; suppressedTicks=556; hunkeredTicks=541
+2026-12-26T02:44:01.1105150Z trial; live; shooters=3; trial=6; condition=x1.50; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/58; suppressedTicks=556; hunkeredTicks=542
+2026-12-26T02:44:01.2184502Z trial; live; shooters=3; trial=6; condition=x2.00; rounds=144; suppressedAfter=9/43; hunkeredAfter=16/53; suppressedTicks=557; hunkeredTicks=547
+2026-12-26T02:44:01.4452079Z trial; same; shooters=3; trial=7; condition=no light; rounds=144; suppressedAfter=9/45; hunkeredAfter=32/125; suppressedTicks=555; hunkeredTicks=475
+2026-12-26T02:44:01.5387906Z trial; same; shooters=3; trial=7; condition=x1.00; rounds=144; suppressedAfter=9/45; hunkeredAfter=32/125; suppressedTicks=555; hunkeredTicks=475
+2026-12-26T02:44:01.6328442Z trial; same; shooters=3; trial=7; condition=x1.25; rounds=144; suppressedAfter=9/45; hunkeredAfter=27/119; suppressedTicks=555; hunkeredTicks=481
+2026-12-26T02:44:01.7323076Z trial; same; shooters=3; trial=7; condition=x1.50; rounds=144; suppressedAfter=8/43; hunkeredAfter=18/62; suppressedTicks=557; hunkeredTicks=538
+2026-12-26T02:44:01.8238027Z trial; same; shooters=3; trial=7; condition=x2.00; rounds=144; suppressedAfter=8/43; hunkeredAfter=18/56; suppressedTicks=557; hunkeredTicks=544
+2026-12-26T02:44:01.9264702Z trial; live; shooters=3; trial=7; condition=no light; rounds=144; suppressedAfter=10/45; hunkeredAfter=18/63; suppressedTicks=555; hunkeredTicks=537
+2026-12-26T02:44:02.1647160Z trial; live; shooters=3; trial=7; condition=x1.00; rounds=144; suppressedAfter=10/44; hunkeredAfter=28/119; suppressedTicks=556; hunkeredTicks=481
+2026-12-26T02:44:02.2926727Z trial; live; shooters=3; trial=7; condition=x1.25; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/64; suppressedTicks=556; hunkeredTicks=536
+2026-12-26T02:44:02.4072334Z trial; live; shooters=3; trial=7; condition=x1.50; rounds=144; suppressedAfter=8/42; hunkeredAfter=16/52; suppressedTicks=558; hunkeredTicks=548
+2026-12-26T02:44:02.5130170Z trial; live; shooters=3; trial=7; condition=x2.00; rounds=144; suppressedAfter=9/44; hunkeredAfter=17/55; suppressedTicks=556; hunkeredTicks=545
+2026-12-26T02:44:02.7296622Z trial; same; shooters=3; trial=8; condition=no light; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/61; suppressedTicks=556; hunkeredTicks=539
+2026-12-26T02:44:02.8298307Z trial; same; shooters=3; trial=8; condition=x1.00; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/61; suppressedTicks=556; hunkeredTicks=539
+2026-12-26T02:44:02.9211202Z trial; same; shooters=3; trial=8; condition=x1.25; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/57; suppressedTicks=556; hunkeredTicks=543
+2026-12-26T02:44:03.0176222Z trial; same; shooters=3; trial=8; condition=x1.50; rounds=144; suppressedAfter=8/43; hunkeredAfter=18/56; suppressedTicks=557; hunkeredTicks=544
+2026-12-26T02:44:03.1106121Z trial; same; shooters=3; trial=8; condition=x2.00; rounds=144; suppressedAfter=8/43; hunkeredAfter=15/52; suppressedTicks=557; hunkeredTicks=548
+2026-12-26T02:44:03.2175505Z trial; live; shooters=3; trial=8; condition=no light; rounds=144; suppressedAfter=10/44; hunkeredAfter=28/119; suppressedTicks=556; hunkeredTicks=481
+2026-12-26T02:44:03.3308647Z trial; live; shooters=3; trial=8; condition=x1.00; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/64; suppressedTicks=556; hunkeredTicks=536
+2026-12-26T02:44:03.4392415Z trial; live; shooters=3; trial=8; condition=x1.25; rounds=144; suppressedAfter=10/45; hunkeredAfter=18/65; suppressedTicks=555; hunkeredTicks=535
+2026-12-26T02:44:03.5655996Z trial; live; shooters=3; trial=8; condition=x1.50; rounds=144; suppressedAfter=8/42; hunkeredAfter=18/55; suppressedTicks=558; hunkeredTicks=545
+2026-12-26T02:44:03.6792139Z trial; live; shooters=3; trial=8; condition=x2.00; rounds=144; suppressedAfter=8/43; hunkeredAfter=17/54; suppressedTicks=557; hunkeredTicks=546
+2026-12-26T02:44:03.8834298Z trial; same; shooters=3; trial=9; condition=no light; rounds=144; suppressedAfter=10/45; hunkeredAfter=18/63; suppressedTicks=555; hunkeredTicks=537
+2026-12-26T02:44:03.9784153Z trial; same; shooters=3; trial=9; condition=x1.00; rounds=144; suppressedAfter=10/45; hunkeredAfter=18/63; suppressedTicks=555; hunkeredTicks=537
+2026-12-26T02:44:04.0768085Z trial; same; shooters=3; trial=9; condition=x1.25; rounds=144; suppressedAfter=10/45; hunkeredAfter=18/59; suppressedTicks=555; hunkeredTicks=541
+2026-12-26T02:44:04.1674155Z trial; same; shooters=3; trial=9; condition=x1.50; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/57; suppressedTicks=556; hunkeredTicks=543
+2026-12-26T02:44:04.2584224Z trial; same; shooters=3; trial=9; condition=x2.00; rounds=144; suppressedAfter=9/44; hunkeredAfter=15/52; suppressedTicks=556; hunkeredTicks=548
+2026-12-26T02:44:04.3688015Z trial; live; shooters=3; trial=9; condition=no light; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/63; suppressedTicks=556; hunkeredTicks=537
+2026-12-26T02:44:04.4811827Z trial; live; shooters=3; trial=9; condition=x1.00; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/64; suppressedTicks=556; hunkeredTicks=536
+2026-12-26T02:44:04.6043698Z trial; live; shooters=3; trial=9; condition=x1.25; rounds=144; suppressedAfter=10/44; hunkeredAfter=18/62; suppressedTicks=556; hunkeredTicks=538
+2026-12-26T02:44:04.7286930Z trial; live; shooters=3; trial=9; condition=x1.50; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/58; suppressedTicks=556; hunkeredTicks=542
+2026-12-26T02:44:04.8434693Z trial; live; shooters=3; trial=9; condition=x2.00; rounds=144; suppressedAfter=8/42; hunkeredAfter=14/50; suppressedTicks=558; hunkeredTicks=550
+2026-12-26T02:44:05.0568638Z trial; same; shooters=3; trial=10; condition=no light; rounds=144; suppressedAfter=9/45; hunkeredAfter=29/122; suppressedTicks=555; hunkeredTicks=478
+2026-12-26T02:44:05.1585265Z trial; same; shooters=3; trial=10; condition=x1.00; rounds=144; suppressedAfter=9/45; hunkeredAfter=29/122; suppressedTicks=555; hunkeredTicks=478
+2026-12-26T02:44:05.2511592Z trial; same; shooters=3; trial=10; condition=x1.25; rounds=144; suppressedAfter=9/45; hunkeredAfter=18/62; suppressedTicks=555; hunkeredTicks=538
+2026-12-26T02:44:05.3449843Z trial; same; shooters=3; trial=10; condition=x1.50; rounds=144; suppressedAfter=8/43; hunkeredAfter=18/59; suppressedTicks=557; hunkeredTicks=541
+2026-12-26T02:44:05.4382084Z trial; same; shooters=3; trial=10; condition=x2.00; rounds=144; suppressedAfter=8/43; hunkeredAfter=17/55; suppressedTicks=557; hunkeredTicks=545
+2026-12-26T02:44:05.5515863Z trial; live; shooters=3; trial=10; condition=no light; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/63; suppressedTicks=556; hunkeredTicks=537
+2026-12-26T02:44:05.6622674Z trial; live; shooters=3; trial=10; condition=x1.00; rounds=144; suppressedAfter=9/45; hunkeredAfter=29/122; suppressedTicks=555; hunkeredTicks=478
+2026-12-26T02:44:05.7701060Z trial; live; shooters=3; trial=10; condition=x1.25; rounds=144; suppressedAfter=10/44; hunkeredAfter=18/60; suppressedTicks=556; hunkeredTicks=540
+2026-12-26T02:44:05.8924200Z trial; live; shooters=3; trial=10; condition=x1.50; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/60; suppressedTicks=556; hunkeredTicks=540
+2026-12-26T02:44:06.0049912Z trial; live; shooters=3; trial=10; condition=x2.00; rounds=144; suppressedAfter=9/43; hunkeredAfter=16/52; suppressedTicks=557; hunkeredTicks=548
+2026-12-26T02:44:06.2186449Z trial; same; shooters=3; trial=11; condition=no light; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/63; suppressedTicks=556; hunkeredTicks=537
+2026-12-26T02:44:06.3227383Z trial; same; shooters=3; trial=11; condition=x1.00; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/63; suppressedTicks=556; hunkeredTicks=537
+2026-12-26T02:44:06.4218662Z trial; same; shooters=3; trial=11; condition=x1.25; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/59; suppressedTicks=556; hunkeredTicks=541
+2026-12-26T02:44:06.5161161Z trial; same; shooters=3; trial=11; condition=x1.50; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/56; suppressedTicks=556; hunkeredTicks=544
+2026-12-26T02:44:06.6127888Z trial; same; shooters=3; trial=11; condition=x2.00; rounds=144; suppressedAfter=9/44; hunkeredAfter=15/52; suppressedTicks=556; hunkeredTicks=548
+2026-12-26T02:44:06.7200110Z trial; live; shooters=3; trial=11; condition=no light; rounds=144; suppressedAfter=9/45; hunkeredAfter=18/68; suppressedTicks=555; hunkeredTicks=532
+2026-12-26T02:44:06.8343995Z trial; live; shooters=3; trial=11; condition=x1.00; rounds=144; suppressedAfter=9/43; hunkeredAfter=29/121; suppressedTicks=557; hunkeredTicks=479
+2026-12-26T02:44:06.9421482Z trial; live; shooters=3; trial=11; condition=x1.25; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/59; suppressedTicks=556; hunkeredTicks=541
+2026-12-26T02:44:07.0620074Z trial; live; shooters=3; trial=11; condition=x1.50; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/61; suppressedTicks=556; hunkeredTicks=539
+2026-12-26T02:44:07.1714968Z trial; live; shooters=3; trial=11; condition=x2.00; rounds=144; suppressedAfter=8/43; hunkeredAfter=15/52; suppressedTicks=557; hunkeredTicks=548
+2026-12-26T02:44:07.3767737Z trial; same; shooters=3; trial=12; condition=no light; rounds=144; suppressedAfter=10/44; hunkeredAfter=33/126; suppressedTicks=556; hunkeredTicks=474
+2026-12-26T02:44:07.4835486Z trial; same; shooters=3; trial=12; condition=x1.00; rounds=144; suppressedAfter=10/44; hunkeredAfter=33/126; suppressedTicks=556; hunkeredTicks=474
+2026-12-26T02:44:07.5788581Z trial; same; shooters=3; trial=12; condition=x1.25; rounds=144; suppressedAfter=10/44; hunkeredAfter=29/121; suppressedTicks=556; hunkeredTicks=479
+2026-12-26T02:44:07.6758296Z trial; same; shooters=3; trial=12; condition=x1.50; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/63; suppressedTicks=557; hunkeredTicks=537
+2026-12-26T02:44:07.7674409Z trial; same; shooters=3; trial=12; condition=x2.00; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/57; suppressedTicks=557; hunkeredTicks=543
+2026-12-26T02:44:07.8769421Z trial; live; shooters=3; trial=12; condition=no light; rounds=144; suppressedAfter=10/44; hunkeredAfter=30/122; suppressedTicks=556; hunkeredTicks=478
+2026-12-26T02:44:07.9897834Z trial; live; shooters=3; trial=12; condition=x1.00; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/64; suppressedTicks=556; hunkeredTicks=536
+2026-12-26T02:44:08.1396852Z trial; live; shooters=3; trial=12; condition=x1.25; rounds=144; suppressedAfter=10/45; hunkeredAfter=29/122; suppressedTicks=555; hunkeredTicks=478
+2026-12-26T02:44:08.2705716Z trial; live; shooters=3; trial=12; condition=x1.50; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/60; suppressedTicks=556; hunkeredTicks=540
+2026-12-26T02:44:08.3826152Z trial; live; shooters=3; trial=12; condition=x2.00; rounds=144; suppressedAfter=9/43; hunkeredAfter=17/54; suppressedTicks=557; hunkeredTicks=546
+2026-12-26T02:44:08.5990230Z trial; same; shooters=3; trial=13; condition=no light; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/63; suppressedTicks=556; hunkeredTicks=537
+2026-12-26T02:44:08.7040952Z trial; same; shooters=3; trial=13; condition=x1.00; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/63; suppressedTicks=556; hunkeredTicks=537
+2026-12-26T02:44:08.7970569Z trial; same; shooters=3; trial=13; condition=x1.25; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/59; suppressedTicks=556; hunkeredTicks=541
+2026-12-26T02:44:08.8891165Z trial; same; shooters=3; trial=13; condition=x1.50; rounds=144; suppressedAfter=8/43; hunkeredAfter=18/57; suppressedTicks=557; hunkeredTicks=543
+2026-12-26T02:44:08.9801218Z trial; same; shooters=3; trial=13; condition=x2.00; rounds=144; suppressedAfter=8/43; hunkeredAfter=15/52; suppressedTicks=557; hunkeredTicks=548
+2026-12-26T02:44:09.0888259Z trial; live; shooters=3; trial=13; condition=no light; rounds=144; suppressedAfter=10/45; hunkeredAfter=29/123; suppressedTicks=555; hunkeredTicks=477
+2026-12-26T02:44:09.2037112Z trial; live; shooters=3; trial=13; condition=x1.00; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/62; suppressedTicks=557; hunkeredTicks=538
+2026-12-26T02:44:09.3114811Z trial; live; shooters=3; trial=13; condition=x1.25; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/58; suppressedTicks=556; hunkeredTicks=542
+2026-12-26T02:44:09.4342735Z trial; live; shooters=3; trial=13; condition=x1.50; rounds=144; suppressedAfter=9/42; hunkeredAfter=18/56; suppressedTicks=558; hunkeredTicks=544
+2026-12-26T02:44:09.5442679Z trial; live; shooters=3; trial=13; condition=x2.00; rounds=144; suppressedAfter=9/43; hunkeredAfter=17/54; suppressedTicks=557; hunkeredTicks=546
+2026-12-26T02:44:09.7623877Z trial; same; shooters=3; trial=14; condition=no light; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/58; suppressedTicks=557; hunkeredTicks=542
+2026-12-26T02:44:09.8558614Z trial; same; shooters=3; trial=14; condition=x1.00; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/58; suppressedTicks=557; hunkeredTicks=542
+2026-12-26T02:44:09.9462678Z trial; same; shooters=3; trial=14; condition=x1.25; rounds=144; suppressedAfter=9/43; hunkeredAfter=17/54; suppressedTicks=557; hunkeredTicks=546
+2026-12-26T02:44:10.0402373Z trial; same; shooters=3; trial=14; condition=x1.50; rounds=144; suppressedAfter=9/43; hunkeredAfter=15/52; suppressedTicks=557; hunkeredTicks=548
+2026-12-26T02:44:10.1359924Z trial; same; shooters=3; trial=14; condition=x2.00; rounds=144; suppressedAfter=9/43; hunkeredAfter=13/49; suppressedTicks=557; hunkeredTicks=551
+2026-12-26T02:44:10.2490417Z trial; live; shooters=3; trial=14; condition=no light; rounds=144; suppressedAfter=10/45; hunkeredAfter=18/64; suppressedTicks=555; hunkeredTicks=536
+2026-12-26T02:44:10.3632357Z trial; live; shooters=3; trial=14; condition=x1.00; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/63; suppressedTicks=556; hunkeredTicks=537
+2026-12-26T02:44:10.4694497Z trial; live; shooters=3; trial=14; condition=x1.25; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/58; suppressedTicks=557; hunkeredTicks=542
+2026-12-26T02:44:10.5825109Z trial; live; shooters=3; trial=14; condition=x1.50; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/59; suppressedTicks=557; hunkeredTicks=541
+2026-12-26T02:44:10.7074003Z trial; live; shooters=3; trial=14; condition=x2.00; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/55; suppressedTicks=556; hunkeredTicks=545
+2026-12-26T02:44:10.9223836Z trial; same; shooters=3; trial=15; condition=no light; rounds=144; suppressedAfter=9/42; hunkeredAfter=29/122; suppressedTicks=558; hunkeredTicks=478
+2026-12-26T02:44:11.0406328Z trial; same; shooters=3; trial=15; condition=x1.00; rounds=144; suppressedAfter=9/42; hunkeredAfter=30/123; suppressedTicks=558; hunkeredTicks=477
+2026-12-26T02:44:11.1359237Z trial; same; shooters=3; trial=15; condition=x1.25; rounds=144; suppressedAfter=9/42; hunkeredAfter=18/63; suppressedTicks=558; hunkeredTicks=537
+2026-12-26T02:44:11.2263165Z trial; same; shooters=3; trial=15; condition=x1.50; rounds=144; suppressedAfter=9/42; hunkeredAfter=18/58; suppressedTicks=558; hunkeredTicks=542
+2026-12-26T02:44:11.3206498Z trial; same; shooters=3; trial=15; condition=x2.00; rounds=144; suppressedAfter=9/42; hunkeredAfter=17/53; suppressedTicks=558; hunkeredTicks=547
+2026-12-26T02:44:11.5574935Z trial; live; shooters=3; trial=15; condition=no light; rounds=144; suppressedAfter=9/45; hunkeredAfter=28/121; suppressedTicks=555; hunkeredTicks=479
+2026-12-26T02:44:11.6845985Z trial; live; shooters=3; trial=15; condition=x1.00; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/64; suppressedTicks=556; hunkeredTicks=536
+2026-12-26T02:44:11.8119635Z trial; live; shooters=3; trial=15; condition=x1.25; rounds=144; suppressedAfter=10/45; hunkeredAfter=18/62; suppressedTicks=555; hunkeredTicks=538
+2026-12-26T02:44:11.9309871Z trial; live; shooters=3; trial=15; condition=x1.50; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/62; suppressedTicks=557; hunkeredTicks=538
+2026-12-26T02:44:12.0417055Z trial; live; shooters=3; trial=15; condition=x2.00; rounds=144; suppressedAfter=9/43; hunkeredAfter=16/52; suppressedTicks=557; hunkeredTicks=548
+2026-12-26T02:44:12.2538739Z trial; same; shooters=3; trial=16; condition=no light; rounds=144; suppressedAfter=9/44; hunkeredAfter=30/122; suppressedTicks=556; hunkeredTicks=478
+2026-12-26T02:44:12.3558391Z trial; same; shooters=3; trial=16; condition=x1.00; rounds=144; suppressedAfter=9/44; hunkeredAfter=30/122; suppressedTicks=556; hunkeredTicks=478
+2026-12-26T02:44:12.4491762Z trial; same; shooters=3; trial=16; condition=x1.25; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/63; suppressedTicks=556; hunkeredTicks=537
+2026-12-26T02:44:12.5444803Z trial; same; shooters=3; trial=16; condition=x1.50; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/59; suppressedTicks=556; hunkeredTicks=541
+2026-12-26T02:44:12.6337314Z trial; same; shooters=3; trial=16; condition=x2.00; rounds=144; suppressedAfter=9/44; hunkeredAfter=16/53; suppressedTicks=556; hunkeredTicks=547
+2026-12-26T02:44:12.7459170Z trial; live; shooters=3; trial=16; condition=no light; rounds=144; suppressedAfter=9/44; hunkeredAfter=31/124; suppressedTicks=556; hunkeredTicks=476
+2026-12-26T02:44:12.8638656Z trial; live; shooters=3; trial=16; condition=x1.00; rounds=144; suppressedAfter=9/44; hunkeredAfter=30/122; suppressedTicks=556; hunkeredTicks=478
+2026-12-26T02:44:12.9870905Z trial; live; shooters=3; trial=16; condition=x1.25; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/58; suppressedTicks=557; hunkeredTicks=542
+2026-12-26T02:44:13.0962317Z trial; live; shooters=3; trial=16; condition=x1.50; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/56; suppressedTicks=557; hunkeredTicks=544
+2026-12-26T02:44:13.2173426Z trial; live; shooters=3; trial=16; condition=x2.00; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/55; suppressedTicks=557; hunkeredTicks=545
+2026-12-26T02:44:13.4369207Z trial; same; shooters=3; trial=17; condition=no light; rounds=144; suppressedAfter=9/42; hunkeredAfter=18/60; suppressedTicks=558; hunkeredTicks=540
+2026-12-26T02:44:13.5494091Z trial; same; shooters=3; trial=17; condition=x1.00; rounds=144; suppressedAfter=9/42; hunkeredAfter=18/60; suppressedTicks=558; hunkeredTicks=540
+2026-12-26T02:44:13.6431111Z trial; same; shooters=3; trial=17; condition=x1.25; rounds=144; suppressedAfter=9/42; hunkeredAfter=18/56; suppressedTicks=558; hunkeredTicks=544
+2026-12-26T02:44:13.7395651Z trial; same; shooters=3; trial=17; condition=x1.50; rounds=144; suppressedAfter=9/42; hunkeredAfter=17/53; suppressedTicks=558; hunkeredTicks=547
+2026-12-26T02:44:13.8327908Z trial; same; shooters=3; trial=17; condition=x2.00; rounds=144; suppressedAfter=9/42; hunkeredAfter=14/49; suppressedTicks=558; hunkeredTicks=551
+2026-12-26T02:44:13.9432267Z trial; live; shooters=3; trial=17; condition=no light; rounds=144; suppressedAfter=9/43; hunkeredAfter=28/120; suppressedTicks=557; hunkeredTicks=480
+2026-12-26T02:44:14.0545743Z trial; live; shooters=3; trial=17; condition=x1.00; rounds=144; suppressedAfter=9/44; hunkeredAfter=18/64; suppressedTicks=556; hunkeredTicks=536
+2026-12-26T02:44:14.1620369Z trial; live; shooters=3; trial=17; condition=x1.25; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/59; suppressedTicks=557; hunkeredTicks=541
+2026-12-26T02:44:14.2857022Z trial; live; shooters=3; trial=17; condition=x1.50; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/58; suppressedTicks=557; hunkeredTicks=542
+2026-12-26T02:44:14.3979033Z trial; live; shooters=3; trial=17; condition=x2.00; rounds=144; suppressedAfter=9/43; hunkeredAfter=15/51; suppressedTicks=557; hunkeredTicks=549
+2026-12-26T02:44:14.6146597Z trial; same; shooters=3; trial=18; condition=no light; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/61; suppressedTicks=557; hunkeredTicks=539
+2026-12-26T02:44:14.7117304Z trial; same; shooters=3; trial=18; condition=x1.00; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/61; suppressedTicks=557; hunkeredTicks=539
+2026-12-26T02:44:14.8050634Z trial; same; shooters=3; trial=18; condition=x1.25; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/57; suppressedTicks=557; hunkeredTicks=543
+2026-12-26T02:44:14.8977909Z trial; same; shooters=3; trial=18; condition=x1.50; rounds=144; suppressedAfter=9/42; hunkeredAfter=18/54; suppressedTicks=558; hunkeredTicks=546
+2026-12-26T02:44:14.9877215Z trial; same; shooters=3; trial=18; condition=x2.00; rounds=144; suppressedAfter=9/42; hunkeredAfter=15/50; suppressedTicks=558; hunkeredTicks=550
+2026-12-26T02:44:15.1060226Z trial; live; shooters=3; trial=18; condition=no light; rounds=144; suppressedAfter=9/43; hunkeredAfter=28/119; suppressedTicks=557; hunkeredTicks=481
+2026-12-26T02:44:15.2418324Z trial; live; shooters=3; trial=18; condition=x1.00; rounds=144; suppressedAfter=9/44; hunkeredAfter=30/122; suppressedTicks=556; hunkeredTicks=478
+2026-12-26T02:44:15.3516213Z trial; live; shooters=3; trial=18; condition=x1.25; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/59; suppressedTicks=557; hunkeredTicks=541
+2026-12-26T02:44:15.4759904Z trial; live; shooters=3; trial=18; condition=x1.50; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/55; suppressedTicks=557; hunkeredTicks=545
+2026-12-26T02:44:15.5987455Z trial; live; shooters=3; trial=18; condition=x2.00; rounds=144; suppressedAfter=9/42; hunkeredAfter=13/48; suppressedTicks=558; hunkeredTicks=552
+2026-12-26T02:44:15.8014035Z trial; same; shooters=3; trial=19; condition=no light; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/62; suppressedTicks=557; hunkeredTicks=538
+2026-12-26T02:44:15.9192571Z trial; same; shooters=3; trial=19; condition=x1.00; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/62; suppressedTicks=557; hunkeredTicks=538
+2026-12-26T02:44:16.0141645Z trial; same; shooters=3; trial=19; condition=x1.25; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/58; suppressedTicks=557; hunkeredTicks=542
+2026-12-26T02:44:16.1062690Z trial; same; shooters=3; trial=19; condition=x1.50; rounds=144; suppressedAfter=9/43; hunkeredAfter=18/56; suppressedTicks=557; hunkeredTicks=544
+2026-12-26T02:44:16.2020800Z trial; same; shooters=3; trial=19; condition=x2.00; rounds=144; suppressedAfter=9/43; hunkeredAfter=14/50; suppressedTicks=557; hunkeredTicks=550
+2026-12-26T02:44:16.3206117Z trial; live; shooters=3; trial=19; condition=no light; rounds=144; suppressedAfter=9/43; hunkeredAfter=28/120; suppressedTicks=557; hunkeredTicks=480
+2026-12-26T02:44:16.4307139Z trial; live; shooters=3; trial=19; condition=x1.00; rounds=142; suppressedAfter=9/45; hunkeredAfter=28/123; suppressedTicks=555; hunkeredTicks=477
+2026-12-26T02:44:16.5406286Z trial; live; shooters=3; trial=19; condition=x1.25; rounds=142; suppressedAfter=9/46; hunkeredAfter=18/61; suppressedTicks=554; hunkeredTicks=539
+2026-12-26T02:44:16.6524021Z trial; live; shooters=3; trial=19; condition=x1.50; rounds=142; suppressedAfter=9/44; hunkeredAfter=18/57; suppressedTicks=556; hunkeredTicks=543
+2026-12-26T02:44:16.7661159Z trial; live; shooters=3; trial=19; condition=x2.00; rounds=142; suppressedAfter=9/45; hunkeredAfter=16/55; suppressedTicks=555; hunkeredTicks=545
+2026-12-26T02:44:16.9746405Z trial; same; shooters=3; trial=20; condition=no light; rounds=142; suppressedAfter=9/46; hunkeredAfter=18/65; suppressedTicks=554; hunkeredTicks=535
+2026-12-26T02:44:17.0651980Z trial; same; shooters=3; trial=20; condition=x1.00; rounds=142; suppressedAfter=9/46; hunkeredAfter=18/65; suppressedTicks=554; hunkeredTicks=535
+2026-12-26T02:44:17.1629025Z trial; same; shooters=3; trial=20; condition=x1.25; rounds=142; suppressedAfter=9/46; hunkeredAfter=18/60; suppressedTicks=554; hunkeredTicks=540
+2026-12-26T02:44:17.2552490Z trial; same; shooters=3; trial=20; condition=x1.50; rounds=142; suppressedAfter=9/45; hunkeredAfter=18/57; suppressedTicks=555; hunkeredTicks=543
+2026-12-26T02:44:17.3470410Z trial; same; shooters=3; trial=20; condition=x2.00; rounds=142; suppressedAfter=9/45; hunkeredAfter=15/53; suppressedTicks=555; hunkeredTicks=547
+2026-12-26T02:44:17.4587600Z trial; live; shooters=3; trial=20; condition=no light; rounds=142; suppressedAfter=9/46; hunkeredAfter=18/65; suppressedTicks=554; hunkeredTicks=535
+2026-12-26T02:44:17.5693295Z trial; live; shooters=3; trial=20; condition=x1.00; rounds=142; suppressedAfter=9/44; hunkeredAfter=18/63; suppressedTicks=556; hunkeredTicks=537
+2026-12-26T02:44:17.6783728Z trial; live; shooters=3; trial=20; condition=x1.25; rounds=142; suppressedAfter=10/47; hunkeredAfter=29/125; suppressedTicks=553; hunkeredTicks=475
+2026-12-26T02:44:17.8011792Z trial; live; shooters=3; trial=20; condition=x1.50; rounds=142; suppressedAfter=9/45; hunkeredAfter=18/59; suppressedTicks=555; hunkeredTicks=541
+2026-12-26T02:44:17.9168595Z trial; live; shooters=3; trial=20; condition=x2.00; rounds=142; suppressedAfter=9/44; hunkeredAfter=17/55; suppressedTicks=556; hunkeredTicks=545
+2026-12-26T02:44:18.1273914Z trial; same; shooters=3; trial=21; condition=no light; rounds=142; suppressedAfter=9/46; hunkeredAfter=31/127; suppressedTicks=554; hunkeredTicks=473
+2026-12-26T02:44:18.2257212Z trial; same; shooters=3; trial=21; condition=x1.00; rounds=142; suppressedAfter=9/46; hunkeredAfter=31/127; suppressedTicks=554; hunkeredTicks=473
+2026-12-26T02:44:18.3185624Z trial; same; shooters=3; trial=21; condition=x1.25; rounds=142; suppressedAfter=9/46; hunkeredAfter=18/65; suppressedTicks=554; hunkeredTicks=535
+2026-12-26T02:44:18.4143726Z trial; same; shooters=3; trial=21; condition=x1.50; rounds=142; suppressedAfter=9/45; hunkeredAfter=18/62; suppressedTicks=555; hunkeredTicks=538
+2026-12-26T02:44:18.5052249Z trial; same; shooters=3; trial=21; condition=x2.00; rounds=142; suppressedAfter=9/45; hunkeredAfter=18/59; suppressedTicks=555; hunkeredTicks=541
+2026-12-26T02:44:18.6174984Z trial; live; shooters=3; trial=21; condition=no light; rounds=142; suppressedAfter=9/45; hunkeredAfter=18/61; suppressedTicks=555; hunkeredTicks=539
+2026-12-26T02:44:18.7344406Z trial; live; shooters=3; trial=21; condition=x1.00; rounds=141; suppressedAfter=9/46; hunkeredAfter=18/65; suppressedTicks=554; hunkeredTicks=535
+2026-12-26T02:44:18.8431524Z trial; live; shooters=3; trial=21; condition=x1.25; rounds=142; suppressedAfter=9/45; hunkeredAfter=18/61; suppressedTicks=555; hunkeredTicks=539
+2026-12-26T02:44:18.9563585Z trial; live; shooters=3; trial=21; condition=x1.50; rounds=142; suppressedAfter=9/45; hunkeredAfter=18/61; suppressedTicks=555; hunkeredTicks=539
+2026-12-26T02:44:19.0626411Z trial; live; shooters=3; trial=21; condition=x2.00; rounds=142; suppressedAfter=9/45; hunkeredAfter=18/59; suppressedTicks=555; hunkeredTicks=541
+2026-12-26T02:44:19.2682973Z trial; same; shooters=3; trial=22; condition=no light; rounds=135; suppressedAfter=9/45; hunkeredAfter=28/122; suppressedTicks=555; hunkeredTicks=478
+2026-12-26T02:44:19.3595274Z trial; same; shooters=3; trial=22; condition=x1.00; rounds=135; suppressedAfter=9/45; hunkeredAfter=28/122; suppressedTicks=555; hunkeredTicks=478
+2026-12-26T02:44:19.4493399Z trial; same; shooters=3; trial=22; condition=x1.25; rounds=135; suppressedAfter=9/45; hunkeredAfter=18/61; suppressedTicks=555; hunkeredTicks=539
+2026-12-26T02:44:19.5484222Z trial; same; shooters=3; trial=22; condition=x1.50; rounds=135; suppressedAfter=9/44; hunkeredAfter=18/59; suppressedTicks=556; hunkeredTicks=541
+2026-12-26T02:44:19.6489533Z trial; same; shooters=3; trial=22; condition=x2.00; rounds=135; suppressedAfter=9/44; hunkeredAfter=17/55; suppressedTicks=556; hunkeredTicks=545
+2026-12-26T02:44:19.7587386Z trial; live; shooters=3; trial=22; condition=no light; rounds=130; suppressedAfter=9/49; hunkeredAfter=31/134; suppressedTicks=551; hunkeredTicks=466
+2026-12-26T02:44:19.8698642Z trial; live; shooters=3; trial=22; condition=x1.00; rounds=129; suppressedAfter=9/48; hunkeredAfter=28/129; suppressedTicks=552; hunkeredTicks=471
+2026-12-26T02:44:19.9752981Z trial; live; shooters=3; trial=22; condition=x1.25; rounds=130; suppressedAfter=9/49; hunkeredAfter=18/63; suppressedTicks=551; hunkeredTicks=537
+2026-12-26T02:44:20.0813390Z trial; live; shooters=3; trial=22; condition=x1.50; rounds=130; suppressedAfter=9/48; hunkeredAfter=18/65; suppressedTicks=552; hunkeredTicks=535
+2026-12-26T02:44:20.2027031Z trial; live; shooters=3; trial=22; condition=x2.00; rounds=131; suppressedAfter=9/49; hunkeredAfter=18/60; suppressedTicks=551; hunkeredTicks=540
+2026-12-26T02:44:20.4173883Z trial; same; shooters=3; trial=23; condition=no light; rounds=131; suppressedAfter=9/48; hunkeredAfter=18/67; suppressedTicks=552; hunkeredTicks=533
+2026-12-26T02:44:20.5288523Z trial; same; shooters=3; trial=23; condition=x1.00; rounds=131; suppressedAfter=9/48; hunkeredAfter=18/67; suppressedTicks=552; hunkeredTicks=533
+2026-12-26T02:44:20.6246620Z trial; same; shooters=3; trial=23; condition=x1.25; rounds=131; suppressedAfter=9/48; hunkeredAfter=18/63; suppressedTicks=552; hunkeredTicks=537
+2026-12-26T02:44:20.7223792Z trial; same; shooters=3; trial=23; condition=x1.50; rounds=131; suppressedAfter=9/47; hunkeredAfter=18/62; suppressedTicks=553; hunkeredTicks=538
+2026-12-26T02:44:20.8148340Z trial; same; shooters=3; trial=23; condition=x2.00; rounds=131; suppressedAfter=9/47; hunkeredAfter=15/56; suppressedTicks=553; hunkeredTicks=544
+2026-12-26T02:44:21.0567686Z trial; live; shooters=3; trial=23; condition=no light; rounds=126; suppressedAfter=9/48; hunkeredAfter=28/130; suppressedTicks=552; hunkeredTicks=470
+2026-12-26T02:44:21.1617753Z trial; live; shooters=3; trial=23; condition=x1.00; rounds=126; suppressedAfter=9/55; hunkeredAfter=29/144; suppressedTicks=545; hunkeredTicks=456
+2026-12-26T02:44:21.2795107Z trial; live; shooters=3; trial=23; condition=x1.25; rounds=126; suppressedAfter=9/54; hunkeredAfter=18/70; suppressedTicks=546; hunkeredTicks=530
+2026-12-26T02:44:21.3889604Z trial; live; shooters=3; trial=23; condition=x1.50; rounds=126; suppressedAfter=9/54; hunkeredAfter=18/70; suppressedTicks=546; hunkeredTicks=530
+2026-12-26T02:44:21.5140656Z trial; live; shooters=3; trial=23; condition=x2.00; rounds=126; suppressedAfter=9/54; hunkeredAfter=17/65; suppressedTicks=546; hunkeredTicks=535
+2026-12-26T02:44:21.5236253Z summary; same; shooters=1; condition=no light; trials=24; meanRounds=47.6; suppressed 24/24, median rounds 5.0, median ticks 51.0, mean rounds when reached 4.9; hunkered 24/24, median rounds 36.0, median ticks 433.0, mean rounds when reached 35.2; timeSuppressed=91.5 %; timeHunkered=28.4 %
+2026-12-26T02:44:21.5240079Z summary; same; shooters=1; condition=x1.00; trials=24; meanRounds=47.6; suppressed 24/24, median rounds 5.0, median ticks 51.0, mean rounds when reached 4.9; hunkered 24/24, median rounds 36.0, median ticks 432.0, mean rounds when reached 34.5; timeSuppressed=91.5 %; timeHunkered=29.8 %
+2026-12-26T02:44:21.5242513Z summary; same; shooters=1; condition=x1.25; trials=24; meanRounds=47.6; suppressed 24/24, median rounds 5.0, median ticks 51.0, mean rounds when reached 4.9; hunkered 24/24, median rounds 24.0, median ticks 290.0, mean rounds when reached 25.2; timeSuppressed=91.5 %; timeHunkered=49.3 %
+2026-12-26T02:44:21.5244835Z summary; same; shooters=1; condition=x1.50; trials=24; meanRounds=47.6; suppressed 24/24, median rounds 4.0, median ticks 47.0, mean rounds when reached 3.9; hunkered 24/24, median rounds 18.0, median ticks 213.0, mean rounds when reached 19.9; timeSuppressed=92.1 %; timeHunkered=60.4 %
+2026-12-26T02:44:21.5247082Z summary; same; shooters=1; condition=x2.00; trials=24; meanRounds=47.6; suppressed 24/24, median rounds 4.0, median ticks 47.0, mean rounds when reached 3.9; hunkered 24/24, median rounds 12.0, median ticks 141.0, mean rounds when reached 14.3; timeSuppressed=92.1 %; timeHunkered=72.2 %
+2026-12-26T02:44:21.5248916Z summary; live; shooters=1; condition=no light; trials=24; meanRounds=47.5; suppressed 24/24, median rounds 4.5, median ticks 50.0, mean rounds when reached 4.5; hunkered 24/24, median rounds 36.0, median ticks 432.0, mean rounds when reached 35.0; timeSuppressed=91.8 %; timeHunkered=28.7 %
+2026-12-26T02:44:21.5250676Z summary; live; shooters=1; condition=x1.00; trials=24; meanRounds=47.7; suppressed 24/24, median rounds 5.0, median ticks 49.5, mean rounds when reached 4.5; hunkered 24/24, median rounds 36.0, median ticks 435.0, mean rounds when reached 37.1; timeSuppressed=91.7 %; timeHunkered=24.6 %
+2026-12-26T02:44:21.5252597Z summary; live; shooters=1; condition=x1.25; trials=24; meanRounds=47.8; suppressed 24/24, median rounds 5.0, median ticks 49.5, mean rounds when reached 4.5; hunkered 24/24, median rounds 24.0, median ticks 287.5, mean rounds when reached 26.0; timeSuppressed=91.8 %; timeHunkered=47.8 %
+2026-12-26T02:44:21.5254352Z summary; live; shooters=1; condition=x1.50; trials=24; meanRounds=47.8; suppressed 24/24, median rounds 4.0, median ticks 46.5, mean rounds when reached 3.7; hunkered 24/24, median rounds 18.0, median ticks 213.5, mean rounds when reached 20.3; timeSuppressed=92.3 %; timeHunkered=59.6 %
+2026-12-26T02:44:21.5255983Z summary; live; shooters=1; condition=x2.00; trials=24; meanRounds=47.8; suppressed 24/24, median rounds 4.0, median ticks 46.5, mean rounds when reached 3.8; hunkered 24/24, median rounds 14.0, median ticks 169.0, mean rounds when reached 14.5; timeSuppressed=92.3 %; timeHunkered=71.9 %
+2026-12-26T02:44:21.5257676Z summary; same; shooters=3; condition=no light; trials=24; meanRounds=142.4; suppressed 24/24, median rounds 9.0, median ticks 44.5, mean rounds when reached 9.2; hunkered 24/24, median rounds 22.0, median ticks 93.5, mean rounds when reached 23.8; timeSuppressed=92.6 %; timeHunkered=84.5 %
+2026-12-26T02:44:21.5259521Z summary; same; shooters=3; condition=x1.00; trials=24; meanRounds=142.4; suppressed 24/24, median rounds 9.0, median ticks 44.5, mean rounds when reached 9.2; hunkered 24/24, median rounds 22.0, median ticks 93.5, mean rounds when reached 23.9; timeSuppressed=92.6 %; timeHunkered=84.5 %
+2026-12-26T02:44:21.5261395Z summary; same; shooters=3; condition=x1.25; trials=24; meanRounds=142.4; suppressed 24/24, median rounds 9.0, median ticks 44.5, mean rounds when reached 9.2; hunkered 24/24, median rounds 18.0, median ticks 61.0, mean rounds when reached 18.8; timeSuppressed=92.6 %; timeHunkered=89.1 %
+2026-12-26T02:44:21.5263298Z summary; same; shooters=3; condition=x1.50; trials=24; meanRounds=142.4; suppressed 24/24, median rounds 9.0, median ticks 44.0, mean rounds when reached 8.7; hunkered 24/24, median rounds 18.0, median ticks 57.5, mean rounds when reached 17.8; timeSuppressed=92.7 %; timeHunkered=90.4 %
+2026-12-26T02:44:21.5264954Z summary; same; shooters=3; condition=x2.00; trials=24; meanRounds=142.4; suppressed 24/24, median rounds 9.0, median ticks 44.0, mean rounds when reached 8.7; hunkered 24/24, median rounds 15.5, median ticks 53.0, mean rounds when reached 15.8; timeSuppressed=92.7 %; timeHunkered=91.1 %
+2026-12-26T02:44:21.5266559Z summary; live; shooters=3; condition=no light; trials=24; meanRounds=141.8; suppressed 24/24, median rounds 9.0, median ticks 45.0, mean rounds when reached 9.2; hunkered 24/24, median rounds 27.0, median ticks 119.0, mean rounds when reached 23.8; timeSuppressed=92.5 %; timeHunkered=84.0 %
+2026-12-26T02:44:21.5268406Z summary; live; shooters=3; condition=x1.00; trials=24; meanRounds=141.9; suppressed 24/24, median rounds 9.0, median ticks 44.0, mean rounds when reached 9.3; hunkered 24/24, median rounds 18.0, median ticks 65.5, mean rounds when reached 23.3; timeSuppressed=92.5 %; timeHunkered=84.7 %
+2026-12-26T02:44:21.5270242Z summary; live; shooters=3; condition=x1.25; trials=24; meanRounds=142.0; suppressed 24/24, median rounds 9.0, median ticks 44.5, mean rounds when reached 9.4; hunkered 24/24, median rounds 18.0, median ticks 61.0, mean rounds when reached 19.4; timeSuppressed=92.5 %; timeHunkered=88.5 %
+2026-12-26T02:44:21.5272078Z summary; live; shooters=3; condition=x1.50; trials=24; meanRounds=141.9; suppressed 24/24, median rounds 9.0, median ticks 44.0, mean rounds when reached 8.7; hunkered 24/24, median rounds 18.0, median ticks 58.5, mean rounds when reached 17.9; timeSuppressed=92.6 %; timeHunkered=90.2 %
+2026-12-26T02:44:21.5274033Z summary; live; shooters=3; condition=x2.00; trials=24; meanRounds=142.0; suppressed 24/24, median rounds 9.0, median ticks 43.5, mean rounds when reached 8.8; hunkered 24/24, median rounds 17.0, median ticks 54.5, mean rounds when reached 16.5; timeSuppressed=92.6 %; timeHunkered=90.9 %
+2026-12-26T02:44:21.5277675Z PASS; ticks=1548200

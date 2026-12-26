@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>SearchlightLightingHarness</AssemblyName>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="LightingHarness.cs" />
+    <Compile Include="GameplayLightingHarness.cs" />
+    <Compile Include="LightingLifecycle.cs" />
+    <Compile Include="PawnShadowHarness.cs" />
+    <Compile Include="HeightShadowHarness.cs" />
+    <Compile Include="../PauseRecorder.cs" />
+    <Compile Include="../BeamShadeReader.cs" />
+    <Compile Include="../DrawnBeam.cs" />
+    <Reference Include="../../Assemblies/DirectedSearchlights.dll" Private="false" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(HarmonyAssemblyPath)' == ''">
+    <HarmonyAssemblyPath>$(RimWorldDir)/Mods/Harmony/1.7/Assemblies/0Harmony.dll</HarmonyAssemblyPath>
+    <HarmonyAssemblyPath Condition="!Exists('$(HarmonyAssemblyPath)')">$(RimWorldDir)/Mods/Harmony/Current/Assemblies/0Harmony.dll</HarmonyAssemblyPath>
+    <HarmonyAssemblyPath Condition="!Exists('$(HarmonyAssemblyPath)')">$(RimWorldDir)/../../workshop/content/294100/2009463077/1.7/Assemblies/0Harmony.dll</HarmonyAssemblyPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(HarmonyAssemblyPath)" Private="false" />
+    <Reference Include="$(RimWorldDir)/Assembly-CSharp.dll;$(RimWorldDir)/UnityStubs.dll;$(RimWorldDir)/Waylith.UnityCompat.dll;$(RimWorldDir)/Waylith.dll" Private="false" />
+  </ItemGroup>
+</Project>

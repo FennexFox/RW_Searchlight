@@ -1,4 +1,4 @@
-2026-11-18T04:31:46.0547183Z harness-created; game=Verse.Game; args="C:\Program Files (x86)\Steam\steamapps\common\RimWorld\RimWorldWin64.exe" -quicktest -savedatafolder=C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-ce-20261118-043128 -ds-result=C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-ce-20261118-043128\runtime-results.txt -logFile C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-ce-20261118-043128\Player.log -screen-width 1280 -screen-height 800
+2026-11-18T04:31:46.0547183Z harness-created; game=Verse.Game; args="C:\Program Files (x86)\Steam\steamapps\common\RimWorld\RimWorldWin64.exe" -quicktest -savedatafolder=%TEMP%\SearchlightRuntime-ce-20261118-043128 -ds-result=%TEMP%\SearchlightRuntime-ce-20261118-043128\runtime-results.txt -logFile %TEMP%\SearchlightRuntime-ce-20261118-043128\Player.log -screen-width 1280 -screen-height 800
 2026-11-18T04:31:53.2591977Z new-game; map=Map-0-PlayerHome; elapsedMs=7202
 2026-11-18T04:31:54.5134491Z setup-begin; elapsedMs=8457
 2026-11-18T04:31:54.5164580Z open-fixture; origin=(149, 0, 137); elapsedMs=8460

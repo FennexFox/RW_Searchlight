@@ -134,9 +134,10 @@ namespace SearchlightCoordinationHarness
             tower.SetAlertMode(DetectionAlertMode.Off);
             turret.SetAlertMode(DetectionAlertMode.Off);
             Pawn reachable = Hostile(20, 8);
-            Pawn blocked = Hostile(10, 0);
+            // The tower's light resumes 8.25 cells out, so this pawn stands in the dark strip before that.
+            Pawn blocked = Hostile(7, 0);
             Wall(5, 0);
-            Wall(5, 4);
+            Wall(3, 4);
             turret.SelectManualTarget(reachable);
             After(ScanInterval, () =>
             {
@@ -153,8 +154,17 @@ namespace SearchlightCoordinationHarness
                 {
                     Require(Reserved(Network, blocked) == 0 && tower.LockedTarget != blocked, "roof invalidates tower detection immediately");
                     home.roofGrid.SetRoof(blocked.Position, null);
-                    Write("visibility precedes occupancy; roof invalidation passed");
-                    BeginIndependentAndSweep();
+                    blocked.Position = Cell(12, 0);
+                    tower.SelectManualTarget(null);
+                    After(ScanInterval, () =>
+                    {
+                        Require(!BeamField.Clear(home, tower.Position, blocked.Position) &&
+                            BeamField.LightReaches(home, tower.Position, blocked.Position, 6f), "the tower's light reaches the pawn past the dark strip");
+                        Require(tower.LockedTarget == blocked && turret.LockedTarget == reachable,
+                            "tower counts a pawn its light reaches over a wall as visible and takes it before a reserved one");
+                        Write("visibility precedes occupancy; roof invalidation and light over a wall passed");
+                        BeginIndependentAndSweep();
+                    });
                 });
             });
         }
@@ -219,8 +229,10 @@ namespace SearchlightCoordinationHarness
             Require(smallId.thingIDNumber < bigId.thingIDNumber, "tie fixture spawns smaller pawn ID first");
             After(180, () =>
             {
-                Require(lamp.LockedTarget == smallId && lamp.SpotCell == smallId.Position,
-                    "Independent preserves distance/ID ordering and endpoint illumination");
+                Require(lamp.LockedTarget == smallId,
+                    "Independent preserves distance/ID ordering");
+                RequireIlluminated(lamp, smallId.Position,
+                    "Independent preserves its selected target illumination");
                 lamp.SelectManualTarget(outside);
                 Require(lamp.LockedTarget == smallId, "manual order rejects 61 cells");
                 lamp.SetMode(SearchlightMode.Sweep);
@@ -230,8 +242,10 @@ namespace SearchlightCoordinationHarness
                 Require(Read(lamp, "manualTarget") == null, "Sweep rejects manual designation outside current arc");
                 After(150, () =>
                 {
-                    Require(lamp.LockedTarget == atLimit && lamp.SpotCell == atLimit.Position,
+                    Require(lamp.LockedTarget == atLimit,
                         "Sweep rejects out-of-arc automatic candidates and accepts the visible 60-cell limit");
+                    RequireIlluminated(lamp, atLimit.Position,
+                        "Sweep illuminates the accepted 60-cell target");
                     Require(Reserved(Network, outside) == 0 && Reserved(Network, atLimit) == 1,
                         "exact range boundaries are reflected in reservations");
                     lamp.SelectManualTarget(atLimit);
@@ -245,17 +259,21 @@ namespace SearchlightCoordinationHarness
                     Require(Read(lamp, "manualTarget") == null && Reserved(Network, atLimit) == 0,
                         "rotating an unpowered sector away and back cancels the old manual order");
                     Write("independent ids=" + smallId.thingIDNumber + "/" + bigId.thingIDNumber + "; sweep range 60/61 passed");
-                    BeginPerformance(0);
+                    BeginPerformance(0, AssignmentPolicy.Spread);
                 });
             });
         }
 
-        private void BeginPerformance(int index)
+        private void BeginPerformance(int index, AssignmentPolicy policy)
         {
             ClearFixtures();
             int count = PerformanceCounts[index];
             for (int i = 0; i < count; i++)
-                Lamp(-i / 10, i % 10 - 5).SetAlertMode(DetectionAlertMode.Off);
+            {
+                Building_Searchlight lamp = Lamp(-i / 10, i % 10 - 5);
+                lamp.SetAlertMode(DetectionAlertMode.Off);
+                lamp.SetPolicy(policy);
+            }
             for (int z = -6; z <= 6; z += 6) Hostile(24, z);
             const int sampleTicks = 120;
             int startTick = Now;
@@ -284,18 +302,22 @@ namespace SearchlightCoordinationHarness
                 Require(evaluations > 0 && evaluations <= count * pawns.Count * sampleTicks / ScanInterval,
                     "candidate evaluations scale with due scans and relevant hostiles");
                 Require(Count(Network, "ReservationCount") == count, "every active lamp holds exactly one reservation");
-                Require(lamps.Select(l => l.LockedTarget).Distinct().Count() == Math.Min(count, pawns.Count),
-                    "more lamps than enemies share while covering all reachable enemies");
+                int covered = policy == AssignmentPolicy.Concentrate ? 1 : Math.Min(count, pawns.Count);
+                Require(lamps.Select(l => l.LockedTarget).Distinct().Count() == covered,
+                    "Spread lamps cover all reachable enemies and Concentrate lamps gather on one");
+                if (policy == AssignmentPolicy.Concentrate)
+                    Require(evaluations == count * pawns.Count, "gathered lamps evaluate candidates only in their first scan");
                 int messages = Alerts(Network, "NotificationsSent") - startMessages;
                 Require(messages == 0, "Off produces zero notifications throughout the sampled scan workload");
-                Write("perf; lamps=" + count + "; ticks=" + sampleTicks + "; elapsedMs=" + clock.ElapsedMilliseconds +
+                Write("perf; policy=" + policy + "; lamps=" + count + "; ticks=" + sampleTicks + "; elapsedMs=" + clock.ElapsedMilliseconds +
                     "; scans=" + lamps.Sum(l => l.AcquisitionCount) + "; snapshots=" + snapshots + "; candidateEvaluations=" + evaluations +
                     "; settledTicks=" + (lamps.Max(l => Count(l, "LockSinceTick")) - startTick) + "; notifications=" + messages);
                 Pawn[] assigned = lamps.Select(l => l.LockedTarget).ToArray();
                 After(2 * ScanInterval, () =>
                 {
                     Require(lamps.Select(l => l.LockedTarget).SequenceEqual(assigned), "existing shared locks remain stable after their hold");
-                    if (index + 1 < PerformanceCounts.Length) BeginPerformance(index + 1);
+                    if (index + 1 < PerformanceCounts.Length) BeginPerformance(index + 1, policy);
+                    else if (policy == AssignmentPolicy.Spread) BeginPerformance(0, AssignmentPolicy.Concentrate);
                     else BeginMovingPerformance();
                 });
             };
@@ -314,27 +336,38 @@ namespace SearchlightCoordinationHarness
             }
             After(90, () =>
             {
-                Require(lamps.All(l => l.LockedTarget == walker && l.SpotCell == walker.Position),
+                Require(lamps.All(l => l.LockedTarget == walker),
                     "ten lamps have settled on the target before it starts walking");
+                foreach (Building_Searchlight lamp in lamps)
+                    RequireIlluminated(lamp, walker.Position,
+                        "a moving target is illuminated after the lamps settle");
                 // Other coordination fixtures stop their pawns every tick.
                 pawns.Remove(walker);
                 walker.jobs.StartJob(JobMaker.MakeJob(JobDefOf.Goto, Cell(48, 8)), JobCondition.InterruptForced);
                 int BeamCount(string counter) => lamps.Sum(lamp => Count(Read(lamp, "beam"), counter));
-                int startPoses = BeamCount("MeshPoseCount");
-                int startScans = BeamCount("ObstacleScanCount");
-                int startTraces = BeamCount("VisualRayTraceCount");
+                int RendererCount(string counter) => lamps.Sum(lamp => Count(Read(lamp, "beamRenderer"), counter));
+                int startPoses = BeamCount("SampleRevision");
+                int startMeshes = RendererCount("MeshPoseCount");
+                int startTraces = RendererCount("VisualRayTraceCount");
                 IntVec3 startCell = walker.Position;
                 After(120, () =>
                 {
-                    int poses = BeamCount("MeshPoseCount") - startPoses;
-                    int scans = BeamCount("ObstacleScanCount") - startScans;
-                    int traces = BeamCount("VisualRayTraceCount") - startTraces;
+                    float moveProgress = walker.pather.MovePercentage;
+                    int poses = BeamCount("SampleRevision") - startPoses;
+                    int meshes = RendererCount("MeshPoseCount") - startMeshes;
+                    int traces = RendererCount("VisualRayTraceCount") - startTraces;
                     Write($"moving-perf; lamps=10; ticks=120; start={startCell}; end={walker.Position}; " +
-                        $"meshPoses={poses}; obstacleScans={scans}; visualRayTraces={traces}");
+                        $"next={walker.pather.nextCell}; progress={moveProgress:F3}; " +
+                        $"opticsUpdates={poses}; meshBuilds={meshes}; visualRayTraces={traces}");
                     Require(walker.Position.DistanceToSquared(startCell) >= 4 && lamps.All(l => l.LockedTarget == walker),
                         "the moving target stayed locked by all ten lamps");
-                    Require(poses > 200 && scans < poses && traces == 0,
-                        "fractional motion reuses the obstacle scan and requires no visual ray traces in open ground");
+                    foreach (Building_Searchlight lamp in lamps)
+                    {
+                        RequireIlluminated(lamp, walker.Position, "the occupied target cell receives the moving beam");
+                        Require(AimsAtProgress(lamp, walker), "the aim follows the moving target's progress between cells");
+                    }
+                    Require(poses > 200 && traces == 0,
+                        "fractional motion requires no visual ray traces in open ground");
                     pawns.Add(walker);
                     BeginMapIsolation();
                 });

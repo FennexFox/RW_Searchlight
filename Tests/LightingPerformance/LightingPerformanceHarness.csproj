@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RimWorldDir Condition="'$(RimWorldDir)' == ''">$(MSBuildProjectDirectory)/../../../..</RimWorldDir>
+    <TargetFramework>net10.0</TargetFramework>
+    <SearchlightAssemblyPath Condition="'$(SearchlightAssemblyPath)' == ''">$(MSBuildProjectDirectory)/../../Assemblies/DirectedSearchlights.dll</SearchlightAssemblyPath>
+    <OutputType>Library</OutputType>
+    <AssemblyName>SearchlightLightingPerformanceHarness</AssemblyName>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="LightingPerformanceHarness.cs" />
+    <Reference Include="$(SearchlightAssemblyPath)" Private="false" />
+    <Reference Include="$(HarmonyAssemblyPath)" Private="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="$(RimWorldDir)/Assembly-CSharp.dll;$(RimWorldDir)/UnityStubs.dll;$(RimWorldDir)/Waylith.UnityCompat.dll;$(RimWorldDir)/Waylith.dll" Private="false" />
+  </ItemGroup>
+</Project>

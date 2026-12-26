@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ThingDef ParentName="BuildingBase">
+    <defName>DS_SearchlightTurret</defName>
+    <label>searchlight turret</label>
+    <description>A powered directional searchlight that can be aimed to illuminate distant ground. Until Gun Turrets is researched, someone standing beside it has to control the lamp by cable to search for and follow enemies.</description>
+    <thingClass>DirectedSearchlights.Building_Searchlight</thingClass>
+    <drawerType>MapMeshAndRealTime</drawerType>
+    <tickerType>Normal</tickerType>
+    <graphicData>
+      <texPath>Things/Building/Searchlight/SearchlightTurret</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <drawSize>(1,1)</drawSize>
+      <!-- Upright and never mirrored, whichever way the building faces. -->
+      <drawRotated>false</drawRotated>
+      <allowFlip>false</allowFlip>
+      <shadowData>
+        <volume>(0.72,0.32,0.72)</volume>
+        <offset>(0,0,-0.05)</offset>
+      </shadowData>
+    </graphicData>
+    <useBlueprintGraphicAsGhost>true</useBlueprintGraphicAsGhost>
+    <uiIconPath>Things/Building/Searchlight/SearchlightTurretIcon</uiIconPath>
+    <minifiedDef>MinifiedThing</minifiedDef>
+    <stealable>false</stealable>
+    <thingCategories>
+      <li>BuildingsSecurity</li>
+    </thingCategories>
+    <size>(1,1)</size>
+    <!-- Behind the light, for its operator. -->
+    <hasInteractionCell>true</hasInteractionCell>
+    <interactionCellOffset>(0,0,-1)</interactionCellOffset>
+    <altitudeLayer>Building</altitudeLayer>
+    <passability>PassThroughOnly</passability>
+    <fillPercent>0.5</fillPercent>
+    <pathCost>50</pathCost>
+    <canOverlapZones>false</canOverlapZones>
+    <statBases>
+      <MaxHitPoints>150</MaxHitPoints>
+      <WorkToBuild>1200</WorkToBuild>
+      <Flammability>0.7</Flammability>
+      <Mass>8</Mass>
+      <Beauty>-2</Beauty>
+    </statBases>
+    <costList>
+      <Steel>50</Steel>
+      <ComponentIndustrial>1</ComponentIndustrial>
+    </costList>
+    <building>
+      <destroySound>BuildingDestroyed_Metal_Small</destroySound>
+      <!-- The base with its head and control box, which the building draws separately. One picture for each direction. -->
+      <blueprintGraphicData>
+        <texPath>Things/Building/Searchlight/SearchlightTurretBlueprint</texPath>
+        <graphicClass>Graphic_Multi</graphicClass>
+        <shaderType>EdgeDetect</shaderType>
+        <drawSize>(2,2)</drawSize>
+      </blueprintGraphicData>
+    </building>
+    <comps>
+      <li Class="CompProperties_Power">
+        <compClass>CompPowerTrader</compClass>
+        <basePowerConsumption>150</basePowerConsumption>
+      </li>
+      <li Class="CompProperties_Flickable"/>
+      <li Class="CompProperties_Breakdownable"/>
+      <li Class="DirectedSearchlights.CompProperties_SearchlightOperator"/>
+    </comps>
+    <placeWorkers>
+      <li>PlaceWorker_PreventInteractionSpotOverlap</li>
+    </placeWorkers>
+    <designationCategory>Security</designationCategory>
+    <constructionSkillPrerequisite>4</constructionSkillPrerequisite>
+    <researchPrerequisites>
+      <li>ColoredLights</li>
+    </researchPrerequisites>
+  </ThingDef>
+
+  <ThingDef ParentName="BuildingBase">
+    <defName>DS_SearchlightTower</defName>
+    <label>searchlight tower</label>
+    <description>A tall, high-powered directional searchlight. Its light passes over walls and leaves a dark strip behind them. Its elevated mount must remain outdoors. Until Gun Turrets is researched, someone standing beside it has to control the lamp by cable to search for and follow enemies.</description>
+    <thingClass>DirectedSearchlights.Building_SearchlightTower</thingClass>
+    <drawerType>MapMeshAndRealTime</drawerType>
+    <tickerType>Normal</tickerType>
+    <graphicData>
+      <texPath>Things/Building/Searchlight/SearchlightTower</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <!-- Square, because the build menu stretches the icon to these proportions. -->
+      <drawSize>(3.25,3.25)</drawSize>
+      <drawOffset>(0,0,1)</drawOffset>
+      <!-- Upright and never mirrored, whichever way the building faces. -->
+      <drawRotated>false</drawRotated>
+      <allowFlip>false</allowFlip>
+      <shadowData>
+        <volume>(0.3,0.9,0.3)</volume>
+        <offset>(0,0,-0.1)</offset>
+      </shadowData>
+    </graphicData>
+    <!-- The head can be on screen while the cell below it is not. -->
+    <drawOffscreen>true</drawOffscreen>
+    <useBlueprintGraphicAsGhost>true</useBlueprintGraphicAsGhost>
+    <uiIconPath>Things/Building/Searchlight/SearchlightTowerIcon</uiIconPath>
+    <size>(1,1)</size>
+    <!-- Behind the light, for its operator. -->
+    <hasInteractionCell>true</hasInteractionCell>
+    <interactionCellOffset>(0,0,-1)</interactionCellOffset>
+    <altitudeLayer>Building</altitudeLayer>
+    <passability>PassThroughOnly</passability>
+    <fillPercent>0.65</fillPercent>
+    <pathCost>50</pathCost>
+    <canOverlapZones>false</canOverlapZones>
+    <canBeUsedUnderRoof>false</canBeUsedUnderRoof>
+    <statBases>
+      <MaxHitPoints>180</MaxHitPoints>
+      <WorkToBuild>1800</WorkToBuild>
+      <Flammability>0.7</Flammability>
+      <Mass>14</Mass>
+      <Beauty>-3</Beauty>
+    </statBases>
+    <!-- This cost and the power draw below are provisional. See docs/verification/power-balance.md. -->
+    <costList>
+      <Steel>100</Steel>
+      <ComponentIndustrial>2</ComponentIndustrial>
+    </costList>
+    <building>
+      <destroySound>BuildingDestroyed_Metal_Medium</destroySound>
+      <!-- The tower with its head and control box, which the building draws separately. One picture for each direction. -->
+      <blueprintGraphicData>
+        <texPath>Things/Building/Searchlight/SearchlightTowerBlueprint</texPath>
+        <graphicClass>Graphic_Multi</graphicClass>
+        <shaderType>EdgeDetect</shaderType>
+        <drawSize>(3.25,3.25)</drawSize>
+        <drawOffset>(0,0,1)</drawOffset>
+      </blueprintGraphicData>
+    </building>
+    <comps>
+      <li Class="CompProperties_Power">
+        <compClass>CompPowerTrader</compClass>
+        <basePowerConsumption>250</basePowerConsumption>
+      </li>
+      <li Class="CompProperties_Flickable"/>
+      <li Class="CompProperties_Breakdownable"/>
+      <li Class="DirectedSearchlights.CompProperties_SearchlightOperator"/>
+    </comps>
+    <placeWorkers>
+      <li>PlaceWorker_NotUnderRoof</li>
+      <li>PlaceWorker_PreventInteractionSpotOverlap</li>
+    </placeWorkers>
+    <designationCategory>Security</designationCategory>
+    <constructionSkillPrerequisite>5</constructionSkillPrerequisite>
+    <researchPrerequisites>
+      <li>ColoredLights</li>
+    </researchPrerequisites>
+  </ThingDef>
+</Defs>

@@ -1,0 +1,59 @@
+
+빌드했습니다.
+    경고 0개
+    오류 0개
+
+경과 시간: 00:00:00.62
+Profile: %TEMP%\SearchlightRuntime-both-vanillaweather-57a5601a19b24f3e80873d63a902b85c
+Mods: brrainz.harmony, ludeon.rimworld, CETeam.CombatExtended, acutus.AtmosphereOverhaul.release, DirectedSearchlights.Searchlight, searchlight.runtimeharness.both.vanillaweather
+Exit code: 0
+2026-12-24T06:51:20.7653844Z harness-created; assemblyMvid=9e84a374-81c0-4e8b-a9f8-2a3d5e396dae; game=Verse.Game; args="C:\Program Files (x86)\Steam\steamapps\common\RimWorld\RimWorld.dll" -quicktest -savedatafolder=%TEMP%\SearchlightRuntime-both-vanillaweather-57a5601a19b24f3e80873d63a902b85c -ds-result=%TEMP%\SearchlightRuntime-both-vanillaweather-57a5601a19b24f3e80873d63a902b85c\runtime-results.txt -ds-require-ce
+2026-12-24T06:51:33.2773744Z new-game; map=Map-0-PlayerHome; elapsedMs=12512
+2026-12-24T06:51:34.5295427Z setup-begin; elapsedMs=13764
+2026-12-24T06:51:34.5396628Z open-fixture; origin=(151, 0, 138); elapsedMs=13774
+2026-12-24T06:51:34.5673802Z setup; origin=(151, 0, 138); target=(163, 0, 138); localHour=1; skyGlow=0; tickShift=47500; power=False|False
+2026-12-24T06:51:35.7973518Z progress; phase=1; state=Playing; tick=47562; hour=1; speed=Superfast; elapsedMs=15032
+2026-12-24T06:51:36.2357328Z baseline; elapsedMs=15469; target=(168, 0, 138); snapshots=DS_SearchlightTurret@(151, 0, 138):mode=Automatic,target=Matt,heading=90,spot=(169, 0, 138),operating=True,acquisitions=3,glow=0 | DS_SearchlightTower@(151, 0, 146):mode=Automatic,target=Matt,heading=114.1027,spot=(169, 0, 138),operating=True,acquisitions=3,glow=0; power=True|True
+2026-12-24T06:51:36.2370935Z CHECK PASS both original lamps powered
+2026-12-24T06:51:36.2382255Z CHECK PASS both original lamps locked hostile pawn
+2026-12-24T06:51:36.2401542Z CHECK PASS both original lamps ran acquisition tick
+2026-12-24T06:51:36.2423651Z CHECK PASS both original lamps have light spots
+2026-12-24T06:51:36.2435024Z CHECK PASS hostile pawn moved
+2026-12-24T06:51:36.2443490Z illumination; targetGlow=0.5; spotGlow=0.5; spot=(169, 0, 138); target=(168, 0, 138)
+2026-12-24T06:51:36.2454463Z CHECK PASS spot ground artificially illuminated
+2026-12-24T06:51:36.2465023Z CHECK PASS target ground artificially illuminated
+2026-12-24T06:51:36.9591745Z wall; elapsedMs=16193; wall=(159, 0, 138); target=(168, 0, 138); snapshots=DS_SearchlightTurret@(151, 0, 138):mode=Automatic,target=,heading=72.80013,spot=(208, 0, 156),operating=True,acquisitions=9,glow=0 | DS_SearchlightTower@(151, 0, 146):mode=Automatic,target=Matt,heading=115.2011,spot=(168, 0, 138),operating=True,acquisitions=9,glow=0
+2026-12-24T06:51:36.9598341Z CHECK PASS turret loses lock on blocked pawn
+2026-12-24T06:51:36.9602207Z CHECK PASS tower retains lock through wall
+2026-12-24T06:51:36.9631759Z wall-removed; elapsedMs=16198
+2026-12-24T06:51:36.9692066Z ten-lamp-fixture-ready; elapsedMs=16203
+2026-12-24T06:51:38.8886461Z ten-lamps; elapsedMs=18122; count=10; active=10; spot-count=10; states=(151, 0, 138):True,True,(168, 0, 138),generator=(150, 0, 138),generatorSpawned=True | (151, 0, 146):True,True,(168, 0, 138),generator=(150, 0, 146),generatorSpawned=True | (139, 0, 126):True,True,(168, 0, 138),generator=(138, 0, 126),generatorSpawned=True | (143, 0, 126):True,True,(168, 0, 138),generator=(142, 0, 126),generatorSpawned=True | (147, 0, 126):True,True,(168, 0, 138),generator=(146, 0, 126),generatorSpawned=True | (151, 0, 126):True,True,(168, 0, 138),generator=(150, 0, 126),generatorSpawned=True | (139, 0, 130):True,True,(168, 0, 138),generator=(138, 0, 130),generatorSpawned=True | (143, 0, 130):True,True,(168, 0, 138),generator=(142, 0, 130),generatorSpawned=True | (147, 0, 130):True,True,(168, 0, 138),generator=(146, 0, 130),generatorSpawned=True | (151, 0, 130):True,True,(168, 0, 138),generator=(150, 0, 130),generatorSpawned=True
+2026-12-24T06:51:38.8899115Z CHECK PASS all ten lamps powered for performance window
+2026-12-24T06:51:38.8907477Z CHECK PASS one light spot per active lamp
+2026-12-24T06:51:38.8951891Z ce-on; shooter=(133, 0, 138); target=(168, 0, 138); tick=48461; combatGlow=0.5; lightingShift=0.5; skyGlow=0
+2026-12-24T06:51:39.8807485Z performance-window; elapsedMs=19115; 360tickWallMs=985; snapshots=DS_SearchlightTurret@(151, 0, 138):mode=Automatic,target=Matt,heading=90,spot=(168, 0, 138),operating=True,acquisitions=41,glow=0 | DS_SearchlightTower@(151, 0, 146):mode=Automatic,target=Matt,heading=115.2011,spot=(168, 0, 138),operating=True,acquisitions=41,glow=0
+2026-12-24T06:51:40.7139975Z flick-off; snapshots=DS_SearchlightTurret@(151, 0, 138):mode=Automatic,target=,heading=90,spot=(-1000, -1000, -1000),operating=False,acquisitions=41,glow=0; power=False; flick=False; spots=0
+2026-12-24T06:51:40.7155458Z CHECK PASS flick off stops all ten lamps
+2026-12-24T06:51:40.7170449Z CHECK PASS flick off removes all spots
+2026-12-24T06:51:40.7185326Z CHECK PASS CE positions fixed at off
+2026-12-24T06:51:40.7197251Z ce-off; shooter=(133, 0, 138); target=(168, 0, 138); tick=49121; combatGlow=0; lightingShift=1; skyGlow=0
+2026-12-24T06:51:42.4295198Z flick-on; snapshots=DS_SearchlightTurret@(151, 0, 138):mode=Automatic,target=Matt,heading=90,spot=(168, 0, 138),operating=True,acquisitions=58,glow=0; power=True; flick=True
+2026-12-24T06:51:42.4311968Z CHECK PASS flick on resumes all ten lamps
+2026-12-24T06:51:42.4330079Z CHECK PASS flick on restores all spots
+2026-12-24T06:51:42.4346721Z CHECK PASS CE positions fixed at restored
+2026-12-24T06:51:42.4361248Z ce-restored; shooter=(133, 0, 138); target=(168, 0, 138); tick=49721; combatGlow=0.5; lightingShift=0.5; skyGlow=0
+2026-12-24T06:51:42.4367373Z CHECK PASS CE shooter and target stayed fixed across OFF/ON readings
+2026-12-24T06:51:42.4372759Z CHECK PASS CE combat glow rises with searchlights
+2026-12-24T06:51:42.4376775Z CHECK PASS CE lighting penalty falls with searchlights
+2026-12-24T06:51:42.4380437Z CHECK PASS CE combat glow returns after flick on
+2026-12-24T06:51:42.4474293Z save-start; elapsedMs=21682
+2026-12-24T06:51:43.4234584Z save-finished; bytes=21495041
+2026-12-24T06:51:46.9396567Z loaded-game; map=Map-0-PlayerHome; elapsedMs=26174
+2026-12-24T06:51:46.9414087Z reload-lamps=10; snapshots=DS_SearchlightTurret@(143, 0, 126):mode=Automatic,target=Matt,heading=64.35899,spot=(168, 0, 138),operating=True,acquisitions=0,glow=0 | DS_SearchlightTurret@(147, 0, 126):mode=Automatic,target=Matt,heading=60.25512,spot=(168, 0, 138),operating=True,acquisitions=0,glow=0
+2026-12-24T06:51:46.9419359Z CHECK PASS save-load retained all ten lamps
+2026-12-24T06:51:46.9426202Z CHECK PASS save-load retained power and operation
+2026-12-24T06:51:46.9431863Z CHECK PASS save-load retained/reacquired target lock
+2026-12-24T06:51:46.9437574Z CHECK PASS save-load restored light spots
+2026-12-24T06:51:46.9452292Z CHECK PASS legacy non-finite fixed and patrol headings restored to building rotation
+2026-12-24T06:51:46.9467854Z PASS; totalElapsedMs=26181
+Log: %TEMP%\SearchlightRuntime-both-vanillaweather-57a5601a19b24f3e80873d63a902b85c\console.log

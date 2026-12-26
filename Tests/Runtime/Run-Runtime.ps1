@@ -10,18 +10,12 @@ $game = (Resolve-Path -LiteralPath $RimWorldDir).Path
 $mod = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 . (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')
 $exe = Join-Path $game 'RimWorld.exe'
-if ((Test-Path -LiteralPath $exe -PathType Leaf) -and
-    (Test-Path -LiteralPath (Join-Path $game 'Assembly-CSharp.dll') -PathType Leaf)) {
-    $gameVersion = '1.7'
-} else {
-    $exe = Join-Path $game 'RimWorldWin64.exe'
-    if (!(Test-Path -LiteralPath $exe -PathType Leaf) -or
-        !(Test-Path -LiteralPath (Join-Path $game 'RimWorldWin64_Data/Managed/Assembly-CSharp.dll') -PathType Leaf)) {
-        throw "The runtime harness requires a RimWorld 1.6 or 1.7 installation: $game"
-    }
-    $gameVersion = '1.6'
+if (!(Test-Path -LiteralPath $exe -PathType Leaf) -or
+    !(Test-Path -LiteralPath (Join-Path $game 'Assembly-CSharp.dll') -PathType Leaf)) {
+    throw "The runtime harness requires a RimWorld 1.7 installation: $game"
 }
-$expectedMvid = Get-AssemblyMvid (Join-Path $mod "$gameVersion/Assemblies/DirectedSearchlights.dll")
+$gameVersion = '1.7'
+$expectedMvid = Get-AssemblyMvid (Join-Path $mod 'Assemblies/DirectedSearchlights.dll')
 $harnessSource = Join-Path $PSScriptRoot 'HarnessMod'
 $variant = if ($UseVanillaWeather) { "$Case-vanillaweather" } else { $Case }
 $testPackage = "searchlight.runtimeharness.$($variant.Replace('-', '.'))"
@@ -30,7 +24,7 @@ if (-not $PSScriptRoot.StartsWith($mod + [IO.Path]::DirectorySeparatorChar, [Str
 $profile = Join-Path $env:TEMP ('SearchlightRuntime-' + $variant + '-' + [guid]::NewGuid().ToString('N'))
 $config = Join-Path $profile 'Config'
 New-Item -ItemType Directory -Path $config -Force | Out-Null
-[IO.File]::WriteAllText((Join-Path $config 'Prefs.xml'), '<PrefsData><runInBackground>true</runInBackground></PrefsData>')
+[IO.File]::WriteAllText((Join-Path $config 'Prefs.xml'), '<PrefsData><runInBackground>true</runInBackground><automaticPauseMode>Never</automaticPauseMode></PrefsData>')
 $harness = Join-Path $profile 'HarnessMod'
 $assemblyDir = Join-Path $harness 'Assemblies'
 New-Item -ItemType Directory -Path (Join-Path $harness 'About'), $assemblyDir -Force | Out-Null
@@ -45,11 +39,10 @@ if ($UseVanillaWeather) {
 }
 $project = Join-Path $PSScriptRoot 'RuntimeHarness.csproj'
 $objDir = Join-Path $profile 'obj'
-dotnet build $project "-p:RimWorldDir=$game" "-p:GameVersion=$gameVersion" "-p:OutputPath=$assemblyDir/" "-p:BaseIntermediateOutputPath=$objDir/" -v:q
+dotnet build $project "-p:RimWorldDir=$game" "-p:OutputPath=$assemblyDir/" "-p:BaseIntermediateOutputPath=$objDir/" -v:q
 if ($LASTEXITCODE -ne 0) { throw "Harness build failed: $LASTEXITCODE" }
 $resolvedHarness = (Resolve-Path -LiteralPath $harness).Path
-$mods = @('ludeon.rimworld')
-if ($Case -ne 'vanilla') { $mods = @('brrainz.harmony') + $mods }
+$mods = @('brrainz.harmony', 'ludeon.rimworld')
 if ($Case -in 'ce','both') { $mods += 'CETeam.CombatExtended' }
 if ($Case -in 'ao','both') { $mods += 'acutus.AtmosphereOverhaul.release' }
 $mods += @('DirectedSearchlights.Searchlight', $testPackage)
@@ -67,10 +60,6 @@ try {
     $result = Join-Path $profile 'runtime-results.txt'
     $log = Join-Path $profile 'console.log'
     $argLine = '-quicktest -savedatafolder="' + $profile + '" -ds-result="' + $result + '"'
-    if ($gameVersion -eq '1.6') {
-        $log = Join-Path $profile 'Player.log'
-        $argLine += ' -logFile "' + $log + '" -screen-fullscreen 0 -screen-width 1280 -screen-height 800'
-    }
     if ($Case -in 'ao','both' -and -not $UseVanillaWeather) { $argLine += ' -ds-natural-time' }
     if ($Case -in 'ce','both') { $argLine += ' -ds-require-ce' }
     if ($NoReload) { $argLine += ' -ds-no-reload' }
@@ -79,7 +68,7 @@ try {
     $proc = Start-Process -FilePath $exe -ArgumentList $argLine -WorkingDirectory $game -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput (Join-Path $profile 'console.log') -RedirectStandardError (Join-Path $profile 'console-error.log')
     $null = $proc.Handle
-    if ($gameVersion -eq '1.7') { & (Join-Path $PSScriptRoot '../Enable-TestRendering.ps1') -GameProcess $proc }
+    & (Join-Path $PSScriptRoot '../Enable-TestRendering.ps1') -GameProcess $proc
     if (!$proc.WaitForExit($TimeoutSeconds * 1000)) {
         $proc.Kill()
         $proc.WaitForExit()

@@ -6,6 +6,14 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Source/BeamGrid.cs" Link="BeamGrid.cs" />
+    <Compile Include="../../Source/BeamCells.cs" Link="BeamCells.cs" />
+    <Compile Include="../../Source/BeamPose.cs" Link="BeamPose.cs" />
+    <Compile Include="../../Source/BeamLightField.cs" Link="BeamLightField.cs" />
+    <Compile Include="../../Source/BeamShadowGeometry.cs" Link="BeamShadowGeometry.cs" />
+    <Compile Include="../../Source/BeamShade.cs" Link="BeamShade.cs" />
+    <Compile Include="../BeamShadeReader.cs" Link="BeamShadeReader.cs" />
     <Compile Include="Program.cs" />
+    <Compile Include="DrawnShadeTests.cs" />
+    <Compile Include="ConeTests.cs" />
   </ItemGroup>
 </Project>

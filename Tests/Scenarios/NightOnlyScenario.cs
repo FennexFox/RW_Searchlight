@@ -29,7 +29,7 @@ namespace SearchlightScenarioHarness
         private static CompPowerTrader nightOnlyGeneratorPower;
         private static Thing nightOnlyGenerator;
         private static float normalPowerOutput;
-        private static bool nightOnlySavePending;
+        private static string pendingSave;
         private static int nightOnlyPowerReadyTick = -1;
 
         private static void BeginNightOnly()
@@ -48,6 +48,7 @@ namespace SearchlightScenarioHarness
             nightOnlyAim = origin + new IntVec3(12, 0, 0);
             turret.SetMode(SearchlightMode.Fixed);
             turret.SetAimCell(nightOnlyAim);
+            probe = SpawnProbe(nightOnlyAim);
             nightOnlyPower = turret.GetComp<CompPowerTrader>();
             nightOnlyGeneratorPower = nightOnlyGenerator.TryGetComp<CompPowerTrader>();
             normalPowerOutput = -nightOnlyPower.Props.PowerConsumption;
@@ -58,9 +59,11 @@ namespace SearchlightScenarioHarness
         public override void LoadedGame()
         {
             GenCommandLine.TryGetCommandLineArg("ds-scenario-phase", out string phase);
-            if (phase != "current") return;
+            if (phase is not ("current" or "placement-load" or "operator-load")) return;
             try
             {
+                if (phase == "placement-load") { LoadedPlacement(); return; }
+                if (phase == "operator-load") { LoadedOperator(); return; }
                 Map map = Find.CurrentMap;
                 var savedLamps = map.listerThings.AllThings.OfType<Building_Searchlight>();
                 turret = savedLamps.Single(lamp => lamp.def.defName == "DS_SearchlightTurret");
@@ -73,26 +76,31 @@ namespace SearchlightScenarioHarness
                 normalPowerOutput = -nightOnlyPower.Props.PowerConsumption;
                 nightOnlyPowerReadyTick = -1;
                 nightOnlyAim = turret.Position + new IntVec3(12, 0, 0);
+                probe = nightOnlyAim.GetFirstPawn(map);
+                Check(probe != null, "save/load preserves the probe pawn on the aim cell");
+                HoldProbe(probe);
                 nightOnlyPhase = NightOnlyPhase.ReloadedDaytime;
                 Find.TickManager.CurTimeSpeed = TimeSpeed.Superfast;
                 Next(NightOnlyStep);
                 Write("night-only save loaded; hour=" + GenLocalDate.HourOfDay(map));
             }
-            catch (Exception ex) { Fail("night-only load: " + ex); }
+            catch (Exception ex) { Fail(phase + " load: " + ex); }
         }
 
         public override void GameComponentUpdate()
         {
-            if (!nightOnlySavePending) return;
-            nightOnlySavePending = false;
+            if (pendingSave == null) return;
+            string save = pendingSave;
+            pendingSave = null;
             try
             {
-                GameDataSaveLoader.SaveGame(NightOnlySave);
-                Check(File.Exists(GenFilePaths.FilePathForSavedGame(NightOnlySave)), "night-only fixture save exists");
-                Write("night-only SAVE (enabled daytime standby on a live power network)");
+                if (save == PlacementSave) RecordSavedAim();
+                GameDataSaveLoader.SaveGame(save);
+                Check(File.Exists(GenFilePaths.FilePathForSavedGame(save)), save + " fixture save exists");
+                Write(save + " SAVE");
                 Application.Quit(0);
             }
-            catch (Exception ex) { Fail("night-only save: " + ex); }
+            catch (Exception ex) { Fail(save + " save: " + ex); }
         }
 
         private static void TickNightOnly(int age)
@@ -114,7 +122,7 @@ namespace SearchlightScenarioHarness
                     break;
                 case NightOnlyPhase.EnabledDaytime:
                     CheckDaytimeStandby();
-                    nightOnlySavePending = true;
+                    pendingSave = NightOnlySave;
                     step = 99;
                     break;
                 case NightOnlyPhase.ReloadedDaytime:
@@ -174,9 +182,9 @@ namespace SearchlightScenarioHarness
                     Write("night-only network ready; context=" + context + "; waitTicks=" + age +
                         "; configuredWatts=" + -normalPowerOutput);
                 }
-                if (!waitForConfiguredSpot || (turret.SpotCell == nightOnlyAim && GroundGlow(nightOnlyAim) > 0.01f))
+                if (!waitForConfiguredSpot || Lit(nightOnlyAim))
                     return true;
-                Check(age < 2400, context + " lights its configured spot within the same local hour");
+                Check(age < 2400, context + " lights its configured aim within the same local hour");
                 return false;
             }
             Check(age < 2400, context + " energizes through RimWorld's network within one local hour");
@@ -202,7 +210,8 @@ namespace SearchlightScenarioHarness
         {
             string context = " at local hour " + GenLocalDate.HourOfDay(Find.CurrentMap);
             Check(turret.IsOperating == operating, "Night Only operation" + context);
-            Check(turret.SpotCell == (operating ? nightOnlyAim : IntVec3.Invalid), "Night Only spot" + context);
+            Check(operating ? turret.AimRange == 12f && Published(nightOnlyAim) > 0 : PublishedLight().Count == 0,
+                "Night Only published light" + context);
             Check((GroundGlow(nightOnlyAim) > 0.01f) == operating, "Night Only ground glow" + context);
         }
 

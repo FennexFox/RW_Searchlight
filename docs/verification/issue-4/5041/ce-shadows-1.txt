@@ -1,0 +1,60 @@
+RimWorld 1.7.5041 rev1065 lighting profile: %TEMP%\SearchlightLighting-ce-pawn-shadows-c72bc9784ca54b5395eea451675cff3b
+Mods: brrainz.harmony, ludeon.rimworld, CETeam.CombatExtended, DirectedSearchlights.Searchlight, searchlight.lightingharness
+  복원할 프로젝트를 확인하는 중...
+  C:\Program Files (x86)\Steam\steamapps\RimWorld_1.6\Mods\Searchlight\Tests\Lighting\LightingHarness.csproj을(를) 9밀리초 동안 복원했습니다.
+  LightingHarness -> %TEMP%\SearchlightLighting-ce-pawn-shadows-c72bc9784ca54b5395eea451675cff3b\HarnessMod\Assemblies\SearchlightLightingHarness.dll
+
+빌드했습니다.
+    경고 0개
+    오류 0개
+
+경과 시간: 00:00:08.03
+game=1.7.5041; CE=True; assemblyMvid=2a4ac36a-186d-427c-9542-ee7979f21963
+step=baseline; tick=47721
+baseline; target=RGBA(43, 43, 43, 0); support=RGBA(25, 25, 25, 0); outside=RGBA(0, 0, 0, 0)
+step=ambient baseline; tick=47941
+ambient; target=RGBA(0, 0, 0, 0)
+step=restored baseline; tick=48161
+baseline-restored; target=RGBA(43, 43, 43, 0); ambient=RGBA(0, 0, 0, 0)
+step=small pawn; tick=48381
+step=small pawn shadow; tick=48397
+step=large pawn; tick=48413
+step=large pawn cap; tick=48429
+step=explicit 0.8; tick=48445
+step=explicit 0.8 check; tick=48461
+step=explicit 0.95; tick=48477
+step=explicit 0.95 check; tick=48493
+step=stacked pawns; tick=48509
+step=stacked pawns check; tick=48525
+carried=Human; ground=0.3247; ticksAfterPickup=1
+dropped=Human; ground=0.2118; ticksAfterDrop=1
+step=coincident pawns; tick=48543
+step=coincident pawns check; tick=48559
+step=chunk item; tick=48575
+step=chunk item check; tick=48591
+carried=ChunkGranite; ground=0.3247; ticksAfterPickup=1
+dropped=ChunkGranite; ground=0.2541; ticksAfterDrop=1
+step=remove coincident chunk; tick=48609
+step=chunk removed check; tick=48625
+step=opaque wall; tick=48641
+step=opaque wall check; tick=48657
+step=native blocker; tick=48673
+step=native movement; tick=48689
+move; method=direct Position setter, no despawn/respawn; from=(80, 0, 125); to=(81, 0, 126); tick=48690
+step=mesh ready; tick=48706
+step=second lamp; tick=48722
+step=first lamp shadow; tick=48942
+first-lamp-before-overlap; operating=True; mode=Fixed; heading=90.0; range=60.0; receiver=(100, 0, 125); blocker=(80, 0, 126); target=RGBA(43, 43, 43, 0) ground=0.5000
+lane-occupant=Human19578; offset=40; cover=0.000
+FAIL System.InvalidOperationException: single-lamp sample is shadowed before overlap: expected RGB(23,23,23), observed (100, 0, 125) 0.5000/RGBA(43, 43, 43, 0)
+[Ref E2A68898]
+   at SearchlightLightingHarness.PawnShadowCheck.Check(Boolean ok, String message) in C:\Program Files (x86)\Steam\steamapps\RimWorld_1.6\Mods\Searchlight\Tests\Lighting\PawnShadowHarness.cs:line 506
+   at SearchlightLightingHarness.PawnShadowCheck.CheckTransmission(Single transmission, String label) in C:\Program Files (x86)\Steam\steamapps\RimWorld_1.6\Mods\Searchlight\Tests\Lighting\PawnShadowHarness.cs:line 413
+   at SearchlightLightingHarness.PawnShadowCheck.CaptureFirstLampShadow() in C:\Program Files (x86)\Steam\steamapps\RimWorld_1.6\Mods\Searchlight\Tests\Lighting\PawnShadowHarness.cs:line 334
+   at SearchlightLightingHarness.PawnShadowCheck.GameComponentUpdate() in C:\Program Files (x86)\Steam\steamapps\RimWorld_1.6\Mods\Searchlight\Tests\Lighting\PawnShadowHarness.cs:line 60
+Exception: C:\Program Files (x86)\Steam\steamapps\RimWorld_1.6\Mods\Searchlight\Tests\Lighting\Run-Lighting.ps1:94
+Line |
+  94 |              throw "Lighting phase $Phase failed or loaded a different …
+     |              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~에서
+     | Lighting phase fresh failed or loaded a different mod DLL. Exit code 1. Profile:
+     | %TEMP%\SearchlightLighting-ce-pawn-shadows-c72bc9784ca54b5395eea451675cff3b

@@ -1,3 +1,9 @@
 **/bin/
 **/obj/
+/dist/
 Tests/*/HarnessMod/Assemblies/
+
+# Local tools
+/.claude/worktrees/
+/graphify-out/
+/.graphifyignore

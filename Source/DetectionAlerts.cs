@@ -12,16 +12,13 @@ namespace DirectedSearchlights
         private const int AbsenceTicks = 120;
         private const int BatchTicks = 60;
         private const int MarkerTicks = 180;
-        private const int BaselineTicks = 30;
 
         private readonly Map map;
         private readonly Dictionary<int, DetectionRecord> records = new Dictionary<int, DetectionRecord>();
         private readonly List<int> expiredRecords = new List<int>();
         private readonly Dictionary<int, PendingDetection> pending = new Dictionary<int, PendingDetection>();
-        private readonly HashSet<int> baselinePawns = new HashSet<int>();
         private readonly List<Message> liveMessages = new List<Message>();
         private List<DetectionRecord> savedRecords;
-        private int baselineUntil = -1;
         private int batchUntil;
 
         internal DetectionAlerts(Map map) => this.map = map;
@@ -50,12 +47,6 @@ namespace DirectedSearchlights
             // A manual acquisition can arrive after this map's tick. End the
             // absence now, before another lamp samples the pawn on the next tick.
             existing?.ObservePresence(tick, light);
-            if (tick < baselineUntil && baselinePawns.Contains(id))
-            {
-                if (!records.ContainsKey(id)) records.Add(id, new DetectionRecord { Pawn = pawn });
-                return;
-            }
-
             if (light.EffectiveAlertMode == DetectionAlertMode.Off) return;
 
             if (pending.TryGetValue(id, out PendingDetection detection))
@@ -74,7 +65,6 @@ namespace DirectedSearchlights
 
         internal void Tick(int tick, IReadOnlyList<Building_Searchlight> lights)
         {
-            if (tick >= baselineUntil) baselinePawns.Clear();
             FlushIfDue(tick);
 
             foreach (KeyValuePair<int, DetectionRecord> entry in records)
@@ -119,9 +109,7 @@ namespace DirectedSearchlights
                     continue;
                 }
 
-                IntVec3 cell = record.Pawn.Position;
-                if (Find.CameraDriver.CurrentViewRect.Contains(cell))
-                    GenDraw.DrawCircleOutline(cell.ToVector3ShiftedWithAltitude(AltitudeLayer.MetaOverlays), 0.65f, SimpleColor.Yellow);
+                DetectionMark.Draw(record.Pawn);
             }
         }
 
@@ -150,23 +138,6 @@ namespace DirectedSearchlights
             }
 
             return presence;
-        }
-
-        private void SeedBaseline(int tick, IReadOnlyList<Building_Searchlight> lights)
-        {
-            if (tick >= baselineUntil || lights.Count == 0) return;
-
-            foreach (Pawn pawn in map.mapPawns.AllPawnsSpawned)
-            {
-                int id = pawn.thingIDNumber;
-                if (!records.ContainsKey(id))
-                {
-                    var record = new DetectionRecord { Pawn = pawn };
-                    if (Detect(record, lights) == Presence.None) continue;
-                    records.Add(id, record);
-                }
-                baselinePawns.Add(id);
-            }
         }
 
         private void FlushIfDue(int tick)
@@ -245,11 +216,10 @@ namespace DirectedSearchlights
             }
 
             Scribe_Collections.Look(ref savedRecords, "searchlightDetectionRecords", LookMode.Deep);
-            Scribe_Values.Look(ref baselineUntil, "searchlightDetectionBaselineUntil", -1);
             if (Scribe.mode == LoadSaveMode.Saving) savedRecords = null;
         }
 
-        internal void Restored(IReadOnlyList<Building_Searchlight> lights)
+        internal void Restored()
         {
             if (savedRecords != null)
             {
@@ -258,9 +228,6 @@ namespace DirectedSearchlights
                         records[record.Pawn.thingIDNumber] = record;
             }
 
-            int tick = Find.TickManager.TicksGame;
-            if (savedRecords == null) baselineUntil = tick + BaselineTicks + 1;
-            SeedBaseline(tick, lights);
             savedRecords = null;
         }
 
@@ -269,11 +236,9 @@ namespace DirectedSearchlights
             records.Clear();
             expiredRecords.Clear();
             pending.Clear();
-            baselinePawns.Clear();
             foreach (Message message in liveMessages) message.lookTargets?.Notify_MapRemoved(map);
             liveMessages.Clear();
             savedRecords = null;
-            baselineUntil = -1;
         }
 
         private enum Presence { None, Passive, Alerting }

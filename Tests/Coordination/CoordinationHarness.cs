@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -26,6 +27,7 @@ namespace SearchlightCoordinationHarness
         private readonly List<Thing> fixtures = new List<Thing>();
         private readonly string phase;
         private readonly string resultPath;
+        private readonly PauseRecorder pauseRecorder = new PauseRecorder();
         private Map home;
         private IntVec3 origin;
         private int nextTick;
@@ -42,7 +44,7 @@ namespace SearchlightCoordinationHarness
             GenCommandLine.TryGetCommandLineArg("ds-coordination-phase", out phase);
             if (phase != "fresh" && phase != "current") return;
             resultPath = Path.Combine(GenFilePaths.SaveDataFolderPath, phase + "-results.txt");
-            Write("harness created");
+            Write("harness created; assemblyMvid=" + typeof(Building_Searchlight).Assembly.ManifestModule.ModuleVersionId.ToString("D"));
         }
 
         public override void GameComponentUpdate()
@@ -57,13 +59,17 @@ namespace SearchlightCoordinationHarness
                     Find.TickManager.CurTimeSpeed = TimeSpeed.Superfast;
                     if (phase == "fresh")
                     {
+                        // Without this research a light needs an operator to track.
+                        Find.ResearchManager.FinishProject(ResearchProjectDef.Named("GunTurrets"), doCompletionLetter: false);
                         origin = home.Center - new IntVec3(30, 0, 0);
-                        ClearArena(home, origin, 5, 67, 20);
+                        // The beams reach twice as far as the pawns they aim at.
+                        ClearArena(home, origin, 5, 110, 28);
                         Write("fresh map=" + home.Size + "; origin=" + origin);
                         BeginUniqueLocks();
                     }
                     else BeginCurrentReload();
                 }
+                pauseRecorder.Update(Write);
                 if (readyToSave)
                 {
                     GameDataSaveLoader.SaveGame("coordination");
@@ -111,6 +117,12 @@ namespace SearchlightCoordinationHarness
                     if (thing.def.passability == Traversability.Impassable || thing is Building)
                         thing.Destroy(DestroyMode.Vanish);
             }
+            // Generated chunks and trees dim the precise beam, and some plants glow.
+            for (int x = -west; x <= east; x++)
+            for (int z = -halfHeight; z <= halfHeight; z++)
+                foreach (Thing thing in (center + new IntVec3(x, 0, z)).GetThingList(map).ToArray())
+                    if (thing is Plant || (thing.def.category == ThingCategory.Item && thing.BaseBlockChance() > 0f))
+                        thing.Destroy(DestroyMode.Vanish);
             // Removing generated structures can eject their pawn occupants.
             foreach (var lord in map.lordManager.lords.ToArray()) map.lordManager.RemoveLord(lord);
             foreach (Pawn pawn in map.mapPawns.AllPawnsSpawned.ToArray()) ParkPawn(pawn);
@@ -118,6 +130,16 @@ namespace SearchlightCoordinationHarness
         }
 
         private IntVec3 Cell(int x, int z) => origin + new IntVec3(x, 0, z);
+
+        private static bool AimsAtProgress(Building_Searchlight lamp, Pawn pawn)
+        {
+            Vector3 offset = Vector3.Lerp(pawn.Position.ToVector3Shifted(),
+                pawn.pather.nextCell.ToVector3Shifted(), pawn.pather.MovePercentage) - lamp.Position.ToVector3Shifted();
+            float heading = lamp.AimHeading * Mathf.Deg2Rad;
+            Vector3 aim = new Vector3(Mathf.Sin(heading), 0f, Mathf.Cos(heading)) * lamp.AimRange;
+            // The lamp can tick before or after the pawn, so allow more than one tick of walking.
+            return (aim - offset).magnitude < 0.25f;
+        }
 
         private Building_Searchlight Lamp(int x, int z, bool tower = false, Map map = null, IntVec3? at = null)
         {
@@ -132,6 +154,73 @@ namespace SearchlightCoordinationHarness
         }
 
         private static void Power(Building_Searchlight lamp, bool enabled) => lamp.GetComp<CompPowerTrader>().PowerOn = enabled;
+
+        private void RequireIlluminated(Building_Searchlight lamp, IntVec3 cell, string message)
+        {
+            int cellIndex = home.cellIndices.CellToIndex(cell);
+            int lampIntensity = LampContribution(Network, lamp, cellIndex);
+            float groundGlow = home.glowGrid.GroundGlowAt(cell, ignoreSky: true);
+            Require(lampIntensity > 0,
+                message + "; lamp-published intensity=" + lampIntensity);
+            Require(groundGlow > 0.001f,
+                message + "; aggregate ground glow=" + groundGlow.ToString("F4"));
+        }
+
+        private void RequireNotIlluminated(Building_Searchlight lamp, IntVec3 cell, string message)
+        {
+            int cellIndex = home.cellIndices.CellToIndex(cell);
+            int lampIntensity = LampContribution(Network, lamp, cellIndex);
+            float groundGlow = home.glowGrid.GroundGlowAt(cell, ignoreSky: true);
+            Require(lampIntensity == 0,
+                message + "; lamp-published intensity=" + lampIntensity);
+            Require(groundGlow < 0.001f,
+                message + "; aggregate ground glow=" + groundGlow.ToString("F4") + "; " + DescribeLightSources(cell));
+        }
+
+        private string DescribeLightSources(IntVec3 cell)
+        {
+            // The largest glower radius is 40 cells.
+            const float Radius = GlowGrid.MaxLightRadius;
+            MethodInfo cellMaximums = typeof(Building_Searchlight).Assembly.GetType("DirectedSearchlights.LightingIntegration", true)
+                .GetMethod("CellMaximums", BindingFlags.Static | BindingFlags.NonPublic);
+            Require(cellMaximums != null, "reflection found the published light maximums");
+            var aggregate = (IDictionary)cellMaximums.Invoke(null, new object[] { home });
+            int index = home.cellIndices.CellToIndex(cell);
+            string Describe(Thing thing)
+            {
+                CompGlower glower = thing.TryGetComp<CompGlower>();
+                return thing.ThingID + "@" + thing.Position + " distance=" + thing.Position.DistanceTo(cell).ToString("F1") +
+                    (glower == null ? "" : " glows=" + glower.Glows + " radius=" + glower.GlowRadius + " color=" + glower.GlowColor);
+            }
+            Thing[] nearby = home.listerThings.AllThings.Where(thing => thing.Spawned &&
+                thing.Position.InHorDistOf(cell, Radius)).OrderBy(thing => thing.Position.DistanceToSquared(cell)).ToArray();
+            string fires = string.Join(", ", nearby.Where(thing => thing is Fire).Select(Describe));
+            string glowers = string.Join(", ", nearby.Where(thing => thing.TryGetComp<CompGlower>() != null).Select(Describe));
+            return "cell=" + cell + "; rawRgb=" + home.glowGrid.VisualGlowAt(cell) +
+                "; searchlightAggregate=" + (aggregate.Contains(index) ? aggregate[index].ToString() : "none") +
+                "; terrain=" + cell.GetTerrain(home).defName +
+                "; fires=[" + fires + "]; glowers=[" + glowers + "]";
+        }
+
+        private static int LampContribution(SearchlightMap map, Building_Searchlight lamp, int cellIndex)
+        {
+            object lighting = typeof(SearchlightMap).GetField("lighting", Diagnostics)?.GetValue(map);
+            Require(lighting != null, "precise lighting map state is available for lamp contribution checks");
+            IDictionary samples = DictionaryField(lighting, "lamps", "per-lamp published samples");
+            if (!samples.Contains(lamp)) return 0;
+
+            IDictionary cells = DictionaryField(samples[lamp], "Cells", "lamp published cells");
+            return cells.Contains(cellIndex) ? Convert.ToInt32(cells[cellIndex]) : 0;
+        }
+
+        private static IDictionary DictionaryField(object owner, string name, string label)
+        {
+            FieldInfo field = owner?.GetType().GetField(name, Diagnostics);
+            Require(field != null, "reflection found " + label);
+            object value = field.GetValue(owner);
+            Require(value is IDictionary, label + " are available");
+            return (IDictionary)value;
+        }
 
         private Pawn Hostile(int x, int z, Map map = null, IntVec3? at = null)
         {

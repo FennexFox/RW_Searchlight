@@ -28,6 +28,7 @@ namespace SearchlightScenarioHarness
             PowerModeCommand(turret, "DS_AlwaysOn").action();
             PowerModeCommand(turret, "DS_NightOnly").action();
             PowerModeCommand(turret, "DS_EnemyOnly");
+            probe = SpawnProbe(East(8));
             enemyStandbyPhase = EnemyStandbyPhase.Waiting;
             Next(EnemyStandbyStep);
         }
@@ -63,14 +64,13 @@ namespace SearchlightScenarioHarness
                     {
                         Check(turret.LockedTarget == null,
                             "Fixed Enemy Only detects without locking or tracking the hostile");
-                        Check(turret.SpotCell == enemyStandbyAim && GroundGlow(enemyStandbyAim) > 0.01f,
+                        Check(turret.AimRange == 12f && Lit(enemyStandbyAim),
                             "Fixed Enemy Only lights its configured aim after detection");
-                        Write("enemy-only-fixed-wake PASS; spot=" + turret.SpotCell);
+                        Write("enemy-only-fixed-wake PASS; aim=" + enemyStandbyAim);
                     }
                     else
                     {
-                        Check(turret.LockedTarget == target && turret.SpotCell.IsValid &&
-                            GroundGlow(target.Position) > 0.01f,
+                        Check(turret.LockedTarget == target && Lit(target.Position),
                             "Automatic Enemy Only wakes, tracks, and illuminates the hostile");
                         Write("enemy-only-auto-wake PASS");
                         turret.SetMode(SearchlightMode.Sweep);
@@ -78,17 +78,18 @@ namespace SearchlightScenarioHarness
                         Pawn nearer = GenerateHostile();
                         SpawnHostile(nearer, East(5));
                         turret.SelectManualTarget(nearer);
-                        Check(turret.LockedTarget == nearer && turret.SpotCell == enemyStandbyAim,
-                            "a manual lock inside the beam leaves the glower at the reached endpoint");
-                        Check(turret.IsOperating && PowerOutputIs(enemyStandbyPowerDraw) && turret.SpotCell.IsValid,
-                            "manual selection restores the draw and endpoint before the next tick");
+                        Check(turret.LockedTarget == nearer && turret.AimRange == 12f && Lit(enemyStandbyAim),
+                            "a manual lock inside the beam leaves the beam at the reached aim cell");
+                        Check(turret.IsOperating && PowerOutputIs(enemyStandbyPowerDraw) && Lit(nearer.Position),
+                            "manual selection restores the draw and light before the next tick");
                         turret.SelectManualTarget(null);
                         CheckEnemyStandbyOff("immediately after clearing the manual target");
                         nearer.DeSpawn();
                         turret.SetMode(SearchlightMode.Automatic);
                         turret.SelectManualTarget(target);
                     }
-                    lastSpot = turret.SpotCell;
+                    lastLitCell = probe.Position;
+                    Check(Lit(lastLitCell), "Enemy Only lights a pawn in its beam before the target is lost");
                     target.DeSpawn();
                     target = null;
                     enemyStandbyPhase = EnemyStandbyPhase.Lost;
@@ -110,6 +111,7 @@ namespace SearchlightScenarioHarness
                         PowerModeCommand(turret, "DS_EnemyOnly").action();
                         PowerModeCommand(turret, "DS_AlwaysOn");
                         Write("enemy-only PASS; fixed-detection; automatic-wake; lost-target-sleep; power-mode-cycle");
+                        probe.DeSpawn();
                         turret.Destroy(DestroyMode.Vanish);
                         lamps.Remove(turret);
                         lamps.Clear();
@@ -122,13 +124,13 @@ namespace SearchlightScenarioHarness
         private static bool CheckEnemyStandbyAsleep(string context)
         {
             CheckEnemyStandbyOff(context + " after target loss");
-            return SpotCleared("Enemy Only " + context);
+            return LightCleared("Enemy Only " + context);
         }
 
         private static void CheckEnemyStandbyDark(string context)
         {
             CheckEnemyStandbyOff(context);
-            Check(GroundGlow(enemyStandbyAim) <= 0.01f,
+            Check(Dark(enemyStandbyAim) && Dark(probe.Position),
                 "Enemy Only ground light is clear " + context);
         }
 
@@ -136,7 +138,7 @@ namespace SearchlightScenarioHarness
         {
             Check(Power(turret) && !turret.IsOperating && PowerOutputIs(0f),
                 "Enemy Only remains powered, dark, and at 0 W " + context);
-            Check(!turret.SpotCell.IsValid, "Enemy Only clears its endpoint immediately " + context);
+            Check(PublishedLight().Count == 0, "Enemy Only clears its light immediately " + context);
         }
 
         private static bool PowerOutputIs(float expected) =>

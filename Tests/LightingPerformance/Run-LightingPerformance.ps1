@@ -1,0 +1,144 @@
+[CmdletBinding()]
+param(
+    [string]$RimWorldPath = $env:RIMWORLD_DIR,
+    [string]$HarmonyPath,
+    [string]$ModPath,
+    [ValidateRange(0, 500)][int]$PawnCount = 50,
+    [switch]$OpticsProfile,
+    [string]$Seed = 'SearchlightPerf',
+    [switch]$Full,
+    [ValidateRange(1, 100000)][int]$WarmupTicks,
+    [ValidateRange(10, 1000000)][int]$SampleTicks,
+    [ValidateRange(1, 20)][int]$Repeats,
+    [string]$Counts,
+    [string]$Workloads,
+    [ValidateRange(60, 7200)][int]$TimeoutSeconds = 7200
+)
+$ErrorActionPreference = 'Stop'
+if ($Seed -notmatch '^[A-Za-z0-9_-]{1,64}$') { throw 'Seed must contain 1-64 letters, digits, underscores or hyphens.' }
+if (!$RimWorldPath) { $RimWorldPath = Join-Path $PSScriptRoot '../../../..' }
+$game = (Resolve-Path -LiteralPath $RimWorldPath).Path
+$modRoot = if ($ModPath) { $ModPath } else { Join-Path $PSScriptRoot '../..' }
+$mod = (Resolve-Path -LiteralPath $modRoot).Path
+. (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')
+. (Join-Path $PSScriptRoot '../DiagnosticBuild.ps1')
+$version = Get-Content -LiteralPath (Join-Path $game 'Version.txt') -TotalCount 1
+if ($version -notmatch '^1\.7\.') { throw "Expected RimWorld 1.7, found $version" }
+$gameVersion = '1.7'
+$exe = Join-Path $game 'RimWorld.exe'
+if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Game executable missing: $exe" }
+
+if ($Full) {
+    if (!$PSBoundParameters.ContainsKey('WarmupTicks')) { $WarmupTicks = 600 }
+    if (!$PSBoundParameters.ContainsKey('SampleTicks')) { $SampleTicks = 3600 }
+    if (!$PSBoundParameters.ContainsKey('Repeats')) { $Repeats = 3 }
+    if (!$PSBoundParameters.ContainsKey('Counts')) { $Counts = '0,10,50' }
+    if (!$PSBoundParameters.ContainsKey('Workloads')) { $Workloads = 'Static,Rotating,MovingTarget,ToggledDoor,TowerWalls' }
+} else {
+    if (!$PSBoundParameters.ContainsKey('WarmupTicks')) { $WarmupTicks = 30 }
+    if (!$PSBoundParameters.ContainsKey('SampleTicks')) { $SampleTicks = 120 }
+    if (!$PSBoundParameters.ContainsKey('Repeats')) { $Repeats = 1 }
+    if (!$PSBoundParameters.ContainsKey('Counts')) { $Counts = '0,1' }
+    if (!$PSBoundParameters.ContainsKey('Workloads')) { $Workloads = 'Static' }
+}
+$coverWorkloads = @('NoCover', 'StaticCover', 'DenseCover')
+$requestedWorkloads = @($Workloads.Split(',') | ForEach-Object { $_.Trim() })
+if (@($requestedWorkloads | Where-Object { $_ -in $coverWorkloads }).Count -gt 0) {
+    $maximumLampCount = ($Counts.Split(',') | ForEach-Object { [int]$_.Trim() } | Measure-Object -Maximum).Maximum
+    if ($PawnCount -lt $maximumLampCount) {
+        throw "-PawnCount must be at least the maximum lamp count ($maximumLampCount) for cover workloads; each lamp needs one held receiver."
+    }
+}
+
+$steamapps = $game
+while ($steamapps -and (Split-Path -Leaf $steamapps) -ne 'steamapps') {
+    $parent = Split-Path -Parent $steamapps
+    if (!$parent -or $parent -eq $steamapps) { $steamapps = $null; break }
+    $steamapps = $parent
+}
+$harmonyCandidates = @(
+    (Join-Path $game 'Mods/Harmony/Current/Assemblies/0Harmony.dll'),
+    (Join-Path $game 'Mods/Harmony/Assemblies/0Harmony.dll')
+)
+if ($steamapps) { $harmonyCandidates += Join-Path $steamapps "workshop/content/294100/2009463077/$gameVersion/Assemblies/0Harmony.dll" }
+$harmonyAssembly = if ($HarmonyPath) { (Resolve-Path -LiteralPath $HarmonyPath).Path } else {
+    $harmonyCandidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+}
+if (!$harmonyAssembly) { throw "Harmony is required for whole-tick instrumentation. Install brrainz.harmony in $game/Mods." }
+$harmonyPackage = 'brrainz.harmony'
+
+$profile = Join-Path $env:TEMP ('SearchlightLightingPerformance-' + [guid]::NewGuid().ToString('N'))
+$harness = Join-Path $profile 'HarnessMod'
+$config = Join-Path $profile 'Config'
+$assemblies = Join-Path $harness 'Assemblies'
+New-Item -ItemType Directory -Path (Join-Path $harness 'About'),$assemblies,$config,(Join-Path $profile 'Saves') -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'HarnessMod/About/About.xml') -Destination (Join-Path $harness 'About/About.xml')
+$mods = @($harmonyPackage, 'ludeon.rimworld')
+$mods += @('DirectedSearchlights.Searchlight', 'searchlight.lightingperformanceharness')
+$items = ($mods | ForEach-Object { '    <li>' + $_ + '</li>' }) -join "`r`n"
+"<ModsConfigData><version>$gameVersion</version><activeMods>`r`n$items`r`n</activeMods></ModsConfigData>" |
+    Set-Content -LiteralPath (Join-Path $config 'ModsConfig.xml') -Encoding utf8
+'<Prefs><devMode>True</devMode><pauseOnLoad>False</pauseOnLoad><runInBackground>True</runInBackground><automaticPauseMode>Never</automaticPauseMode></Prefs>' |
+    Set-Content -LiteralPath (Join-Path $config 'Prefs.xml') -Encoding utf8
+$assembly = Get-SearchlightAssemblyPath $mod
+$result = Join-Path $profile 'lighting-performance.txt'
+Write-Output "Profile: $profile"
+Write-Output "Result: $result"
+$junction = Join-Path $game 'Mods/SearchlightLightingPerformanceHarness'
+$checkoutJunction = $null
+$createdHarnessJunction = $false
+$process = $null
+$shippedAssembly = $null
+try {
+    if ($OpticsProfile) { $shippedAssembly = Install-DiagnosticAssembly $mod $game $harmonyAssembly $profile }
+    $expectedMvid = Get-AssemblyMvid $assembly -AllowProfiler:($OpticsProfile -or $ModPath)
+    $checkoutJunction = Add-SearchlightCheckoutToGame $game $mod 'SearchlightLightingPerformanceMod'
+    if (Test-Path -LiteralPath $junction) { throw "Refusing to replace existing path: $junction" }
+    New-Item -ItemType Junction -Path $junction -Target $harness | Out-Null
+    $createdHarnessJunction = $true
+    & dotnet build (Join-Path $PSScriptRoot 'LightingPerformanceHarness.csproj') -c Release `
+        "-p:RimWorldDir=$game" "-p:HarmonyAssemblyPath=$harmonyAssembly" `
+        "-p:SearchlightAssemblyPath=$assembly" `
+        "-p:OutputPath=$assemblies/" "-p:BaseIntermediateOutputPath=$profile/obj/" --nologo
+    if ($LASTEXITCODE -ne 0) { throw 'Lighting performance harness build failed.' }
+
+    $arguments = '-quicktest -ds-lighting-seed="' + $Seed + '" -savedatafolder="' + $profile + '" -ds-lighting-performance-result="' + $result + '"' +
+        ' -ds-lighting-warmup=' + $WarmupTicks + ' -ds-lighting-sample=' + $SampleTicks +
+        ' -ds-lighting-repeats=' + $Repeats + ' -ds-lighting-counts=' + $Counts + ' -ds-lighting-workloads=' + $Workloads +
+        ' -ds-lighting-pawns=' + $PawnCount
+    if ($OpticsProfile) { $arguments += ' -ds-optics-profile' }
+    Write-Output "RimWorld: $version; seed=$Seed; mods: $($mods -join ', '); counts=$Counts; workloads=$Workloads; pawnCount=$PawnCount; opticsProfile=$OpticsProfile; warmup=$WarmupTicks; sample=$SampleTicks; repeats=$Repeats"
+    $process = Start-Process -FilePath $exe -ArgumentList $arguments -WorkingDirectory $game -WindowStyle Hidden -PassThru `
+        -RedirectStandardOutput (Join-Path $profile 'console.log') -RedirectStandardError (Join-Path $profile 'console-error.log')
+    $null = $process.Handle
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    & (Join-Path $PSScriptRoot '../Enable-TestRendering.ps1') -GameProcess $process -Deadline $deadline
+    $remaining = [int][Math]::Max(0, ($deadline - [DateTime]::UtcNow).TotalMilliseconds)
+    if (!$process.WaitForExit($remaining)) { throw "Performance run timed out. Profile: $profile" }
+    if (Test-Path -LiteralPath $result) { Get-Content -LiteralPath $result }
+    if ($process.ExitCode -ne 0) { throw "Performance harness exited $($process.ExitCode). Profile: $profile" }
+    $text = if (Test-Path -LiteralPath $result) { Get-Content -LiteralPath $result -Raw } else { '' }
+    if ($text -notmatch '(?m) PASS;' -or $text -notmatch ('assemblyMvid=' + [regex]::Escape($expectedMvid))) {
+        throw "Performance harness did not report PASS with the packaged checkout assembly. Profile: $profile"
+    }
+    $requiredWorkloads = @('Static', 'Rotating', 'MovingTarget', 'ToggledDoor', 'TowerWalls')
+    $enforce = $Full -and $WarmupTicks -ge 600 -and $SampleTicks -ge 3600 -and
+        $Repeats -ge 3 -and '10' -in $Counts.Split(',') -and
+        @($requiredWorkloads | Where-Object { $_ -notin $Workloads.Split(',') }).Count -eq 0
+    & (Join-Path $PSScriptRoot 'Summarize-LightingPerformance.ps1') -ResultPath $result -EnforceGate:$enforce
+}
+finally {
+    # Whatever fails here, the shipped DLL has to come back.
+    try {
+        if ($process -and !$process.HasExited) { $process.Kill(); $process.WaitForExit() }
+        if ($createdHarnessJunction -and (Test-Path -LiteralPath $junction)) {
+            $item = Get-Item -LiteralPath $junction -Force
+            if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0 -or $item.Target -ne $harness) {
+                throw "Unexpected harness junction target; left in place: $junction"
+            }
+            [IO.Directory]::Delete($junction, $false)
+        }
+        Remove-SearchlightCheckoutJunction $checkoutJunction
+    }
+    finally { Restore-ShippedAssembly $shippedAssembly }
+}

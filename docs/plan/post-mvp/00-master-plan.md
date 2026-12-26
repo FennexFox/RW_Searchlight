@@ -7,7 +7,9 @@ Requested on 2026-11-19: write implementation plans for the two proposed updates
 2. Actual game illumination restricted to the cells reached by the beam.
 
 Update 1 is implemented. Its [coordination record](../../verification/coordination/README.md)
-tracks the game builds, fixtures and observed results. Update 2 is planned.
+tracks the game builds, fixtures and observed results. Update 2 implements
+per-save lighting providers. Its [verification record](../../verification/illumination/README.md)
+tracks the integration, gameplay and release checks.
 Existing MVP acceptance remains recorded in `../searchlights/` and `../../verification/`.
 
 ## Strategy
@@ -44,7 +46,8 @@ checkpoint separately; finish an update's acceptance before enabling it by defau
 
 ## Source Of Truth Decisions
 
-- These three files describe future work; they do not replace MVP test evidence.
+- Both updates are implemented. These files record the plan and its decisions;
+  test evidence is in the verification records.
 - Source files inspected for this plan: SearchlightMap.cs, Building_Searchlight.cs,
   BeamField.cs, BeamGrid.cs and SearchlightSettings.cs under Source/.
 - Preserve the currently implemented target-validity rules, including Sweep arc,

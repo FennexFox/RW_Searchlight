@@ -1,97 +1,83 @@
 # Directed Searchlights
 
-These instructions apply throughout the RimWorld mod unless a nearer `AGENTS.md` overrides them. Start with [README.md](README.md) for player-facing behavior and [the verification record](docs/verification/README.md) for scenarios and measurements.
+These instructions apply throughout the RimWorld mod unless a nearer `AGENTS.md` overrides them. Read the guide for the part you change:
 
-## Where to make changes
+- [README.md](README.md) for player-facing behavior, building and packaging
+- [Source/README.md](Source/README.md) before changing code
+- the `README.md` in a test folder, where there is one, before running or changing that test
+- [docs/README.md](docs/README.md) for current status, plans and verification records
 
-- `Source/Building_Searchlight.cs` owns the lamp's operating state, aim, power draw, endpoint light and saved settings. Preserve existing Scribe keys and check defaults against both new buildings and older saves.
-- `Source/SearchlightMap.cs` owns per-map registration and drawing. `Source/TargetCoordinator.cs` manages target assignment and reservations, and `Source/DetectionAlerts.cs` manages notifications. Check despawn, power loss and map removal when changing map-owned state.
-- `Source/BeamGrid.cs` contains geometry and grid traversal. `Source/BeamField.cs` builds and draws the clipped mesh. Keep the simulation and main-thread mesh upload in their respective paths.
-- Edit shared building Defs in `1.6/Defs`. The 1.7 build copies them into `1.7/Defs`. Keep player-facing strings synchronized in `Languages/English` and `Languages/Korean`.
+Update these guides in the same change when what they describe changes.
+
+## Rules for changes
+
+- Create Unity meshes and textures only in the main-thread draw call.
+- Targeting, alerts and sweep code must not depend on rendering.
+- When changing state kept per map, check despawn, power loss and map removal.
+- Saving and loading within the current version must keep working. The mod is unreleased, so saves from earlier versions need no support and no migration code.
+- Shipped builds must not contain the optics profiler. Put its call sites inside `#if OPTICS_PROFILER`.
+- Keep player-facing strings synchronized in `Languages/English` and `Languages/Korean`.
 
 ## Behavior to preserve
 
-- A tower can detect an unroofed enemy behind cover. The beam still stops at walls and closed doors. Test target acquisition, beam clipping and actual ground illumination separately.
+- A tower can detect an unroofed enemy behind cover. The turret's beam stops at walls and closed doors. The tower's light passes over them, leaves a dark strip behind, does not enter roofed cells past them, and stops at natural rock. A roof past a wall shades the ground behind it like a wall. Test target acquisition, beam clipping and actual ground illumination separately.
+- The light is a cone from the lamp's height down to the aim point. It passes above the ground near the lamp, thins out past the aim point and ends at twice the aim distance. A pawn is lit by the share of its body that is inside the cone. The drawn ground and the light on pawns follow the same cone.
 - Tracking uses the pawn's progress between cells. Keep the existing pan and tilt limits when changing how aim is updated.
+- Sleeping and dormant hostiles are not detected: no lock, no alert and no wake-up of a light on standby. Hostiles fleeing in panic are lit only while a light detects no other. A target chosen by hand stays in both cases.
 - A powered light with **Activate on detection** can scan while its beam is off and its draw is zero. **Night only** also gates scanning. With Atmosphere Overhaul active, the schedule follows the local solar horizon.
-- The shipped lighting model uses one vanilla glower at the reached endpoint. For ground illumination, sample `GroundGlowAt` with sky light excluded and allow the glow grid to refresh. Combat Extended samples neighboring cells for combat glow. The [per-cell illumination plan](docs/plan/post-mvp/02-illumination.md) describes future work and its acceptance criteria.
+- Until Gun Turrets is researched, Sweep and Automatic turn, detect, track and alert only while a pawn operates the light. **Activate on detection** also needs the operator, in every mode. A fixed light that is always on or night only works unattended. When its operator leaves, a light in Sweep or Automatic that is always on or night only stays lit on its last aim. One set to **Activate on detection** goes dark. Both release their target. After the research nothing needs an operator.
+- A beam lights only the pawns it reaches. With Combat Extended it also lights the reached cells around them. Overlapping searchlights use the maximum. When testing ground light, exclude sky light and let the glow grid refresh first.
+- With Combat Extended, light from searchlights makes gunfire suppress a hostile more easily, by the glow they add on the pawn's own cell. Light alone never suppresses anyone. Without Combat Extended nothing changes.
+- Light from searchlights never changes how fast a hostile walks. The sky and other lamps do, and searchlights still help everyone else.
+- Harmony is required. If patching the game's lighting fails, the mod logs an error, draws the beams without lighting anything, and says so in the settings window.
 
 ## Build and package
 
-Run PowerShell from the mod root. `build.ps1` reads the selected installation's `Version.txt`. RimWorld 1.6 targets .NET Framework 4.7.2 and 1.7 targets .NET 10. Both use [the shared C# project](Source/DirectedSearchlights.csproj).
+Run `.\build.ps1` and then `.\package.ps1` in PowerShell from the mod root. The mod supports RimWorld 1.7 only. [README.md](README.md#build) covers other game locations and Harmony. Rebuild the DLL after changing code in `Source`.
 
-```powershell
-.\build.ps1
-.\build.ps1 -RimWorldPath 'D:\Games\RimWorld-1.6'
-```
-
-The second command illustrates an alternate installation. For changes to shared runtime code, rebuild both shipped DLLs against their respective game installations when available. Each build writes to its own version's `Assemblies` directory. Game and optional-mod assemblies are references only.
+Do not put the packaged copy from `dist` in the game's `Mods` folder beside this checkout. The runners reject a second mod with the same package ID. Game, Harmony and optional-mod assemblies are references only and are not distributed.
 
 ## Choose verification by change
 
-Set `$game` to the same RimWorld installation used for the build.
+Set `$game` to the same RimWorld installation used for the build. Build the DLL first.
 
 | Change | Check from the mod root |
 | --- | --- |
 | Beam math or grid traversal | `dotnet run --project Tests/Geometry/GeometryTests.csproj -c Release` |
 | Tracking, standby, power or save/load | `Tests/Scenarios/Run-Scenarios.ps1 -RimWorldPath $game` |
+| Rotation, placement or reinstalling | `Tests/Scenarios/Run-Scenarios.ps1 -RimWorldPath $game -Placement` |
+| The operator or the Gun Turrets research | `Tests/Scenarios/Run-Scenarios.ps1 -RimWorldPath $game -Operator` |
 | Target sharing, reservations or alerts | `Tests/Coordination/Run-Coordination.ps1 -RimWorldPath $game` |
 | Rendered beam shape or clipping | `Tests/Visual/Run-Visual.ps1 -RimWorldPath $game` |
+| Light on pawns, shadows, or a failed lighting patch | `Tests/Lighting/Run-Lighting.ps1 -RimWorldPath $game` with the switches in [its guide](Tests/Lighting/README.md) |
+| Lighting performance | `Tests/LightingPerformance/Run-LightingPerformance.ps1 -RimWorldPath $game -Full`. Its limits are in [its guide](Tests/LightingPerformance/README.md) |
 | CE lighting or night vision | `Tests/Optics/Run-Optics.ps1 -RimWorldDir $game` with a compatible CE installation |
-| Game startup or optional-mod integration | `Tests/Runtime/Run-Runtime.ps1 -RimWorldDir $game` with the relevant `-Case` |
-| Packaged assembly, Defs or textures | `Tests/VerifyPackage.ps1 -GameVersion 1.6` and `-GameVersion 1.7` |
-
-For the coordination check, install or link this rebuilt checkout in the selected game's Mods folder before launching. The coordination runner stages its test harness only and does not verify the loaded mod DLL. Check the installation path and matching versioned DLL before relying on a pass.
+| Suppression with CE | `Tests/Optics/Run-Optics.ps1 -RimWorldDir $game -Check Suppression`, and `-Check Gunfire` when the strength of the effect changes |
+| Walking speed in the light | `Tests/Optics/Run-Optics.ps1 -RimWorldDir $game -Check Walk`, also with `-WithoutCombatExtended` |
+| Game startup or optional-mod integration | `Tests/Runtime/Run-Runtime.ps1 -RimWorldDir $game` with `-Case vanilla`, `ce`, `ao` or `both` |
+| Packaged assembly, Defs, languages or textures | `package.ps1`, which also verifies the packaged copy |
 
 Use the existing harness runners and their isolated save-data profiles. Keep the player's saves, active mod list and configuration intact. Report the commands, game version, relevant mod versions and observed results. Identify any target that could only be built or could not be exercised.
 
 ## Working together
 
-Keep changes scoped and preserve unrelated worktree edits. For independent investigations, delegate bounded questions such as comparing a game API across versions or running a separate compatibility fixture. Avoid simultaneous builds or harness runs that write to the same outputs or staging junction. Prefer a lightweight worker for lookup, an implementation worker for bounded code changes and coordinator review for conflicting evidence or cross-version design decisions.
+Start branches from `develop` and open pull requests against `develop`. `master` only receives merges from it.
 
-### Model selection
+Keep changes scoped and preserve unrelated worktree edits. Do not run builds or harnesses at the same time when they write to the same outputs or staging junction.
 
-When spawning a worker, explicitly select both the model and reasoning effort when the runtime supports it.
+This section is the user's standing, explicit request to use subagents in this repository; no further request is needed. Delegate to the named role when a task needs a search across several files, a game API comparison, or a separate compatibility fixture. Handle single-file edits and quick lookups directly.
 
-- **gpt-6.2-astra, low**: preferred root coordinator. Use for task decomposition,
-  deciding what evidence is needed, assigning workers, integrating worker
-  results, and final checks. Keep the root focused on orchestration and global
-  state rather than routine implementation.
-- **gpt-6-luna, low**: repository search, symbol/usages lookup, extraction,
-  inventory work, repetitive read-heavy inspection, and simple log/test-output
-  classification.
-- **gpt-6-luna, medium**: bounded analysis that needs modest reasoning but has
-  a clear question and narrow evidence set. Also suitable for very small,
-  mechanically specified code changes where implementation judgment is minimal.
-- **gpt-6-luna, xhigh**: preferred default implementation worker. Use for
-  ordinary implementation, refactoring, test writing, and debugging when the
-  task is reasonably well specified and the relevant code surface is bounded.
-  Prefer this over Luna max for routine software-engineering work.
-- **gpt-6-luna, max**: bounded reasoning escalation. Use when Luna xhigh has
-  produced an incomplete result, several plausible implementations or failure
-  causes must be explored and checked, or a difficult but still well-scoped task
-  benefits from deeper search, verification, and revision. Do not use max by
-  default merely because a task involves coding.
-- **gpt-6.2-sol, medium**: capability and context-integration escalation. Use
-  when the relevant scope is broad, several subsystems must be integrated,
-  abstraction or API choices have significant downstream effects, or Luna
-  repeatedly misses relevant context or produces structurally weak solutions.
-  Prefer Sol over simply increasing Luna effort when the likely limitation is
-  model capability or context breadth rather than insufficient deliberation.
-- **gpt-6.2-sol, high**: difficult implementation and engineering escalation.
-  Use for stubborn cross-cutting debugging, complex refactors or migrations,
-  subtle stateful/concurrent behavior, or other bounded technical work where Sol
-  medium is insufficient. Keep final cross-source synthesis and repository-level
-  semantic decisions with the Astra coordinator.
-- **gpt-6.2-astra, medium**: root-level escalation for conflicting worker
-  evidence, invalidated plans, parser/game-semantics disagreements, repeated
-  failures that suggest the problem framing itself may be wrong, or
-  architecture/simulation-semantics decisions requiring stronger global
-  reasoning.
-- **gpt-6.2-astra, high**: exceptional root escalation only for unresolved,
-  high-impact, structurally difficult problems where Astra medium has not been
-  sufficient.
+Delegate bounded, independent questions, such as comparing a game API across versions or running a separate compatibility fixture. The main session splits the work, decides what evidence is needed, combines the results and runs the final checks. It also keeps decisions that cross sources or change simulation semantics.
 
-Model names are routing preferences, not repository invariants. If a requested
-model or effort is unavailable, preserve the role separation and use the
-cheapest available worker that can reliably perform the bounded task.
+The repository defines the same roles for each tool, with the model and reasoning effort set in each file: [`.codex/agents`](.codex/agents) for Codex and [`.claude/agents`](.claude/agents) for Claude Code.
+
+| Role | Use for |
+| --- | --- |
+| `lookup` | Finding files, symbols and usages, extraction, inventories and simple log classification |
+| `analyst` | A clear question over a narrow set of evidence, or a very small, fully specified edit |
+| `implementer` | Ordinary implementation, refactoring, tests and debugging in a bounded area. The default for code changes |
+| `implementer-deep` | A well-scoped task where `implementer` fell short or several causes or designs must be compared |
+| `integrator` | Broad changes across subsystems, API or abstraction choices with wide effects, or repeated missed context |
+| `specialist` | Stubborn cross-cutting bugs, complex migrations and subtle stateful behavior beyond `integrator` |
+
+Start with the cheapest role that can do the task reliably. When a result falls short, use `implementer-deep` if it needed more checking and `integrator` if it missed context. When a tool or model is unavailable, keep the same division of work with what is available. Change a role in both folders together.

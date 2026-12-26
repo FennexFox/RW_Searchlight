@@ -1,0 +1,20 @@
+  복원할 프로젝트를 확인하는 중...
+  C:\Program Files (x86)\Steam\steamapps\RimWorld_1.6\Mods\Searchlight\Tests\Scenarios\ScenarioHarness.csproj을(를) 2밀리초 동안 복원했습니다.
+  ScenarioHarness -> %TEMP%\SearchlightScenarios-3d9a39a1fc4e416d91cbd4b798f2a3ce\HarnessMod\Assemblies\SearchlightScenarioHarness.dll
+
+빌드했습니다.
+    경고 0개
+    오류 0개
+
+경과 시간: 00:00:00.61
+Profile: %TEMP%\SearchlightScenarios-3d9a39a1fc4e416d91cbd4b798f2a3ce
+solar log: %TEMP%\SearchlightScenarios-3d9a39a1fc4e416d91cbd4b798f2a3ce\solar-console.log
+solar exit code: 0
+2026-12-24T06:45:09.3361932Z created; game=1.7.5041; assembly=0.1.0.0; assemblyMvid=9e84a374-81c0-4e8b-a9f8-2a3d5e396dae
+2026-12-24T06:45:22.4130042Z new-game; map=(250, 1, 250)
+2026-12-24T06:46:17.4872097Z AO assembly=AtmosphereOverhaul, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null; mvid=ddb3f0b3-b99b-44b0-ab28-5f28d7958d2e
+2026-12-24T06:46:19.3217370Z AO sunset before; hour=17; elevationRadians=0.005090; scans=0; watts=-0; spot=(-1000, -1000, -1000); target=(82, 0, 125); artificialGlow=0
+2026-12-24T06:46:20.3420509Z AO sunset after; hour=17; elevationRadians=-0.020490; scans=3; watts=150; spot=(82, 0, 125); target=(82, 0, 125); artificialGlow=0.5
+2026-12-24T06:46:21.1398598Z AO sunrise before; hour=5; elevationRadians=-0.005105; scans=3; watts=150; spot=(82, 0, 125); target=(82, 0, 125); artificialGlow=0.5
+2026-12-24T06:46:21.9208810Z AO sunrise after; hour=5; elevationRadians=0.020504; scans=0; watts=-0; spot=(-1000, -1000, -1000); target=(82, 0, 125); artificialGlow=0
+2026-12-24T06:46:21.9233205Z PASS; totalElapsedMs=72587

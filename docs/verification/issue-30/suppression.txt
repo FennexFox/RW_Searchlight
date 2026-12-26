@@ -1,0 +1,23 @@
+2026-12-25T14:39:57.9527773Z created; assemblyMvid=2259f53f-416d-413f-b5f7-2885c046c335
+2026-12-25T14:39:59.1923680Z settings; saved and loaded, 9 loads as 2, 0.2 as 1, NaN as 1.5
+2026-12-25T14:40:00.8296761Z night, lit; glow=0.500; multiplier=1.500; expected=1.500
+2026-12-25T14:40:00.8302185Z night, lit, setting 1; glow=0.500; multiplier=1.000; expected=1.000
+2026-12-25T14:40:00.8305359Z night, lit, setting 1.25; glow=0.500; multiplier=1.250; expected=1.250
+2026-12-25T14:40:00.8307521Z night, lit, setting 2; glow=0.500; multiplier=2.000; expected=2.000
+2026-12-25T14:40:00.8309550Z night, lit, setting 1.5; glow=0.500; multiplier=1.500; expected=1.500
+2026-12-25T14:40:00.8332352Z suppression added by one shot of 10; added=30.00; expected=30.00
+2026-12-25T14:40:00.8638796Z cost of one read of the stat; lit=0.57 us; option off=0.15 us
+2026-12-25T14:40:01.0899463Z night, lit again; glow=0.500; multiplier=1.500; expected=1.500
+2026-12-25T14:40:01.1549794Z night, half shaded by a chunk; glow=0.254; multiplier=1.254; expected=1.254
+2026-12-25T14:40:01.2167481Z night, behind a wall; glow=0.000; multiplier=1.000; expected=1.000
+2026-12-25T14:40:01.3454105Z night, two lights; glow=0.500; multiplier=1.500; expected=1.500
+2026-12-25T14:40:01.4287759Z night, beside a torch; glow=0.500; multiplier=1.000; expected=1.000
+2026-12-25T14:40:01.4735589Z night, torch removed; glow=0.500; multiplier=1.500; expected=1.500
+2026-12-25T14:40:01.5442751Z night, lit colonist; glow=0.500; suppressability=1.000, the same with the option off
+2026-12-25T14:40:01.5885466Z night, lit, fearless; suppressability=0
+2026-12-25T14:40:01.6444430Z night, no power; glow=0.000; multiplier=1.000; expected=1.000
+2026-12-25T14:40:01.6450790Z suppression added by one shot of 10; added=20.00; expected=20.00
+2026-12-25T14:40:01.7427541Z night, power restored; glow=0.500; multiplier=1.500; expected=1.500
+2026-12-25T14:40:01.8247812Z sky 0.288; glow=0.500; multiplier=1.212; expected=1.212
+2026-12-25T14:40:01.8906818Z sky 0.923; glow=0.923; multiplier=1.000; expected=1.000
+2026-12-25T14:40:01.8917418Z PASS; ticks=61560

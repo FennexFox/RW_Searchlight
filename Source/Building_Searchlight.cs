@@ -24,11 +24,15 @@ namespace DirectedSearchlights
         private const float TurnDegreesPerTick = 2f;
         // Effective height above the ground plane for the head's tilt axis.
         private const float AimHeightCells = 2f;
+        // Heights of the light sources above the ground, in cells. They set how long shadows are.
+        internal const float TurretLampHeight = 2f;
+        internal const float TowerLampHeight = 6f;
 
         private SearchlightMode mode = SearchlightMode.Automatic;
         private AssignmentPolicy policy = AssignmentPolicy.Spread;
         private DetectionAlertMode alertMode = SearchlightSettings.DefaultAlertMode;
-        private float fixedHeading = float.NaN;
+        // While the light is off the map, its headings are relative to the way the building faces.
+        private float fixedHeading;
         private float fixedRange = BeamRange;
         private float sweepHalfAngle = DefaultSweepHalfAngle;
         private float aimHeading;
@@ -40,17 +44,19 @@ namespace DirectedSearchlights
         private Pawn lockedTarget;
         private Pawn fixedEnemy;
         private int lockSinceTick = -1;
-        private Thing lightSpot;
         private BeamField beam;
+        private BeamRenderer beamRenderer;
         private SearchlightMap searchlights;
         private CompPowerTrader power;
         private CompFlickable flick;
+        private CompMannable crew;
         private enum PowerMode { AlwaysOn, NightOnly, EnemyOnly }
         private PowerMode powerMode;
         private bool powerSuspended;
         private int lastAcquireTick = -1;
         private int acquisitionCount;
         private static Graphic headGraphic;
+        private static Graphic minifiedGraphic;
 
         public SearchlightMode CurrentMode => mode;
         public AssignmentPolicy Policy => policy;
@@ -60,10 +66,12 @@ namespace DirectedSearchlights
         public float AimRange => aimRange;
         public float SweepAngle => SweepHalfAngle * 2f;
         public float SweepHeading => fixedHeading;
-        public IntVec3 SpotCell => lightSpot != null && lightSpot.Spawned ? lightSpot.Position : IntVec3.Invalid;
         public bool IsOperating => CanScan && !InEnemyStandby;
         private bool CanScan => Spawned && power != null && power.PowerOn &&
             (flick == null || flick.SwitchIsOn) && !InDaytimeStandby && (!RequiresOpenSky || !Position.Roofed(Map));
+        // A fixed light that is always on or night only works without an operator, so CanScan does not ask for one.
+        private bool IsOperated => !CompSearchlightOperator.Needed || crew.MannedNow;
+        private bool CanTrack => CanScan && IsOperated;
         private bool InEnemyStandby => powerMode == PowerMode.EnemyOnly && (mode == SearchlightMode.Fixed ? fixedEnemy : lockedTarget) == null;
         private bool InDaytimeStandby => powerMode == PowerMode.NightOnly && Spawned && searchlights.IsDaylight;
         public int AcquisitionCount => acquisitionCount;
@@ -73,10 +81,15 @@ namespace DirectedSearchlights
         internal bool UsesFixedDetection => mode == SearchlightMode.Fixed && powerMode == PowerMode.EnemyOnly;
         internal bool HasFixedEnemy => fixedEnemy != null;
         internal DetectionAlertMode EffectiveAlertMode => mode == SearchlightMode.Fixed ? DetectionAlertMode.Off : alertMode;
-        private bool ScansForEnemies => mode != SearchlightMode.Fixed || powerMode == PowerMode.EnemyOnly;
+        internal bool ScansForEnemies => mode != SearchlightMode.Fixed || powerMode == PowerMode.EnemyOnly;
+
+        internal bool InvalidateShadows(IntVec3 cell) => beam?.InvalidateShadows(cell) ?? false;
 
         protected virtual bool DetectThroughWalls => false;
         protected virtual bool RequiresOpenSky => false;
+        protected virtual float LampHeight => TurretLampHeight;
+        /// <summary>How far north of its cell the head is drawn, in cells. This changes the picture, not the light.</summary>
+        protected virtual float DrawnHeadOffset => 0f;
 
         private float SweepHalfAngle => IsFinite(sweepHalfAngle) ?
             Mathf.Clamp(sweepHalfAngle, MinSweepHalfAngle, MaxSweepHalfAngle) : DefaultSweepHalfAngle;
@@ -91,30 +104,41 @@ namespace DirectedSearchlights
             base.SpawnSetup(map, respawningAfterLoad);
             power = GetComp<CompPowerTrader>();
             flick = GetComp<CompFlickable>();
+            crew = GetComp<CompMannable>();
             searchlights = map.GetComponent<SearchlightMap>();
             UpdateScheduledPower();
-            if (float.IsNaN(fixedHeading))
-                fixedHeading = Rotation.AsAngle;
+            if (!respawningAfterLoad) TurnAim(Rotation.AsAngle);
             if (beam == null)
-                beam = new BeamField();
+            {
+                beam = new BeamField(LampHeight);
+                beamRenderer = new BeamRenderer(beam, DrawnHeadOffset);
+            }
             searchlights.Register(this, respawningAfterLoad);
-            if (!respawningAfterLoad) RefreshBeamAndSpot();
+            if (!respawningAfterLoad) RefreshBeam();
         }
 
         public override void PostMapInit()
         {
             base.PostMapInit();
-            RefreshBeamAndSpot();
+            RefreshBeam();
         }
 
         public override void DeSpawn(DestroyMode mode = DestroyMode.Vanish)
         {
             searchlights?.Unregister(this);
             searchlights = null;
+            manualTarget = null;
             fixedEnemy = null;
             ClearVisuals();
-            beam?.Dispose();
-            beam = null;
+            DisposeBeam();
+            // A gravship can land turned, and its lights turn with it. A reinstalled light points the way it faces.
+            if (BeingTransportedOnGravship) TurnAim(-Rotation.AsAngle);
+            else
+            {
+                fixedHeading = patrolHeading = aimHeading = 0f;
+                aimRange = fixedRange;
+                ResetSweepPhase();
+            }
             base.DeSpawn(mode);
         }
 
@@ -124,17 +148,7 @@ namespace DirectedSearchlights
             if (Scribe.mode == LoadSaveMode.Saving && !IsFinite(sweepHalfAngle))
                 sweepHalfAngle = DefaultSweepHalfAngle;
             Scribe_Values.Look(ref mode, "searchlightMode", SearchlightMode.Automatic);
-            PowerMode defaultPowerMode = PowerMode.AlwaysOn;
-            if (Scribe.mode == LoadSaveMode.LoadingVars)
-            {
-                bool nightOnly = false, enemyOnly = false;
-                Scribe_Values.Look(ref nightOnly, "searchlightNightOnly");
-                Scribe_Values.Look(ref enemyOnly, "searchlightEnemyOnly");
-                // Preserve the enemy trigger when an older save enabled both restrictions.
-                if (enemyOnly) defaultPowerMode = PowerMode.EnemyOnly;
-                else if (nightOnly) defaultPowerMode = PowerMode.NightOnly;
-            }
-            Scribe_Values.Look(ref powerMode, "searchlightPowerMode", defaultPowerMode);
+            Scribe_Values.Look(ref powerMode, "searchlightPowerMode", PowerMode.AlwaysOn);
             Scribe_Values.Look(ref policy, "searchlightAssignmentPolicy", AssignmentPolicy.Independent);
             Scribe_Values.Look(ref alertMode, "searchlightAlertMode", DetectionAlertMode.Visual);
             Scribe_Values.Look(ref fixedHeading, "searchlightFixedHeading", float.NaN);
@@ -172,6 +186,8 @@ namespace DirectedSearchlights
         protected override void Tick()
         {
             base.Tick();
+            // The game also ticks a minified turret.
+            if (!Spawned) return;
             int tick = Find.TickManager.TicksGame;
             searchlights.BeforeLightTick(tick);
             searchlights.Reconcile(this, tick);
@@ -184,15 +200,15 @@ namespace DirectedSearchlights
 
             float desiredHeading;
             float desiredRange;
-            if (lockedTarget != null)
+            Pawn trackedPawn = GetTrackedPawn();
+            Vector2 trackingOffset = default;
+            if (trackedPawn != null)
             {
-                var path = lockedTarget.pather;
-                Vector3 target = Vector3.Lerp(lockedTarget.Position.ToVector3Shifted(),
-                    path.nextCell.ToVector3Shifted(), path.MovePercentage);
-                Vector3 offset = target - Position.ToVector3Shifted();
-                desiredHeading = Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg;
-                desiredRange = Mathf.Min(BeamRange, offset.magnitude);
+                trackingOffset = GetTrackingOffset(trackedPawn);
+                desiredHeading = Mathf.Atan2(trackingOffset.x, trackingOffset.y) * Mathf.Rad2Deg;
+                desiredRange = Mathf.Min(BeamRange, trackingOffset.magnitude);
             }
+            else if (mode != SearchlightMode.Fixed && !IsOperated) { desiredHeading = aimHeading; desiredRange = aimRange; }
             else if (mode == SearchlightMode.Sweep)
             {
                 sweepOffset += SweepDegreesPerTick * sweepDirection;
@@ -211,7 +227,24 @@ namespace DirectedSearchlights
 
             aimHeading = Mathf.Repeat(Mathf.MoveTowardsAngle(aimHeading, desiredHeading, TurnDegreesPerTick), 360f);
             aimRange = TiltTowardsRange(aimRange, desiredRange);
-            RefreshBeamAndSpot();
+            RefreshBeam(trackedPawn, trackingOffset);
+        }
+
+        private Pawn GetTrackedPawn()
+            => mode != SearchlightMode.Fixed && lockedTarget != null && lockedTarget.Spawned && lockedTarget.Map == Map
+                ? lockedTarget : null;
+
+        private Vector2 GetTrackingOffset(Pawn pawn)
+        {
+            IntVec3 cell = pawn.Position - Position;
+            var offset = new Vector2(cell.x, cell.z);
+            var path = pawn.pather;
+            if (path != null && path.Moving && path.nextCell.IsValid)
+            {
+                IntVec3 next = path.nextCell - Position;
+                offset = Vector2.Lerp(offset, new Vector2(next.x, next.z), path.MovePercentage);
+            }
+            return offset;
         }
 
         private static float TiltTowardsRange(float current, float target)
@@ -226,7 +259,7 @@ namespace DirectedSearchlights
         internal bool ScanDue(int tick)
         {
             return ScansForEnemies &&
-                (tick + thingIDNumber) % AcquireInterval == 0 && CanScan;
+                (tick + thingIDNumber) % AcquireInterval == 0 && CanTrack;
         }
 
         internal void RecordScan(int tick)
@@ -239,13 +272,13 @@ namespace DirectedSearchlights
         {
             if (mode == SearchlightMode.Fixed)
             {
-                if (fixedEnemy != null && (!UsesFixedDetection || !CanScan || !ValidTarget(fixedEnemy)))
+                if (fixedEnemy != null && (!UsesFixedDetection || !CanTrack || !IsAwake(fixedEnemy) || !ValidTarget(fixedEnemy)))
                     fixedEnemy = null;
                 return null;
             }
             if (manualTarget != null)
             {
-                if (ValidTarget(manualTarget)) return CanScan ? manualTarget : null;
+                if (ValidTarget(manualTarget)) return CanTrack ? manualTarget : null;
                 if (lockedTarget == manualTarget)
                 {
                     manualTarget = null;
@@ -253,7 +286,8 @@ namespace DirectedSearchlights
                 }
                 manualTarget = null;
             }
-            return CanScan && ValidTarget(lockedTarget) ? lockedTarget : null;
+            // Only a target that the player chose is kept while it sleeps.
+            return CanTrack && ValidTarget(lockedTarget) && IsAwake(lockedTarget) ? lockedTarget : null;
         }
 
         internal void ApplyLock(Pawn pawn, int tick)
@@ -267,7 +301,7 @@ namespace DirectedSearchlights
 
         private bool ValidTarget(Pawn pawn) => IsDetectableHostile(pawn, Map) &&
             WithinDetectionArea(pawn.Position, out _, pawn == lockedTarget || pawn == manualTarget || pawn == fixedEnemy);
-        internal bool CanDetect(Pawn pawn) => ScansForEnemies && CanScan && ValidTarget(pawn);
+        internal bool CanDetect(Pawn pawn) => ScansForEnemies && CanTrack && ValidTarget(pawn) && IsAwake(pawn);
 
         // The coordinator has already checked hostility and visibility state for this batch.
         internal bool TryDescribeCandidate(Pawn pawn, out TargetCandidate candidate)
@@ -275,7 +309,7 @@ namespace DirectedSearchlights
             candidate = default;
             if (!WithinDetectionArea(pawn.Position, out int distanceSquared)) return false;
             candidate = new TargetCandidate(pawn, distanceSquared,
-                !DetectThroughWalls || BeamField.Clear(Map, Position, pawn.Position));
+                !DetectThroughWalls || BeamField.LightReaches(Map, Position, pawn.Position, LampHeight));
             return true;
         }
 
@@ -299,6 +333,19 @@ namespace DirectedSearchlights
                 pawn.HostileTo(Faction.OfPlayer);
         }
 
+        /// <summary>
+        /// Whether a hostile is awake and active. One that is not is no reason to light up, but the player can choose it.
+        /// A dormant pawn is still hostile for the game, and it can be dormant without a sleeping job.
+        /// </summary>
+        internal static bool IsAwake(Pawn pawn) =>
+            pawn.Awake() && pawn.canBeDormant?.Awake != false && !pawn.IsDeactivated();
+
+        /// <summary>
+        /// Whether a hostile runs away in panic. Lights follow one only while there is no other hostile to light.
+        /// Raiders who leave with loot or a captive are not in this state.
+        /// </summary>
+        internal static bool IsFleeing(Pawn pawn) => pawn.MentalStateDef == MentalStateDefOf.PanicFlee;
+
         private bool IsWithinSweepArc(IntVec3 cell)
         {
             return mode != SearchlightMode.Sweep ||
@@ -316,65 +363,77 @@ namespace DirectedSearchlights
             return Mathf.Atan2(cell.x - Position.x, cell.z - Position.z) * Mathf.Rad2Deg;
         }
 
-        private void RefreshBeamAndSpot()
+        private void RefreshBeam()
         {
-            if (!IsOperating || beam == null) { ClearVisuals(); return; }
-            beam.Update(Map, Position, aimHeading, aimRange, SearchlightSettings.Diameter);
-            IntVec3 cell = beam.CenterCell;
-            if (!cell.IsValid) { RemoveSpot(); return; }
-            if (lightSpot == null || lightSpot.Destroyed)
-                lightSpot = ThingMaker.MakeThing(DefDatabase<ThingDef>.GetNamed("DS_LightSpot"));
-            CompGlower glower = lightSpot.TryGetComp<CompGlower>();
-            // RimWorld 1.6 starts the glow flood at distance 100 (one cell), even
-            // at the source. Convert our physical radius to the grid's distance.
-            float radius = 1f + BeamGrid.SpotRadius(aimRange, SearchlightSettings.Diameter, Position.DistanceTo(cell));
-            if (lightSpot.Spawned)
-            {
-                if (lightSpot.Position == cell && Mathf.Abs(glower.GlowRadius - radius) < 0.02f) return;
-                Map.glowGrid.DeRegisterGlower(glower);
-                lightSpot.Position = cell;
-                glower.GlowRadius = radius;
-                Map.glowGrid.RegisterGlower(glower);
-            }
-            else
-            {
-                glower.GlowRadius = radius;
-                GenSpawn.Spawn(lightSpot, cell, Map, WipeMode.Vanish);
-            }
+            Pawn trackedPawn = GetTrackedPawn();
+            RefreshBeam(trackedPawn, trackedPawn == null ? default : GetTrackingOffset(trackedPawn));
         }
 
-        private void RemoveSpot()
+        private void RefreshBeam(Pawn trackedPawn, Vector2 trackingOffset)
         {
-            if (lightSpot != null && !lightSpot.Destroyed)
-                lightSpot.Destroy(DestroyMode.Vanish);
-            lightSpot = null;
+            if (!IsOperating || beam == null) { ClearVisuals(); return; }
+            beam.Update(Map, Position, aimHeading, aimRange, SearchlightSettings.Diameter, trackedPawn, trackingOffset);
+            // Without the glow grid patch the beam is still drawn, but nothing can read its light.
+            if (LightingIntegration.Available) searchlights.Lighting.Publish(this, beam);
         }
 
         private void ClearVisuals()
         {
-            RemoveSpot();
+            searchlights?.WithdrawField(this);
             beam?.Update(Map, Position, aimHeading, 0f, SearchlightSettings.Diameter);
         }
 
-        internal void DrawBeam()
+        internal void DrawBeam(List<DrawnPawn> pawns)
         {
-            if (IsOperating) beam?.Draw();
+            if (IsOperating) beamRenderer?.Draw(Map, pawns);
         }
 
         internal bool BeamVisibleIn(CellRect view)
         {
+            // The beam from a raised head is drawn up to this far north of its ground.
+            view.minZ -= Mathf.CeilToInt(DrawnHeadOffset);
             return IsOperating && beam != null && beam.VisibleIn(view);
         }
 
-        internal void DisposeRenderResources()
+        internal void DisposeBeam()
         {
-            beam?.Dispose();
+            DisposeRenderer();
             beam = null;
+        }
+
+        internal void DisposeRenderer()
+        {
+            beamRenderer?.Dispose();
+            beamRenderer = null;
+        }
+
+        // The head is drawn apart from the base, so the game's picture of a minified turret would lack it.
+        public override Graphic Graphic => ParentHolder is MinifiedThing
+            ? minifiedGraphic ??= GraphicDatabase.Get<Graphic_Single>(
+                "Things/Building/Searchlight/SearchlightTurretMinified", ShaderDatabase.Cutout)
+            : base.Graphic;
+
+        // The operator's control box stands at a corner on the operator's side. It never moves, so it is part of the map mesh.
+        public override void Print(SectionLayer layer)
+        {
+            base.Print(layer);
+            Graphic controls = GraphicDatabase.Get<Graphic_Multi>(def.graphicData.texPath + "Controls",
+                ShaderDatabase.Transparent, new Vector2(2f, 2f), Color.white);
+            Vector3 center = this.TrueCenter();
+            // Behind a light that faces south, in front of the others and of the turret's head.
+            center.y += Rotation == Rot4.South ? -0.02f : 0.06f;
+            Printer_Plane.PrintPlane(layer, center, controls.drawSize, controls.MatAt(Rotation),
+                flipUv: Rotation == Rot4.West && controls.WestFlipped);
         }
 
         protected override void DrawAt(Vector3 drawLoc, bool flip = false)
         {
             base.DrawAt(drawLoc, flip);
+            DrawHead(drawLoc);
+        }
+
+        protected virtual void DrawHead(Vector3 drawLoc)
+        {
             if (headGraphic == null)
                 headGraphic = GraphicDatabase.Get<Graphic_Single>(
                     "Things/Building/Searchlight/SearchlightHead", ShaderDatabase.Cutout);
@@ -385,10 +444,10 @@ namespace DirectedSearchlights
         {
             if (pawn != null && !CanDesignate(pawn)) return;
             manualTarget = pawn;
-            SetImmediateLock(CanScan ? pawn : null);
+            SetImmediateLock(CanTrack ? pawn : null);
             lastAcquireTick = -1;
             UpdateScheduledPower();
-            RefreshBeamAndSpot();
+            RefreshBeam();
         }
 
         private bool CanDesignate(Pawn pawn) => mode != SearchlightMode.Fixed && ValidTarget(pawn);
@@ -402,7 +461,7 @@ namespace DirectedSearchlights
             if (next == SearchlightMode.Sweep) { sweepOffset = 0f; sweepDirection = 1; }
             lastAcquireTick = -1;
             UpdateScheduledPower();
-            RefreshBeamAndSpot();
+            RefreshBeam();
         }
 
         public void SetPolicy(AssignmentPolicy next)
@@ -463,6 +522,13 @@ namespace DirectedSearchlights
             ReleaseInvalidTargets();
         }
 
+        private void TurnAim(float degrees)
+        {
+            fixedHeading = Mathf.Repeat(fixedHeading + degrees, 360f);
+            patrolHeading = Mathf.Repeat(patrolHeading + degrees, 360f);
+            aimHeading = Mathf.Repeat(aimHeading + degrees, 360f);
+        }
+
         private void ResetSweepPhase()
         {
             sweepOffset = 0f;
@@ -503,7 +569,7 @@ namespace DirectedSearchlights
                     };
                     ReleaseInvalidTargets();
                     UpdateScheduledPower();
-                    RefreshBeamAndSpot();
+                    RefreshBeam();
                 }
             };
             foreach (Gizmo gizmo in CoordinationGizmos()) yield return gizmo;
@@ -567,10 +633,11 @@ namespace DirectedSearchlights
             Direct = direct;
         }
 
-        public bool Precedes(TargetCandidate other, int reservations, int otherReservations)
+        /// <summary>The policy sets the ranks. The lower one goes first.</summary>
+        public bool Precedes(TargetCandidate other, int rank, int otherRank)
         {
             if (Direct != other.Direct) return Direct;
-            if (reservations != otherReservations) return reservations < otherReservations;
+            if (rank != otherRank) return rank < otherRank;
             if (DistanceSquared != other.DistanceSquared) return DistanceSquared < other.DistanceSquared;
             return Pawn.thingIDNumber < other.Pawn.thingIDNumber;
         }
@@ -580,5 +647,39 @@ namespace DirectedSearchlights
     {
         protected override bool DetectThroughWalls => true;
         protected override bool RequiresOpenSky => true;
+        protected override float LampHeight => TowerLampHeight;
+        protected override float DrawnHeadOffset => HeadOffset;
+
+        private const string Textures = "Things/Building/Searchlight/SearchlightTower";
+        // The middle of the lamp in the picture. The picture is lower than the lamp's height for light and shadow.
+        private const float HeadOffset = 2.2f;
+        private static Material upperMaterial, headMaterial, lensMaterial;
+
+        // The map mesh holds the whole tower below pawns. The part above its cell and the head are drawn again above
+        // pawns, because whoever stands there is behind the tower.
+        protected override void DrawHead(Vector3 drawLoc)
+        {
+            if (upperMaterial == null)
+            {
+                upperMaterial = MaterialPool.MatFrom(Textures + "Upper", ShaderDatabase.Cutout);
+                headMaterial = MaterialPool.MatFrom(Textures + "Head", ShaderDatabase.Cutout);
+                lensMaterial = MaterialPool.MatFrom(Textures + "Lens", ShaderDatabase.TransparentPostLight);
+            }
+            // Of two towers in a column, the southern one is in front.
+            float altitude = AltitudeLayer.MoteOverhead.AltitudeFor(Spawned ? 2f * (1f - drawLoc.z / Map.Size.z) : 0f);
+            Vector3 body = drawLoc + def.graphicData.drawOffset;
+            body.y = altitude;
+            Graphics.DrawMesh(MeshPool.GridPlane(def.graphicData.drawSize), body, Quaternion.identity, upperMaterial, 0);
+
+            // The beam runs from the raised head to the aim point on the ground, so the head turns to its direction on screen.
+            float heading = AimHeading * Mathf.Deg2Rad;
+            float angle = Mathf.Atan2(Mathf.Sin(heading) * AimRange, Mathf.Cos(heading) * AimRange - HeadOffset) * Mathf.Rad2Deg;
+            Quaternion rotation = Quaternion.AngleAxis(angle, Vector3.up);
+            var head = new Vector3(drawLoc.x, altitude + Altitudes.AltInc, drawLoc.z + HeadOffset);
+            Graphics.DrawMesh(MeshPool.plane10, head, rotation, headMaterial, 0);
+            if (!IsOperating) return;
+            head.y += Altitudes.AltInc;
+            Graphics.DrawMesh(MeshPool.plane10, head, rotation, lensMaterial, 0);
+        }
     }
 }

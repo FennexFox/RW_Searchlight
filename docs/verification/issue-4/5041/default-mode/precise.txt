@@ -1,0 +1,36 @@
+RimWorld 1.7.5041 rev1065 lighting profile: %TEMP%\SearchlightLighting-vanilla-precise-480dd035227b4547919dbd81e9c60c78
+Mods: brrainz.harmony, ludeon.rimworld, DirectedSearchlights.Searchlight, searchlight.lightingharness
+  복원할 프로젝트를 확인하는 중...
+  C:\Program Files (x86)\Steam\steamapps\RimWorld_1.6\Mods\Searchlight\Tests\Lighting\LightingHarness.csproj을(를) 0.8밀리초 동안 복원했습니다.
+  LightingHarness -> %TEMP%\SearchlightLighting-vanilla-precise-480dd035227b4547919dbd81e9c60c78\HarnessMod\Assemblies\SearchlightLightingHarness.dll
+
+빌드했습니다.
+    경고 0개
+    오류 0개
+
+경과 시간: 00:00:00.32
+game=1.7.5041; phase=fresh; mode=PreciseField; assemblyMvid=9e84a374-81c0-4e8b-a9f8-2a3d5e396dae
+Harmony modVersion=3.0.5.0
+step=dark-baseline; tick=47531; sky=0.0000
+step=set-north; tick=47751; sky=0.0000
+tracking yard isolated; parkedColonists=3
+step=begin-turn-to-target; tick=47841; sky=0.0000
+step=rotation-settled; tick=47917; sky=0.0000
+turning; intermediateDarkTicks=41; target=0.3671/RGBA(26, 26, 26, 0)
+step=tracking-inward; tick=48109; sky=0.0000
+walking; direction=outward; interpolatedTicks=112; occupiedCenterBeyondFocusTicks=0; clearedVacatedCells=5; finalCell=(116, 0, 131); aim=80.538,36.497
+step=tracking-settled; tick=48301; sky=0.0000
+walking; direction=inward; interpolatedTicks=112; occupiedCenterBeyondFocusTicks=112; clearedVacatedCells=5; finalCell=(110, 0, 125); aim=90.000,30.000
+step=alternate-mode; tick=48341; sky=0.0000
+step=alternate-provider-live; tick=48381; sky=0.0000
+alternateMode=LegacyEndpoint; endpoint=0.5000/RGBA(195, 179, 147, 0); mid=0.0000/RGBA(0, 0, 0, 0)
+step=daylight-with-restored-provider; tick=75921; sky=1.0000
+step=save; tick=108461; sky=0.0000
+save; mode=PreciseField; endpoint=0.5000/RGBA(36, 36, 36, 0); mid=0.0000/RGBA(0, 0, 0, 0)
+PASS fresh
+game=1.7.5041; phase=reload; mode=PreciseField; assemblyMvid=9e84a374-81c0-4e8b-a9f8-2a3d5e396dae
+Harmony modVersion=3.0.5.0
+step=reload; tick=108492; sky=0.0000
+reload; mode=PreciseField; endpoint=0.5000/RGBA(36, 36, 36, 0); mid=0.0000/RGBA(0, 0, 0, 0)
+step=reload-despawn; tick=108532; sky=0.0000
+PASS reload

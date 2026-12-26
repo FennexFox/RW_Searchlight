@@ -1,29 +1,39 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework Condition="'$(GameVersion)' != '1.7'">net472</TargetFramework>
-    <TargetFramework Condition="'$(GameVersion)' == '1.7'">net10.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <AssemblyName>DirectedSearchlights</AssemblyName>
     <RootNamespace>DirectedSearchlights</RootNamespace>
     <Version>0.1.0</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <OutputPath Condition="'$(GameVersion)' != '1.7'">../1.6/Assemblies/</OutputPath>
-    <OutputPath Condition="'$(GameVersion)' == '1.7'">../1.7/Assemblies/</OutputPath>
+    <OutputPath>../Assemblies/</OutputPath>
     <DebugType>none</DebugType>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
     <Deterministic>true</Deterministic>
     <PathMap>$(MSBuildProjectDirectory)=/DirectedSearchlights/Source</PathMap>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <RimWorldDir Condition="'$(RimWorldDir)' == ''">$(MSBuildProjectDirectory)/../../..</RimWorldDir>
-    <ManagedDir>$(RimWorldDir)/RimWorldWin64_Data/Managed</ManagedDir>
+    <!-- Diagnostic builds use another intermediate folder, so always leave this one out. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**</DefaultItemExcludes>
   </PropertyGroup>
-  <ItemGroup Condition="'$(GameVersion)' != '1.7'">
-    <Reference Include="$(ManagedDir)/Assembly-CSharp.dll;$(ManagedDir)/UnityEngine*.dll;$(ManagedDir)/Unity.Collections.dll" Private="false" />
+  <!-- Tests/DiagnosticBuild.ps1 sets this for profiled runs. Shipped builds leave the profiler out. -->
+  <PropertyGroup Condition="'$(OpticsProfiler)' == 'true'">
+    <DefineConstants>$(DefineConstants);OPTICS_PROFILER</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(OpticsProfiler)' != 'true'">
+    <Compile Remove="OpticsProfiler.cs" />
   </ItemGroup>
-  <ItemGroup Condition="'$(GameVersion)' == '1.7'">
+  <!-- Build reference only. Players get Harmony from the brrainz.harmony mod. -->
+  <PropertyGroup Condition="'$(HarmonyAssemblyPath)' == ''">
+    <HarmonyAssemblyPath>$(RimWorldDir)/Mods/Harmony/1.7/Assemblies/0Harmony.dll</HarmonyAssemblyPath>
+    <HarmonyAssemblyPath Condition="!Exists('$(HarmonyAssemblyPath)')">$(RimWorldDir)/Mods/Harmony/Current/Assemblies/0Harmony.dll</HarmonyAssemblyPath>
+    <HarmonyAssemblyPath Condition="!Exists('$(HarmonyAssemblyPath)')">$(RimWorldDir)/../../workshop/content/294100/2009463077/1.7/Assemblies/0Harmony.dll</HarmonyAssemblyPath>
+  </PropertyGroup>
+  <ItemGroup>
     <Reference Include="$(RimWorldDir)/Assembly-CSharp.dll;$(RimWorldDir)/UnityStubs.dll;$(RimWorldDir)/Waylith.UnityCompat.dll;$(RimWorldDir)/Waylith.dll" Private="false" />
+    <Reference Include="$(HarmonyAssemblyPath)" Private="false" />
   </ItemGroup>
-  <Target Name="CopySharedDefs" AfterTargets="Build" Condition="'$(GameVersion)' == '1.7'">
-    <ItemGroup><SharedDefs Include="../1.6/Defs/**/*.xml" /></ItemGroup>
-    <Copy SourceFiles="@(SharedDefs)" DestinationFiles="@(SharedDefs->'../1.7/Defs/%(RecursiveDir)%(Filename)%(Extension)')" />
+  <Target Name="CheckHarmony" BeforeTargets="ResolveAssemblyReferences" Condition="!Exists('$(HarmonyAssemblyPath)')">
+    <Error Text="0Harmony.dll was not found. Install Harmony (brrainz.harmony) for this game, or pass its path to build.ps1 -HarmonyPath." />
   </Target>
 </Project>

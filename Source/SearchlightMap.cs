@@ -6,19 +6,24 @@ using Verse;
 
 namespace DirectedSearchlights
 {
-    public sealed class SearchlightMap : MapComponent
+    public sealed class SearchlightMap : MapComponent, IDisposable
     {
         private static readonly IComparer<Building_Searchlight> ById = Comparer<Building_Searchlight>.Create(
             (first, second) => first.thingIDNumber.CompareTo(second.thingIDNumber));
         private readonly List<Building_Searchlight> lights = new List<Building_Searchlight>();
         private readonly TargetCoordinator targets;
         private readonly DetectionAlerts alerts;
+        private BeamLightingMap lighting;
         private bool restoring;
         private readonly bool usesAtmosphereOverhaul;
         private int lastSolarTick = int.MinValue;
         private bool sunAboveHorizon;
         private ThingListChangedCallbacks obstacleCallbacks;
         private int edificeRevision;
+        private int roofRevision;
+        private readonly ShadowCasters shadowCasters;
+        private readonly List<DrawnPawn> drawnPawns = new List<DrawnPawn>();
+        private int lastShadowPollTick = int.MinValue;
 
         public SearchlightMap(Map map) : base(map)
         {
@@ -26,6 +31,7 @@ namespace DirectedSearchlights
                 string.Equals(mod.PackageIdPlayerFacing, "acutus.AtmosphereOverhaul.release", StringComparison.OrdinalIgnoreCase));
             alerts = new DetectionAlerts(map);
             targets = new TargetCoordinator(map, ReportAcquisition);
+            shadowCasters = new ShadowCasters(map, lights);
         }
 
         internal bool IsDaylight
@@ -46,6 +52,9 @@ namespace DirectedSearchlights
         }
 
         internal int ReservationCount => targets.ReservationCount;
+        internal BeamLightingMap Lighting => lighting ??= new BeamLightingMap(map);
+        internal void WithdrawField(Building_Searchlight light) => lighting?.Withdraw(light);
+
         internal int ReservationsFor(Pawn pawn) => targets.ReservationsFor(pawn);
         internal int CandidateSnapshotBuildCount => targets.CandidateSnapshotBuildCount;
         internal int CandidateEvaluationCount => targets.CandidateEvaluationCount;
@@ -55,14 +64,42 @@ namespace DirectedSearchlights
             get
             {
                 if (obstacleCallbacks == null)
-                {
-                    obstacleCallbacks = map.thingListChangedCallbacks;
-                    obstacleCallbacks.onThingAdded += EdificeChanged;
-                    obstacleCallbacks.onThingRemoved += EdificeChanged;
-                }
+                    EnsureThingCallbacks();
                 return edificeRevision;
             }
         }
+
+        internal int RoofRevision
+        {
+            get
+            {
+                EnsureThingCallbacks();
+                return roofRevision;
+            }
+        }
+
+        private void EnsureThingCallbacks()
+        {
+            if (obstacleCallbacks != null) return;
+            obstacleCallbacks = map.thingListChangedCallbacks;
+            obstacleCallbacks.onThingAdded += ThingAdded;
+            obstacleCallbacks.onThingRemoved += ThingRemoved;
+            map.events.RoofChanged += RoofChanged;
+        }
+
+        private void ThingAdded(Thing thing)
+        {
+            EdificeChanged(thing);
+            shadowCasters.ThingAdded(thing);
+        }
+
+        private void ThingRemoved(Thing thing)
+        {
+            EdificeChanged(thing);
+            shadowCasters.ThingRemoved(thing);
+        }
+
+        private void RoofChanged(IntVec3 cell) => roofRevision++;
 
         private void EdificeChanged(Thing thing)
         {
@@ -80,6 +117,7 @@ namespace DirectedSearchlights
 
         public void Unregister(Building_Searchlight light)
         {
+            WithdrawField(light);
             targets.ChangeLock(light, null, -1);
             targets.ResetRedistribution(light);
             lights.Remove(light);
@@ -87,10 +125,12 @@ namespace DirectedSearchlights
 
         public override void FinalizeInit()
         {
+            EnsureThingCallbacks();
+            shadowCasters.Start();
             if (!restoring) return;
             int tick = Find.TickManager.TicksGame;
             foreach (Building_Searchlight light in lights) targets.Reconcile(light, tick);
-            alerts.Restored(lights);
+            alerts.Restored();
             restoring = false;
         }
 
@@ -102,9 +142,18 @@ namespace DirectedSearchlights
 
         public override void MapComponentTick() => alerts.Tick(Find.TickManager.TicksGame, lights);
 
-        // MapComponentTick runs after normal thing ticks. The first lamp starts
-        // the batch so all due lamps have their assignment before they aim.
-        internal void BeforeLightTick(int tick) => targets.Tick(tick, lights);
+        // Poll once before any lamp samples its beam. This also catches moves
+        // made between simulation ticks, after the previous map post-tick.
+        internal void BeforeLightTick(int tick)
+        {
+            if (lastShadowPollTick != tick)
+            {
+                lastShadowPollTick = tick;
+                shadowCasters.PollPawns(tick);
+            }
+            targets.Tick(tick, lights);
+        }
+
         internal void Reconcile(Building_Searchlight light, int tick) => targets.Reconcile(light, tick);
         internal void ChangeLock(Building_Searchlight light, Pawn pawn, int tick) => targets.ChangeLock(light, pawn, tick);
         internal void ResetRedistribution(Building_Searchlight light) => targets.ResetRedistribution(light);
@@ -118,27 +167,44 @@ namespace DirectedSearchlights
         {
             if (Find.CurrentMap != map) return;
             CellRect view = Find.CameraDriver.CurrentViewRect;
+            bool collected = false;
             foreach (Building_Searchlight light in lights)
-                if (light.BeamVisibleIn(view)) light.DrawBeam();
+            {
+                if (!light.BeamVisibleIn(view)) continue;
+                if (!collected) shadowCasters.CollectDrawnPawns(drawnPawns);
+                collected = true;
+                light.DrawBeam(drawnPawns);
+            }
             alerts.Draw(lights);
         }
 
         public override void MapRemoved()
         {
+            lighting?.Clear();
+            LightingIntegration.ForgetMap(map);
             if (obstacleCallbacks != null)
             {
-                obstacleCallbacks.onThingAdded -= EdificeChanged;
-                obstacleCallbacks.onThingRemoved -= EdificeChanged;
+                obstacleCallbacks.onThingAdded -= ThingAdded;
+                obstacleCallbacks.onThingRemoved -= ThingRemoved;
+                map.events.RoofChanged -= RoofChanged;
                 obstacleCallbacks = null;
             }
             foreach (Building_Searchlight light in lights)
             {
                 light.ApplyLock(null, -1);
-                light.DisposeRenderResources();
+                light.DisposeBeam();
             }
             lights.Clear();
             targets.Clear();
             alerts.Clear();
+            shadowCasters.Stop();
+            drawnPawns.Clear();
+        }
+
+        // The game calls only this, not MapRemoved, when the player loads a save or leaves for the main menu.
+        public void Dispose()
+        {
+            foreach (Building_Searchlight light in lights) light.DisposeRenderer();
         }
     }
 }
