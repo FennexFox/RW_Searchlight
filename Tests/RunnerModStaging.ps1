@@ -94,7 +94,7 @@ function Add-PackageToGame {
         else { $foreignCopies.Add($candidate.FullName) }
     }
     if ($foreignCopies.Count -gt 0) {
-        throw "Another installed mod uses package ID ${packageId}: $($foreignCopies -join ', '). If it is a link to another clone, remove it with install.ps1 -Remove."
+        throw "Another installed mod uses package ID ${packageId}: $($foreignCopies -join ', '). If it is a link to another clone, delete only the link, for example with [IO.Directory]::Delete('$($foreignCopies[0])', `$false)."
     }
     if ($packageInstalled) { return $null }
 
