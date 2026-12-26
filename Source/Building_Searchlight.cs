@@ -67,8 +67,9 @@ namespace DirectedSearchlights
         public float SweepAngle => SweepHalfAngle * 2f;
         public float SweepHeading => fixedHeading;
         public bool IsOperating => CanScan && !InEnemyStandby;
-        private bool CanScan => Spawned && power != null && power.PowerOn &&
-            (flick == null || flick.SwitchIsOn) && !InDaytimeStandby && (!RequiresOpenSky || !Position.Roofed(Map));
+        /// <summary>Connected and switched on, also while the light waits on standby.</summary>
+        protected bool HasPower => Spawned && power != null && power.PowerOn && (flick == null || flick.SwitchIsOn);
+        private bool CanScan => HasPower && !InDaytimeStandby && (!RequiresOpenSky || !Position.Roofed(Map));
         // A fixed light that is always on or night only works without an operator, so CanScan does not ask for one.
         private bool IsOperated => !CompSearchlightOperator.Needed || crew.MannedNow;
         private bool CanTrack => CanScan && IsOperated;
@@ -653,7 +654,7 @@ namespace DirectedSearchlights
         private const string Textures = "Things/Building/Searchlight/SearchlightTower";
         // The middle of the lamp in the picture. The picture is lower than the lamp's height for light and shadow.
         private const float HeadOffset = 2.2f;
-        private static Material upperMaterial, headMaterial, lensMaterial;
+        private static Material upperMaterial, headMaterial, lensMaterial, baseLightsMaterial;
 
         // The map mesh holds the whole tower below pawns. The part above its cell and the head are drawn again above
         // pawns, because whoever stands there is behind the tower.
@@ -664,7 +665,14 @@ namespace DirectedSearchlights
                 upperMaterial = MaterialPool.MatFrom(Textures + "Upper", ShaderDatabase.Cutout);
                 headMaterial = MaterialPool.MatFrom(Textures + "Head", ShaderDatabase.Cutout);
                 lensMaterial = MaterialPool.MatFrom(Textures + "Lens", ShaderDatabase.TransparentPostLight);
+                baseLightsMaterial = MaterialPool.MatFrom(Textures + "BaseLights", ShaderDatabase.TransparentPostLight);
             }
+            // The base is what the player clicks, and it is far below the lit lamp. Its lights show it in the dark.
+            // Above the base, below the control box and pawns.
+            if (HasPower)
+                Graphics.DrawMesh(MeshPool.GridPlane(def.graphicData.drawSize),
+                    drawLoc + def.graphicData.drawOffset + Vector3.up * 0.04f, Quaternion.identity, baseLightsMaterial, 0);
+
             // Of two towers in a column, the southern one is in front.
             float altitude = AltitudeLayer.MoteOverhead.AltitudeFor(Spawned ? 2f * (1f - drawLoc.z / Map.Size.z) : 0f);
             Vector3 body = drawLoc + def.graphicData.drawOffset;

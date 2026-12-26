@@ -170,7 +170,8 @@ along the middle of the beam, in cells from the lamp:
 | 60 | 30 to 120 | 45 to 90 |
 
 The tower is drawn about three cells tall on its one cell. Click its base to
-select it. The visible beam starts at the raised lamp and passes over pawns and
+select it. Two small amber lights on the base show where it is in the dark. They are
+on while the tower has power, also on standby, and light nothing around them. The visible beam starts at the raised lamp and passes over pawns and
 walls on its way down. The picture is lower than the lamp's height of 6 cells,
 which sets the light and shadows.
 
