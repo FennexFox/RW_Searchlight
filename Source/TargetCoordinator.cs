@@ -49,14 +49,23 @@ namespace DirectedSearchlights
                     Pawn current = light.LockedTarget;
                     bool redistribute = current != null && !light.HasManualTarget && MayFindBetterTarget(light, current);
                     if (!redistribute) ResetRedistribution(light);
-                    if (current != null && !redistribute) continue;
+                    bool fleeing = current != null && !light.HasManualTarget && Building_Searchlight.IsFleeing(current);
+                    if (current != null && !redistribute && !fleeing) continue;
 
                     if (!hasSnapshot)
                     {
                         foreach (Pawn pawn in map.mapPawns.AllPawnsSpawned)
-                            if (Building_Searchlight.IsDetectableHostile(pawn, map)) candidates.Add(pawn);
+                            if (Building_Searchlight.IsDetectableHostile(pawn, map) && Building_Searchlight.IsAwake(pawn)) candidates.Add(pawn);
                         hasSnapshot = true;
                         CandidateSnapshotBuildCount++;
+                    }
+
+                    if (fleeing)
+                    {
+                        // Any other hostile is worth more, whatever the policy, so this does not wait for the hold.
+                        Pawn active = BestCandidate(light, false, null, skipFleeing: true);
+                        if (active != null) ChangeLock(light, active, tick);
+                        if (active != null || !redistribute) continue;
                     }
 
                     // Fixed lights detect a trigger without assigning or tracking that pawn.
@@ -129,16 +138,18 @@ namespace DirectedSearchlights
         {
             alternatives.TryGetValue(light, out var previous);
             bool consecutive = previous.pawn != null && tick - previous.tick == Building_Searchlight.AcquireInterval;
-            Pawn alternative = BestCandidate(light, true, consecutive ? previous.pawn : null);
+            Pawn alternative = BestCandidate(light, true, consecutive ? previous.pawn : null,
+                skipFleeing: !Building_Searchlight.IsFleeing(light.LockedTarget));
             if (alternative == null) ResetRedistribution(light);
             else if (consecutive && alternative == previous.pawn && tick - light.LockSinceTick >= MinimumHoldTicks)
                 ChangeLock(light, alternative, tick);
             else alternatives[light] = (alternative, tick);
         }
 
-        private Pawn BestCandidate(Building_Searchlight light, bool redistribute, Pawn previousAlternative)
+        private Pawn BestCandidate(Building_Searchlight light, bool redistribute, Pawn previousAlternative, bool skipFleeing = false)
         {
             TargetCandidate best = default;
+            bool bestFlees = false;
             int bestRank = 0;
             bool spreads = !light.UsesFixedDetection && light.Policy == AssignmentPolicy.Spread;
             bool gathers = !light.UsesFixedDetection && light.Policy == AssignmentPolicy.Concentrate;
@@ -146,6 +157,8 @@ namespace DirectedSearchlights
             int currentCount = redistribute ? ReservationsFor(light.LockedTarget) : 0;
             foreach (Pawn pawn in candidates)
             {
+                bool flees = Building_Searchlight.IsFleeing(pawn);
+                if (flees && (skipFleeing || (best.Pawn != null && !bestFlees))) continue;
                 int count = spreads || gathers ? ReservationsFor(pawn) : 0;
                 if (redistribute && (gathers ? count <= currentCount : count > 0)) continue;
                 int rank = gathers ? -count : count;
@@ -153,8 +166,9 @@ namespace DirectedSearchlights
                 if (!light.TryDescribeCandidate(pawn, out TargetCandidate candidate) || (redistribute && !candidate.Direct))
                     continue;
                 if (pawn == previousAlternative) return pawn;
-                if (best.Pawn != null && !candidate.Precedes(best, rank, bestRank)) continue;
+                if (best.Pawn != null && bestFlees == flees && !candidate.Precedes(best, rank, bestRank)) continue;
                 best = candidate;
+                bestFlees = flees;
                 bestRank = rank;
             }
             return best.Pawn;

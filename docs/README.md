@@ -36,6 +36,7 @@ verification records.
 
 | Record | Contents |
 | --- | --- |
+| [Issue #47 result](verification/issue-47/README.md) | Sleeping, dormant and fleeing hostiles: what lights pick, release and keep, and the cost |
 | [Control box result](verification/control-box/README.md) | The control box on the operator's side: directions, night, walls, previews and blueprints |
 | [Issue #36 result](verification/issue-36/README.md) | The operator until Gun Turrets is researched: modes, rotations, saves and the end of the research |
 | [Issue #30 result](verification/issue-30/README.md) | Suppression of lit hostiles with Combat Extended: cases, and rounds needed at each multiplier |

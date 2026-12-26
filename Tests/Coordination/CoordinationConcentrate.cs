@@ -224,7 +224,7 @@ namespace SearchlightCoordinationHarness
                             Require(Reserved(Network, ordered) == 0 && lamps.All(l => l.LockedTarget == nearerFree),
                                 "after the shared pawn leaves their range, all lamps choose again");
                             Write("Concentrate lamps chose again after death and loss of range; the manual target stayed");
-                            BeginSaveFixture();
+                            BeginInactiveHostiles();
                         });
                     });
                 });

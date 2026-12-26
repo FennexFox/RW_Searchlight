@@ -272,7 +272,7 @@ namespace DirectedSearchlights
         {
             if (mode == SearchlightMode.Fixed)
             {
-                if (fixedEnemy != null && (!UsesFixedDetection || !CanTrack || !ValidTarget(fixedEnemy)))
+                if (fixedEnemy != null && (!UsesFixedDetection || !CanTrack || !IsAwake(fixedEnemy) || !ValidTarget(fixedEnemy)))
                     fixedEnemy = null;
                 return null;
             }
@@ -286,7 +286,8 @@ namespace DirectedSearchlights
                 }
                 manualTarget = null;
             }
-            return CanTrack && ValidTarget(lockedTarget) ? lockedTarget : null;
+            // Only a target that the player chose is kept while it sleeps.
+            return CanTrack && ValidTarget(lockedTarget) && IsAwake(lockedTarget) ? lockedTarget : null;
         }
 
         internal void ApplyLock(Pawn pawn, int tick)
@@ -300,7 +301,7 @@ namespace DirectedSearchlights
 
         private bool ValidTarget(Pawn pawn) => IsDetectableHostile(pawn, Map) &&
             WithinDetectionArea(pawn.Position, out _, pawn == lockedTarget || pawn == manualTarget || pawn == fixedEnemy);
-        internal bool CanDetect(Pawn pawn) => ScansForEnemies && CanTrack && ValidTarget(pawn);
+        internal bool CanDetect(Pawn pawn) => ScansForEnemies && CanTrack && ValidTarget(pawn) && IsAwake(pawn);
 
         // The coordinator has already checked hostility and visibility state for this batch.
         internal bool TryDescribeCandidate(Pawn pawn, out TargetCandidate candidate)
@@ -331,6 +332,19 @@ namespace DirectedSearchlights
                 !pawn.Downed && !pawn.IsPsychologicallyInvisible() && !pawn.Fogged() &&
                 pawn.HostileTo(Faction.OfPlayer);
         }
+
+        /// <summary>
+        /// Whether a hostile is awake and active. One that is not is no reason to light up, but the player can choose it.
+        /// A dormant pawn is still hostile for the game, and it can be dormant without a sleeping job.
+        /// </summary>
+        internal static bool IsAwake(Pawn pawn) =>
+            pawn.Awake() && pawn.canBeDormant?.Awake != false && !pawn.IsDeactivated();
+
+        /// <summary>
+        /// Whether a hostile runs away in panic. Lights follow one only while there is no other hostile to light.
+        /// Raiders who leave with loot or a captive are not in this state.
+        /// </summary>
+        internal static bool IsFleeing(Pawn pawn) => pawn.MentalStateDef == MentalStateDefOf.PanicFlee;
 
         private bool IsWithinSweepArc(IntVec3 cell)
         {

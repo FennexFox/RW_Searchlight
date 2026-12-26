@@ -39,6 +39,12 @@ groups must keep their locks for 900 ticks. Five Spread and three Concentrate
 lamps must settle without any lamp moving twice. Lamps must choose again when
 the shared pawn dies or leaves their range, while a manual target stays.
 
+`CoordinationInactive.cs` checks that lights pass over sleeping and dormant
+hostiles in all three policies, release a target that falls asleep, take it again
+when it wakes, keep one chosen by hand, and raise no alert before it wakes.
+It also checks that a fleeing hostile is lit only while there is no other one, and
+that neither Spread nor Concentrate moves a light to it.
+
 The 1-, 10-, and 50-lamp scenarios run with Spread and with Concentrate. They
 check bounds on candidate snapshot builds and candidate evaluations over 120 game
 ticks. Wall-clock time is diagnostic because it also reflects the game's pacing,
