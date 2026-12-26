@@ -14,7 +14,7 @@ Update these guides in the same change when what they describe changes.
 - Create Unity meshes and textures only in the main-thread draw call.
 - Targeting, alerts and sweep code must not depend on rendering.
 - When changing state kept per map, check despawn, power loss and map removal.
-- Saving and loading within the current version must keep working. The mod is unreleased, so saves from earlier versions need no support and no migration code.
+- Saves made with version 0.1.0 or later must keep loading in every later version, with each light's settings intact. When renaming or removing a saved field, an enum value or a Def, add code that reads the old one, and check it with a save made by the released version. Saves from before 0.1.0 need no support.
 - Shipped builds must not contain the optics profiler. Put its call sites inside `#if OPTICS_PROFILER`.
 - Keep player-facing strings synchronized in `Languages/English` and `Languages/Korean`.
 
