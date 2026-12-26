@@ -225,6 +225,13 @@ CE combines this light with the shooter's night-vision
 capability. On RimWorld 1.7 the lighting checks used a CE 17.0 development
 snapshot.
 
+### Walking speed
+
+In the dark, the game slows people down to 80% of their speed. Searchlights do
+not take this away from hostiles, so a lit hostile walks as fast as in the dark.
+Daylight and other lamps count as usual. Colonists and other pawns that are not
+hostile still walk faster in the light.
+
 ### Suppression with Combat Extended
 
 With CE, gunfire suppresses a hostile more easily while a searchlight makes it

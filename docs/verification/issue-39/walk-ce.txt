@@ -1,0 +1,8 @@
+created; assemblyMvid=39376741-f002-4a56-8f18-e42f6c529e42
+DS_SearchlightTurret; hostile across the beam; dark=441; lit=441; day=363
+DS_SearchlightTurret; hostile along the beam; dark=441; lit=441; day=363
+DS_SearchlightTower; hostile across the beam; dark=441; lit=441; day=363
+DS_SearchlightTower; hostile along the beam; dark=441; lit=441; day=363
+hostile standing; dark and lit=3.68; torch counts
+colonist; dark=185; lit=152; speed dark=3.68, lit=4.60
+PASS; ticks=277561
