@@ -32,7 +32,7 @@ The part can run wherever the stat is read, for example for the info card, for g
 
 ## Walking speed
 
-The game's `StatPart_Glow` slows humanlike pawns in the dark, and a beam would take that away. `LitMoveSpeed` patches that part. While it works out `MoveSpeed` for a hostile on a lit cell, the same flag hides searchlights from the glow grid, so the pawn walks as fast as without them. The part also serves work speeds, which are left alone.
+The game's `StatPart_Glow` slows humanlike pawns in the dark, and a beam would take that away. `LitMoveSpeed` patches that part. While it works out `MoveSpeed` for a hostile on a lit cell, the same flag hides searchlights from the glow grid, so the pawn walks as fast as without them. The part also serves work speeds, which are left alone. If one of its two methods cannot be patched, neither stays patched, so the speed and its explanation agree.
 
 This matters most with Combat Extended. The game sets the cost of a step when a pawn enters a cell. Without Combat Extended only the pawn's own cell is lit, so the new cell is usually still dark at that moment. With it the cells around the pawn are lit too.
 

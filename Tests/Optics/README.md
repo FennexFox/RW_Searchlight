@@ -15,7 +15,7 @@ The pirate has no armor or traits, keeps a mood of 50%, takes no damage and stay
 
 ## Walking speed
 
-`-Check Walk` times a hostile over 24 cells across and along the beam of each building, in the dark, tracked by the light, and by day. The time in the light must equal the time in the dark. It also checks the speed the game shows, that a torch and daylight still speed up a hostile, and that the light still helps a colonist. Run it with `-WithoutCombatExtended` too.
+`-Check Walk` times a hostile over 24 cells across and along the beam of each building, in the dark, tracked by the light, and by day. The time in the light may differ from the time in the dark by at most 2 ticks, because the start can shift the arrival. It also checks the speed the game shows, that a torch and daylight still speed up a hostile, and that the light still helps a colonist. Run it with `-WithoutCombatExtended` too.
 
 ## Settings window
 

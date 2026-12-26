@@ -16,9 +16,9 @@ namespace DirectedSearchlights
         static LitMoveSpeed()
         {
             if (!LightingIntegration.Available) return;
+            var harmony = new Harmony("directedsearchlights.movespeed");
             try
             {
-                var harmony = new Harmony("directedsearchlights.movespeed");
                 // The game's private methods that read the glow are small enough to be inlined, so patch their callers.
                 foreach (string name in new[] { nameof(StatPart.TransformValue), nameof(StatPart.ExplanationPart) })
                 {
@@ -30,6 +30,8 @@ namespace DirectedSearchlights
             }
             catch (Exception exception)
             {
+                // With only one of the two patched, the speed and its explanation would disagree.
+                harmony.UnpatchAll(harmony.Id);
                 Log.Error("[Directed Searchlights] Could not patch StatPart_Glow on RimWorld " + VersionControl.CurrentVersionString +
                     ". Hostiles lit by a searchlight may walk faster in the dark. " + exception);
             }

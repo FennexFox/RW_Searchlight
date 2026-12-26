@@ -30,3 +30,10 @@ Ticks for the same pirate over 24 cells across the beam, from a temporary fixtur
 ## Other checks
 
 With the same DLL, these passed: `Run-Optics.ps1 -Check Suppression`, and `Run-Lighting.ps1` without a switch and with `-Gameplay`, `-PawnShadows`, `-Heights` and `-PatchFailure`. The lighting performance run was not repeated.
+
+## After the review
+
+A later change removes both patches if one of them cannot be installed, so that the speed and its explanation agree. That is the final DLL: MVID `35465ebc-4102-4950-9cd4-77af303390a7`, SHA-256 `e7205b9e431df606f9055ca00a19d5559bbeba8b1d8b001f273f6db9a2353908`.
+
+- A temporary build that failed after the first patch left none behind and logged the error.
+- With the final DLL, `Run-Optics.ps1 -Check Walk` passed with and without CE, and `Run-Lighting.ps1 -PatchFailure` passed. The other checks above were not repeated.
