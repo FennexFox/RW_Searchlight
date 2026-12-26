@@ -17,12 +17,15 @@ Checked on 2026-12-26 for [pull request #55](https://github.com/FennexFox/RW_Sea
 | `Run-Scenarios.ps1`, also with `-Operator` | Passed |
 | `Run-Lighting.ps1`, also with `-Gameplay`, `-PawnShadows`, `-Heights` and `-Lifecycle` | Passed |
 | `Run-Visual.ps1`, `Run-Optics.ps1 -Check Walk` | Passed |
-| `Run-Coordination.ps1` | Failed once at "unoccupied door closes", then passed twice |
-| `Run-Optics.ps1 -Check Suppression` | Failed once at "a pawn off the map has the plain value", then passed twice |
+| `Run-Coordination.ps1` | Failed once at "unoccupied door closes", then passed three times |
+| `Run-Optics.ps1 -Check Suppression` | Failed once at "a pawn off the map has the plain value", then passed three times |
+| `Run-Scenarios.ps1 -Placement`, `Run-Lighting.ps1 -PatchFailure` and `-Case ce` | Passed |
+| `Run-Runtime.ps1` with `-Case ce`, `ao` and `both` | Passed |
+| `Run-Optics.ps1`, and `-Check Walk -WithoutCombatExtended` | Passed |
 
 The cause of the two failures is not known. Up to three games were running at once when they happened, and two during the repeats.
 
-Not tested: leaving for the main menu, `-Placement`, a failed lighting patch, Walk without Combat Extended, and Atmosphere Overhaul.
+Not tested: leaving for the main menu.
 
 ## Performance
 
