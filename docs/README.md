@@ -36,7 +36,7 @@ verification records.
 
 | Record | Contents |
 | --- | --- |
-| [Combat Extended 17.8 result](verification/ce-17.8/README.md) | All CE checks on its first stable release for 1.7, rounds needed compared with 17.0, and a CE bug in suppression |
+| [Combat Extended 17.8 result](verification/ce-17.8/README.md) | CE checks on its first stable release for 1.7, rounds needed compared with 17.0, and a CE bug in suppression |
 | [Issue #47 result](verification/issue-47/README.md) | Sleeping, dormant and fleeing hostiles: what lights pick, release and keep, and the cost |
 | [Issue #39 result](verification/issue-39/README.md) | Walking speed of lit hostiles before and after the fix, with and without Combat Extended |
 | [Control box result](verification/control-box/README.md) | The control box on the operator's side: directions, night, walls, previews and blueprints |

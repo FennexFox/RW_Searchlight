@@ -49,6 +49,6 @@ The first two gunfire runs were not usable. One stopped with an error, because a
 
 The second problem is in CE, in both versions. To find the pawns near a round, `ThingsTrackingModel.ThingsNearSegment` searches a list sorted by x coordinate. The search can end next to the right entry without looking at it, and then finds nobody. Whether that happens depends on where all the pawns of the map are. In four trials caught this way, CE never tried to suppress the target. Repeating the search outside the game with the positions from those trials missed the target in every step. With only the target and the shooters on the map it always found it.
 
-In a real game some gunfire can therefore fail to suppress a hostile, lit or not. This mod does not work around it.
+In a real game some gunfire can therefore fail to suppress a hostile, lit or not. This mod does not work around it. It is reported as [CombatExtended#4904](https://github.com/CombatExtended-Continued/CombatExtended/issues/4904).
 
 `-Check Gunfire` now removes other pawns and turrets before each trial and ignores rounds of anyone else. The numbers above come from a run with this fix, in which all 480 trials suppressed the target.
