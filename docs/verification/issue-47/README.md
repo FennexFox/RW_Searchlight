@@ -25,18 +25,24 @@ A light locked onto a sleeping hostile, and onto a dormant mechanoid. The mechan
 | Command | Result |
 | --- | --- |
 | `build.ps1`, `package.ps1` | No errors. The package was verified |
-| `Run-Coordination.ps1` | Passed, fresh and after reloading. It covers all three policies, turret and tower, standby, falling asleep and waking, a target chosen by hand, a dormant mechanoid and fleeing hostiles |
+| `Run-Coordination.ps1` | Passed. The fresh phase covers sleeping and fleeing hostiles in all three policies with turret and tower, standby with a fleeing hostile, falling asleep and waking, a target chosen by hand, and a dormant mechanoid with Independent. The reload phase checks saved lamps, a target, alerts and light, and none of these cases |
 | `Run-Scenarios.ps1`, also with `-Operator` | Passed |
 
 A sleeping or fleeing target at the moment of saving was not tested, nor were sleeping, dormant and fleeing hostiles with Combat Extended.
 
 ## After merging #52
 
-The branch was rebuilt with the walking speed change from `develop`. That is the final DLL: MVID `5c57f158-954e-4a4d-88a4-e4119b0a87b3`, SHA-256 `4c8c8d287fbd82f8f3b2c54458d7760bc7bd29baf9513a89d9f00bd024994c86`. With it, these passed: `build.ps1`, `package.ps1`, `Run-Coordination.ps1`, `Run-Scenarios.ps1` also with `-Operator`, `Run-Optics.ps1 -Check Walk` with and without Combat Extended, and `Run-Optics.ps1 -Check Suppression`.
+The branch was rebuilt with the walking speed change from `develop`. That DLL has MVID `5c57f158-954e-4a4d-88a4-e4119b0a87b3`, SHA-256 `4c8c8d287fbd82f8f3b2c54458d7760bc7bd29baf9513a89d9f00bd024994c86`. With it, these passed: `build.ps1`, `package.ps1`, `Run-Coordination.ps1`, `Run-Scenarios.ps1` also with `-Operator`, `Run-Optics.ps1 -Check Walk` with and without Combat Extended, and `Run-Optics.ps1 -Check Suppression`.
+
+## After the review
+
+A target chosen by hand raised no alert when it woke if no other light picked it up, because the lock did not change. It now raises one, under the usual rules for repeated alerts. The new check for this failed with the DLL above and passes with the final one: MVID `6b61ccff-4613-4155-980c-932aa74ea1e6`, SHA-256 `1176123dc453c963d0996123e3661b1442959de9e64e45cee8936389f94d0bca`.
+
+With the final DLL, `build.ps1`, `package.ps1`, `Run-Coordination.ps1` and `Run-Scenarios.ps1`, also with `-Operator`, passed. The Combat Extended and performance runs were not repeated.
 
 ## Performance
 
-`Run-LightingPerformance.ps1 -Full` with the final DLL exited 0 with 90 samples and three map unloads. All five workloads with ten lamps met the limits of 0.10 ms median and 0.20 ms p95. Values are what the lamps add per tick, in ms. The limits do not apply to 50 lamps.
+`Run-LightingPerformance.ps1 -Full` with DLL `5c57f158` exited 0 with 90 samples and three map unloads. All five workloads with ten lamps met the limits of 0.10 ms median and 0.20 ms p95. Values are what the lamps add per tick, in ms. The limits do not apply to 50 lamps.
 
 | Workload | 10 lamps, median / p95 | 50 lamps, median / p95 |
 | --- | ---: | ---: |

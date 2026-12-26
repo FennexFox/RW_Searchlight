@@ -124,7 +124,42 @@ namespace SearchlightCoordinationHarness
                     {
                         Require(lamp.LockedTarget == sleeper && Alerts(Network, "PawnsNotified") == notified + 1, "it raises one alert when it wakes");
                         Write("a sleeping hostile raises no alert until it wakes");
-                        CheckDormantMechanoid();
+                        CheckManualWakeAlert();
+                    });
+                });
+            });
+        }
+
+        // The lock of a light on a target chosen by hand does not change when that target wakes.
+        private void CheckManualWakeAlert()
+        {
+            ClearFixtures();
+            // The game merges messages with the same text and cell, so this is not the cell of the check before.
+            Pawn sleeper = Hostile(12, 0);
+            Sleep(sleeper);
+            After(5, () =>
+            {
+                int notified = Alerts(Network, "PawnsNotified");
+                Building_Searchlight manual = Lamp(0, 0);
+                manual.SelectManualTarget(sleeper);
+                After(BatchWindow + ScanInterval, () =>
+                {
+                    Require(manual.LockedTarget == sleeper && Alerts(Network, "PawnsNotified") == notified, "a lone light raises no alert for a sleeper chosen by hand");
+                    Wake(sleeper);
+                    After(BatchWindow + ScanInterval, () =>
+                    {
+                        Require(manual.LockedTarget == sleeper && Alerts(Network, "PawnsNotified") == notified + 1, "a lone light raises one alert when the target chosen by hand wakes");
+                        Sleep(sleeper);
+                        After(150, () =>
+                        {
+                            Wake(sleeper);
+                            After(BatchWindow + ScanInterval, () =>
+                            {
+                                Require(manual.LockedTarget == sleeper && Alerts(Network, "PawnsNotified") == notified + 1, "waking again within the cooldown raises no alert");
+                                Write("a target chosen by hand raises one alert when it wakes");
+                                CheckDormantMechanoid();
+                            });
+                        });
                     });
                 });
             });

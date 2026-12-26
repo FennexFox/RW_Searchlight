@@ -16,6 +16,8 @@ namespace DirectedSearchlights
             new Dictionary<Building_Searchlight, (Pawn pawn, int tick)>();
         private readonly List<Building_Searchlight> dueLights = new List<Building_Searchlight>();
         private readonly List<Pawn> candidates = new List<Pawn>();
+        // Lights whose target, chosen by hand, sleeps or is dormant.
+        private readonly HashSet<Building_Searchlight> waitingForWake = new HashSet<Building_Searchlight>();
         private int lastBatchTick = -1;
 
         public TargetCoordinator(Map map, Action<Building_Searchlight, Pawn, int> acquired)
@@ -83,7 +85,11 @@ namespace DirectedSearchlights
 
         public void Reconcile(Building_Searchlight light, int tick)
         {
-            ChangeLock(light, light.RetainedTarget(), tick);
+            Pawn pawn = light.RetainedTarget();
+            ChangeLock(light, pawn, tick);
+            if (pawn != null && light.HasManualTarget && !Building_Searchlight.IsAwake(pawn)) waitingForWake.Add(light);
+            // The lock did not change, but the light detects the pawn only from now on.
+            else if (waitingForWake.Remove(light) && pawn != null) acquired(light, pawn, tick);
         }
 
         public void ChangeLock(Building_Searchlight light, Pawn pawn, int tick)
@@ -93,6 +99,7 @@ namespace DirectedSearchlights
             if (pawn == previous) return;
 
             ResetRedistribution(light);
+            waitingForWake.Remove(light);
             if (previous != null)
             {
                 int count = occupancy[previous] - 1;
@@ -117,6 +124,7 @@ namespace DirectedSearchlights
             alternatives.Clear();
             candidates.Clear();
             dueLights.Clear();
+            waitingForWake.Clear();
         }
 
         // Answered from the counts alone, so that a light with nowhere to go builds no candidate list.
