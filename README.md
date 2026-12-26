@@ -119,6 +119,15 @@ light chooses among eligible hostiles on its map.
 New lights start in Spread. A manual target takes priority in all three
 policies. Several lights can be assigned to the same pawn by hand.
 
+Lights pass over hostiles that are asleep or dormant, such as a dormant mechanoid
+cluster. Those do not trigger **Activate on detection** or an alert either. A light
+releases a target that falls asleep and can take it again when it wakes. A target
+chosen by hand stays, also while it sleeps, and raises an alert when it wakes.
+
+Hostiles fleeing in panic come last. A light follows one only while it can detect
+no other hostile, and leaves it as soon as it finds one, under all three policies.
+A target chosen by hand stays here too.
+
 With Concentrate, lights that stand apart reach the target from several
 directions, so it can stay lit when something blocks one beam. For the game's
 light, overlapping beams do not add up.

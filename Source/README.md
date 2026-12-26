@@ -103,6 +103,10 @@ The game also ticks a minified building, so `Tick` returns early when the light 
 
 A light with a valid lock looks for a better target only under Spread, while it shares its target, and under Concentrate, while some target has more lights than its own. `MayFindBetterTarget` decides this from the counts, so lights in the largest group, or in groups of equal size, cost no candidate list. Both policies move only to a visible target, after 120 ticks on the lock and the same alternative in two consecutive scans.
 
+Sleeping and dormant hostiles are left out (`IsAwake`), as in the game's own rule for active threats. They do not count as detected, so they cause no alerts and do not wake a light on standby. A manual target is kept while it sleeps. Its lock does not change when it wakes, so `TargetCoordinator` remembers such lights and reports the acquisition then. Unlike the game's rule, insects that defend their hive and prisoners who break out still count.
+
+A hostile in panicked flight (`IsFleeing`) ranks below every other one, before visibility and policy. A light on one looks for another hostile at every scan and moves at once. Moves for Spread and Concentrate never go from another hostile to a fleeing one, so a light cannot switch back and forth. A fleeing hostile that is alone still wakes a light on standby and raises an alert.
+
 The two cannot chase each other. Concentrate needs strictly more lights on the new target than on the present one, so a target with one light gains no more by moves. Spread moves only from a shared target to a free one, and is then alone there. Keep both conditions strict when changing them.
 
 ## Where things are

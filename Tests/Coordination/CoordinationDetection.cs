@@ -257,7 +257,7 @@ namespace SearchlightCoordinationHarness
             After(BatchWindow, () =>
             {
                 Require(Reserved(Network, target) == 2 && other.LockedTarget == target, "Concentrate takes the best reachable pawn despite a manual reservation");
-                ExpectAlerts(4, 6, 3, 1);
+                ExpectAlerts(6, 8, 3, 1);
                 File.WriteAllText(Path.Combine(GenFilePaths.SaveDataFolderPath, SaveAlertTickFile), Now.ToString(CultureInfo.InvariantCulture));
                 Write("save fixture; alert tick=" + Now + "; pawn=" + target.thingIDNumber + "; reservations=" + Reserved(Network, target));
                 readyToSave = true;
