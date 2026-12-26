@@ -21,6 +21,11 @@ reaches.
   RimWorld 1.7. The [Combat Extended 17.8 result](verification/ce-17.8/README.md)
   also describes a bug in CE that lets some gunfire suppress nobody.
 
+## Workshop page
+
+Drafts of the text for the Steam Workshop page, in Steam's markup: [English](workshop/description-en.txt)
+and [Korean](workshop/description-ko.txt). Keep them in step. Replace the image markers before posting.
+
 ## Plans
 
 Plans keep the scope and decisions as they were made. Results are in the

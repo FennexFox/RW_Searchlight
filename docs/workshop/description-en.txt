@@ -1,0 +1,80 @@
+Searchlights that sweep the dark, find hostiles up to 60 cells away and keep them in the beam.
+
+[IMAGE 1: night raid, several lights on different raiders]
+
+[b]This is a beta.[/b] Power use and build costs are not final, and feedback on them is welcome.
+
+[h1]Two searchlights[/h1]
+Both are in the Security category after you research [b]Advanced Lights[/b].
+
+[table]
+[tr][th] [/th][th]Searchlight turret[/th][th]Searchlight tower[/th][/tr]
+[tr][td]Power[/td][td]150 W[/td][td]250 W[/td][/tr]
+[tr][td]Cost[/td][td]50 steel, 1 component[/td][td]100 steel, 2 components[/td][/tr]
+[tr][td]Placement[/td][td]Indoors or outdoors, can be reinstalled[/td][td]Outdoors only, cannot be moved[/td][/tr]
+[tr][td]Walls and closed doors[/td][td]Stop the beam[/td][td]The light passes over them and leaves a dark strip behind[/td][/tr]
+[tr][td]Detection[/td][td]Enemies it can see[/td][td]Also unroofed enemies behind cover[/td][/tr]
+[/table]
+
+[IMAGE 2: turret and tower in front of the same wall]
+
+[h1]You need an operator at first[/h1]
+Until you research [b]Gun Turrets[/b], a light searches for enemies only while a colonist operates it. Select a colonist and right-click the light, as you would for a mortar. Colonists incapable of violence can do it too.
+
+After the research, lights search and track by themselves. A light in Fixed mode needs no operator, unless it is set to Activate on detection.
+
+[IMAGE 4: colonist operating a light at an early base]
+
+[h1]Light and shadow[/h1]
+The beam is a cone that comes down from the lamp. The ground close to the lamp stays dark, and walls, cover and pawns cast shadows. A pawn in the beam counts as lit for the game, and only as far as the light really reaches it.
+
+[IMAGE 3: close-up of shadows behind cover and pawns]
+
+[h1]Controls[/h1]
+[list]
+[*][b]Mode:[/b] hold one direction (Fixed), sweep a sector you set (Sweep) or search all around (Automatic).
+[*][b]Power Mode:[/b] always on, night only, or activate on detection. A light waiting for an enemy uses no power.
+[*][b]Target sharing:[/b] spread lights over different enemies, gather them on one, or let each choose the nearest.
+[*][b]Select target:[/b] choose an enemy by hand.
+[*][b]Detection alerts:[/b] a message and a mark over detected enemies, with or without sound, or nothing.
+[/list]
+Lights ignore sleeping and dormant enemies, so they do not follow a dormant mechanoid cluster.
+
+[IMAGE 5: sweep sector editor and buttons]
+
+[h1]Effect in combat[/h1]
+[b]Without Combat Extended[/b], the light helps you find and see enemies. It does not make them easier to hit.
+
+[b]With Combat Extended[/b], shots at an enemy lit in the dark lose less accuracy, and gunfire suppresses that enemy more easily. The light alone suppresses nobody. You can adjust the suppression bonus or turn it off in Mod Settings.
+
+[IMAGE 6: lit enemy suppressed in a Combat Extended fight]
+
+[h1]Compatibility[/h1]
+[list]
+[*]RimWorld 1.7 only.
+[*]Requires [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077]Harmony[/url]. Load it first.
+[*]Combat Extended is optional. Tested with 17.8.0.0.
+[*]Atmosphere Overhaul is optional. Night-only lights then follow local sunrise and sunset.
+[*]In-game text is in English and Korean.
+[/list]
+
+[h1]To do[/h1]
+These are plans, not promises, and the order may change.
+[list]
+[*]Turn on night-only lights during an eclipse
+[*]Show why a light is off, and give orders to several selected lights at once
+[*]Without Combat Extended: dazzle lit enemies so that they shoot less accurately
+[*]Assign operators who eat, sleep and return to their light by themselves
+[*]Choose which kinds of enemies a light follows, and which come first
+[*]Check how beams work in Anomaly's unnatural darkness, and escort a colonist with a light
+[*]Light groups and a central control console
+[*]Beam colors
+[/list]
+Details and discussion are in the [url=https://github.com/FennexFox/RW_Searchlight/issues]GitHub issues[/url].
+
+[h1]Feedback and credits[/h1]
+Please report bugs [url=https://github.com/FennexFox/RW_Searchlight/issues]on GitHub[/url] or in the comments, with your log and mod list.
+
+The operating modes were inspired by Rikiki's [url=https://ludeon.com/forums/index.php?topic=14711.msg153946#msg153946]MiningCo. Projector[/url]. This mod uses its own code and graphics.
+
+[url=https://github.com/FennexFox/RW_Searchlight]Source code (MIT)[/url] | [url=https://ko-fi.com/fennexfox]Support me on Ko-fi[/url]
