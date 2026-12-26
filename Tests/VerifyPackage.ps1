@@ -114,4 +114,7 @@ $about = [xml](Get-Content -LiteralPath (Join-Path $root 'About/About.xml') -Enc
 if ($GameVersion -notin $about.ModMetaData.supportedVersions.li) { throw "Expected $GameVersion support in About.xml." }
 if ('brrainz.harmony' -notin $about.ModMetaData.modDependencies.li.packageId -or
     'brrainz.harmony' -notin $about.ModMetaData.loadAfter.li) { throw 'About.xml must require and load after brrainz.harmony.' }
-Write-Host "Verified $($assembly.Name), $($defs.Count) concrete ThingDefs with their textures and $($shaders.Count) ShaderDefs with their shaders."
+$modVersion = [string]$about.ModMetaData.modVersion
+if ($modVersion -notmatch '^\d+\.\d+\.\d+$') { throw "modVersion in About.xml must look like 1.2.3, found '$modVersion'." }
+if ($assembly.Version.ToString(3) -ne $modVersion) { throw "About.xml has version $modVersion, but the DLL has $($assembly.Version.ToString(3)). Run build.ps1." }
+Write-Host "Verified $($assembly.Name) $modVersion, $($defs.Count) concrete ThingDefs with their textures and $($shaders.Count) ShaderDefs with their shaders."

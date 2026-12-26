@@ -33,15 +33,15 @@ Update these guides in the same change when what they describe changes.
 
 ## Build and package
 
-Run `.\build.ps1` and then `.\package.ps1` in PowerShell from the mod root. The mod supports RimWorld 1.7 only. [README.md](README.md#build) covers other game locations and Harmony. Rebuild the DLL after changing code in `Source`.
+Run `.\build.ps1` in PowerShell from the repository root after changing code in `Source`. It builds the DLL and packages the mod. After changing only Defs, languages, textures or shaders, run `.\package.ps1`. The mod supports RimWorld 1.7 only. [README.md](README.md#build) covers other game locations, Harmony and releases.
 
-Do not put the packaged copy from `dist` in the game's `Mods` folder beside this checkout. The runners reject a second mod with the same package ID. Game, Harmony and optional-mod assemblies are references only and are not distributed.
+The game loads and the runners test only `dist/DirectedSearchlights`, which `.\install.ps1` links into the game's `Mods` folder. Keep the repository itself outside `Mods`. The runners reject an outdated package and a second mod with the same package ID. The version is `modVersion` in `About/About.xml`, and the DLL takes it from there. Game, Harmony and optional-mod assemblies are references only and are not distributed.
 
 ## Choose verification by change
 
-Set `$game` to the same RimWorld installation used for the build. Build the DLL first.
+Set `$game` to the same RimWorld installation used for the build. Build or package first.
 
-| Change | Check from the mod root |
+| Change | Check from the repository root |
 | --- | --- |
 | Beam math or grid traversal | `dotnet run --project Tests/Geometry/GeometryTests.csproj -c Release` |
 | Tracking, standby, power or save/load | `Tests/Scenarios/Run-Scenarios.ps1 -RimWorldPath $game` |

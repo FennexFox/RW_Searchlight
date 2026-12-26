@@ -4,13 +4,13 @@ param(
     [ValidateSet('English', 'Korean')][string]$Language = 'English',
     [switch]$WithoutCombatExtended,
     [int]$TimeoutSeconds = $(if ($Check -eq 'Gunfire') { 1200 } else { 420 }),
-    [string]$RimWorldDir = (Join-Path $PSScriptRoot '..\..\..\..')
+    [string]$RimWorldDir
 )
 $ErrorActionPreference = 'Stop'
 if ($WithoutCombatExtended -and $Check -notin 'Settings', 'Walk') { throw 'Only the settings and walk checks run without Combat Extended.' }
-$game = (Resolve-Path -LiteralPath $RimWorldDir).Path
-$mod = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 . (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')
+$game = Find-RimWorld $RimWorldDir
+$mod = Get-VerifiedPackage
 $exe = Join-Path $game 'RimWorld.exe'
 if (!(Test-Path -LiteralPath $exe -PathType Leaf) -or
     !(Test-Path -LiteralPath (Join-Path $game 'Assembly-CSharp.dll') -PathType Leaf)) {
@@ -37,10 +37,10 @@ $xml = "<?xml version=`"1.0`" encoding=`"utf-8`"?>`r`n<ModsConfigData>`r`n  <ver
 $link = Join-Path $game 'Mods/SearchlightOpticsHarness'
 $resolvedHarness = (Resolve-Path -LiteralPath $harness).Path
 $createdLink = $false
-$checkoutJunction = $null
+$packageJunction = $null
 $proc = $null
 try {
-    $checkoutJunction = Add-SearchlightCheckoutToGame $game $mod 'SearchlightOpticsMod'
+    $packageJunction = Add-PackageToGame $game $mod 'SearchlightOpticsMod'
     if (Test-Path -LiteralPath $link) { throw "Refusing to replace existing path: $link" }
     New-Item -ItemType Junction -Path $link -Target $resolvedHarness | Out-Null
     $createdLink = $true
@@ -71,5 +71,5 @@ finally {
         if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0 -or $item.Target -ne $resolvedHarness) { throw "Unexpected junction target; left intact: $link" }
         [IO.Directory]::Delete($link, $false)
     }
-    Remove-SearchlightCheckoutJunction $checkoutJunction
+    Remove-ModJunction $packageJunction
 }
