@@ -3,7 +3,10 @@
 /dist/
 Tests/*/HarnessMod/Assemblies/
 
-# Local tools
-/.claude/worktrees/
+# Settings and output of each contributor's own tools
+/.claude/
+/.codex/
+/.serena/
+/CLAUDE.local.md
 /graphify-out/
 /.graphifyignore

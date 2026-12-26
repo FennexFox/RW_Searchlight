@@ -64,8 +64,9 @@ verification records.
 | [MVP on 1.6](verification/mvp-1.6/README.md) | First release, including early CE and Atmosphere Overhaul results |
 
 The commands for each kind of change are in [AGENTS.md](../AGENTS.md#choose-verification-by-change).
-The [source guide](../Source/README.md) describes the code. These test harnesses
-have their own guides: [coordination](../Tests/Coordination/README.md),
+The [source guide](../Source/README.md) describes the code. The
+[test guide](../Tests/README.md) has advice for all harnesses, and these have their own
+guides: [coordination](../Tests/Coordination/README.md),
 [scenarios](../Tests/Scenarios/README.md), [lighting](../Tests/Lighting/README.md),
 [CE optics](../Tests/Optics/README.md) and
 [lighting performance](../Tests/LightingPerformance/README.md).
