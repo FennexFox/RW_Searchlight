@@ -1,6 +1,7 @@
 Searchlights that sweep the dark, find hostiles up to 60 cells away and keep them in the beam.
 
-[IMAGE 1: night raid, several lights on different raiders]
+[IMAGE 1-raid.jpg: night raid, three lights on different raiders]
+[IMAGE 1-tracking.gif: the same raid in motion, the tower turning to a raider]
 
 [b]This is a beta.[/b] Power use and build costs are not final, and feedback on them is welcome.
 
@@ -16,19 +17,19 @@ Both are in the Security category after you research [b]Advanced Lights[/b].
 [tr][td]Detection[/td][td]Enemies it can see[/td][td]Also unroofed enemies behind cover[/td][/tr]
 [/table]
 
-[IMAGE 2: turret and tower in front of the same wall]
+[IMAGE 2-compare.jpg: turret and tower in front of the same wall]
 
 [h1]You need an operator at first[/h1]
 Until you research [b]Gun Turrets[/b], a light searches for enemies only while a colonist operates it. Select a colonist and right-click the light, as you would for a mortar. Colonists incapable of violence can do it too.
 
 After the research, lights search and track by themselves. A light in Fixed mode needs no operator, unless it is set to Activate on detection.
 
-[IMAGE 4: colonist operating a light at an early base]
+[IMAGE 4-operator.jpg: colonist operating a light at an early base]
 
 [h1]Light and shadow[/h1]
 The beam is a cone that comes down from the lamp. The ground close to the lamp stays dark, and walls, cover and pawns cast shadows. A pawn in the beam counts as lit for the game, and only as far as the light really reaches it.
 
-[IMAGE 3: close-up of shadows behind cover and pawns]
+[IMAGE 3-shadows.jpg: shadows behind a rock, pawns and a wall]
 
 [h1]Controls[/h1]
 [list]
@@ -40,14 +41,15 @@ The beam is a cone that comes down from the lamp. The ground close to the lamp s
 [/list]
 Lights ignore sleeping and dormant enemies, so they do not follow a dormant mechanoid cluster.
 
-[IMAGE 5: sweep sector editor and buttons]
+[IMAGE 5-controls-buttons.jpg: the buttons of a selected light]
+[IMAGE 5-sweep-editor.jpg: setting the sweep sector]
 
 [h1]Effect in combat[/h1]
 [b]Without Combat Extended[/b], the light helps you find and see enemies. It does not make them easier to hit.
 
 [b]With Combat Extended[/b], shots at an enemy lit in the dark lose less accuracy, and gunfire suppresses that enemy more easily. The light alone suppresses nobody. You can adjust the suppression bonus or turn it off in Mod Settings.
 
-[IMAGE 6: lit enemy suppressed in a Combat Extended fight]
+[IMAGE 6-suppression.jpg: lit enemy suppressed in a Combat Extended fight]
 
 [h1]Compatibility[/h1]
 [list]

@@ -24,7 +24,8 @@ reaches.
 ## Workshop page
 
 Drafts of the text for the Steam Workshop page, in Steam's markup: [English](workshop/description-en.txt)
-and [Korean](workshop/description-ko.txt). Keep them in step. Replace the image markers before posting.
+and [Korean](workshop/description-ko.txt). Keep them in step. Each image marker
+names a file in `dist/workshop`, which Git ignores. Replace the markers with the uploaded images before posting.
 
 ## Plans
 
