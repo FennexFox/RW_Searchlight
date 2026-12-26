@@ -9,16 +9,16 @@ reaches.
   it on the ground and on pawns, with soft shadow edges.
 - The tower is drawn tall, and its visible beam starts at the raised lamp.
 - The [issue #12 result](verification/issue-12/README.md) holds the latest full
-  performance run, the latest Combat Extended checks and the comparison with the
-  build before it.
+  performance run and the comparison with the build before it.
 - Until Gun Turrets is researched, a pawn operates a light that tracks. The
   [issue #36 result](verification/issue-36/README.md) has the checks.
 - With Combat Extended, lit hostiles are easier to suppress. The
   [issue #30 result](verification/issue-30/README.md) has the measured effect.
 - The performance limits are defined in the
   [performance harness guide](../Tests/LightingPerformance/README.md).
-- Combat Extended was tested with a 17.0 development snapshot. Repeat the CE
-  checks when a stable CE release supports RimWorld 1.7.
+- The checks with Combat Extended passed on 17.8.0.0, its first stable release for
+  RimWorld 1.7. The [Combat Extended 17.8 result](verification/ce-17.8/README.md)
+  also describes a bug in CE that lets some gunfire suppress nobody.
 
 ## Plans
 
@@ -36,6 +36,7 @@ verification records.
 
 | Record | Contents |
 | --- | --- |
+| [Combat Extended 17.8 result](verification/ce-17.8/README.md) | All CE checks on its first stable release for 1.7, rounds needed compared with 17.0, and a CE bug in suppression |
 | [Issue #47 result](verification/issue-47/README.md) | Sleeping, dormant and fleeing hostiles: what lights pick, release and keep, and the cost |
 | [Issue #39 result](verification/issue-39/README.md) | Walking speed of lit hostiles before and after the fix, with and without Combat Extended |
 | [Control box result](verification/control-box/README.md) | The control box on the operator's side: directions, night, walls, previews and blueprints |

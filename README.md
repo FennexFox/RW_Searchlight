@@ -231,8 +231,7 @@ shades the ground behind it like a wall. Natural rock and
 the edge of the map stop the tower's light completely.
 
 CE combines this light with the shooter's night-vision
-capability. On RimWorld 1.7 the lighting checks used a CE 17.0 development
-snapshot.
+capability. The checks with CE passed on its version 17.8.0.0 for RimWorld 1.7.
 
 ### Walking speed
 
@@ -341,7 +340,8 @@ and
 ## Verification
 
 The [issue #12 record](docs/verification/issue-12/README.md) has the current
-performance and Combat Extended results, and the
+performance results. The [Combat Extended 17.8 record](docs/verification/ce-17.8/README.md)
+has the latest checks with CE, and the
 [issue #13 record](docs/verification/issue-13/README.md) covers the tower's
 picture and the checks since then. The
 [issue #26 record](docs/verification/issue-26/README.md) shows the mark over
