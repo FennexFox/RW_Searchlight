@@ -1,6 +1,6 @@
 # Takes the pictures for the Workshop page. Each scene is one run of the game, and several run at once.
 param(
-    [ValidateSet('hero', 'bend-near', 'bend-far', 'bend-up', 'raid', 'tracking', 'compare', 'shadows', 'operator', 'controls', 'suppression')]
+    [ValidateSet('hero', 'bend-near', 'bend-far', 'bend-up', 'base-lights', 'raid', 'tracking', 'compare', 'shadows', 'operator', 'controls', 'suppression')]
     [string[]]$Scene = @('hero', 'raid', 'compare', 'shadows', 'operator', 'controls', 'suppression'),
     # Builds the scenes and stops before anything touches the game.
     [switch]$BuildOnly,

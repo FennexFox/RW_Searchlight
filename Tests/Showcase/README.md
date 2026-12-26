@@ -7,7 +7,7 @@ This builds night scenes in the game and saves pictures of them for the Workshop
 .\Tests\Showcase\Run-Showcase.ps1 -Scene raid, compare
 ```
 
-`-BuildOnly` does not start the game or change its `Mods` folder. Without `-Scene`, every scene except `tracking` and the `bend` scenes runs. Each scene is one run of the game with its own save-data profile, and up to three run at once. `-Parallel` changes that. The script does not start if RimWorld is already running. Pictures go to `dist/showcase`, or to `-OutputPath`, and replace older ones of the same name.
+`-BuildOnly` does not start the game or change its `Mods` folder. Without `-Scene`, every scene except `tracking`, `base-lights` and the `bend` scenes runs. Each scene is one run of the game with its own save-data profile, and up to three run at once. `-Parallel` changes that. The script does not start if RimWorld is already running. Pictures go to `dist/showcase`, or to `-OutputPath`, and replace older ones of the same name.
 
 | Scene | Shows |
 | --- | --- |
@@ -16,6 +16,7 @@ This builds night scenes in the game and saves pictures of them for the Workshop
 | `raid` | A tower and two turrets spread over five raiders |
 | `tracking` | The same raid as 75 frames, for an animation of five seconds at 15 frames a second |
 | `compare` | A turret and a tower behind the same wall |
+| `base-lights` | Four towers: lit, on standby, lit and facing north, and switched off. The lights on the base are on in the first three |
 | `shadows` | A chunk, barricades, a column and pawns in three beams |
 | `operator` | A colonist operates a light at an early base |
 | `controls` | The buttons of a light in Sweep, and the sweep editor. In English, with the game's interface |

@@ -24,6 +24,7 @@ namespace SearchlightShowcase
             "raid" => Raid(false),
             "tracking" => Raid(true),
             "compare" => Compare(),
+            "base-lights" => BaseLights(),
             "shadows" => Shadows(),
             "operator" => Operator(),
             "controls" => Controls(),
@@ -110,6 +111,29 @@ namespace SearchlightShowcase
                 foreach (Pawn pawn in map.mapPawns.AllPawnsSpawned) pawn.Drawer.tweener.ResetTweenedPosToRoot();
             }
             Write("frames=75; targets=" + Targets());
+        }
+
+        /// <summary>
+        /// The lights on the tower's base: a lit tower, one on standby, a lit one that faces north, and one switched off.
+        /// Only the last one has a dark base.
+        /// </summary>
+        private IEnumerable<int> BaseLights()
+        {
+            FinishGunTurrets();
+            Grid(-3, -4, -4);
+            Line("HiddenConduit", -2, -4, 12, -4);
+            for (int x = 0; x <= 12; x += 4) Line("HiddenConduit", x, -3, x, -1);
+            Building_Searchlight[] towers = Enumerable.Range(0, 4).Select(i =>
+                Light(true, i * 4, 0, SearchlightMode.Fixed, At(i * 4, 25), i == 2 ? Rot4.North : Rot4.East)).ToArray();
+            foreach (int wait in PowerUp()) yield return wait;
+            System.Reflection.FieldInfo powerMode = AccessTools.Field(typeof(Building_Searchlight), "powerMode");
+            powerMode.SetValue(towers[1], Enum.Parse(powerMode.FieldType, "EnemyOnly"));
+            towers[3].GetComp<CompFlickable>().SwitchIsOn = false;
+            yield return 60;
+            Check(towers[0].IsOperating && towers[2].IsOperating && !towers[1].IsOperating && !towers[3].IsOperating, "two towers are lit");
+            Check(towers[1].GetComp<CompPowerTrader>().PowerOn && !towers[3].GetComp<CompPowerTrader>().PowerOn, "the tower on standby has power");
+            Look(6f, 1.2f, 4.4f);
+            foreach (int wait in Shoot("base-lights")) yield return wait;
         }
 
         /// <summary>The same wall and distance for a turret, above, and a tower, below.</summary>
