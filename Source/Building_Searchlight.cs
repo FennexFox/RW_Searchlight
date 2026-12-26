@@ -397,9 +397,14 @@ namespace DirectedSearchlights
 
         internal void DisposeBeam()
         {
+            DisposeRenderer();
+            beam = null;
+        }
+
+        internal void DisposeRenderer()
+        {
             beamRenderer?.Dispose();
             beamRenderer = null;
-            beam = null;
         }
 
         // The head is drawn apart from the base, so the game's picture of a minified turret would lack it.

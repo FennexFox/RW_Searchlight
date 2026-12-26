@@ -6,7 +6,7 @@ using Verse;
 
 namespace DirectedSearchlights
 {
-    public sealed class SearchlightMap : MapComponent
+    public sealed class SearchlightMap : MapComponent, IDisposable
     {
         private static readonly IComparer<Building_Searchlight> ById = Comparer<Building_Searchlight>.Create(
             (first, second) => first.thingIDNumber.CompareTo(second.thingIDNumber));
@@ -199,6 +199,12 @@ namespace DirectedSearchlights
             alerts.Clear();
             shadowCasters.Stop();
             drawnPawns.Clear();
+        }
+
+        // The game calls only this, not MapRemoved, when the player loads a save or leaves for the main menu.
+        public void Dispose()
+        {
+            foreach (Building_Searchlight light in lights) light.DisposeRenderer();
         }
     }
 }
