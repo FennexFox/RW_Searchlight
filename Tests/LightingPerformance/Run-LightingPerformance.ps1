@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$RimWorldPath = $env:RIMWORLD_DIR,
+    [string]$RimWorldPath,
     [string]$HarmonyPath,
     [string]$ModPath,
     [ValidateRange(0, 500)][int]$PawnCount = 50,
@@ -16,14 +16,12 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if ($Seed -notmatch '^[A-Za-z0-9_-]{1,64}$') { throw 'Seed must contain 1-64 letters, digits, underscores or hyphens.' }
-if (!$RimWorldPath) { $RimWorldPath = Join-Path $PSScriptRoot '../../../..' }
-$game = (Resolve-Path -LiteralPath $RimWorldPath).Path
-$modRoot = if ($ModPath) { $ModPath } else { Join-Path $PSScriptRoot '../..' }
-$mod = (Resolve-Path -LiteralPath $modRoot).Path
 . (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')
+$game = Find-RimWorld $RimWorldPath
+$mod = if ($ModPath) { (Resolve-Path -LiteralPath $ModPath).Path } else { Get-VerifiedPackage }
+$checkout = if ($ModPath) { $mod } else { (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path }
 . (Join-Path $PSScriptRoot '../DiagnosticBuild.ps1')
 $version = Get-Content -LiteralPath (Join-Path $game 'Version.txt') -TotalCount 1
-if ($version -notmatch '^1\.7\.') { throw "Expected RimWorld 1.7, found $version" }
 $gameVersion = '1.7'
 $exe = Join-Path $game 'RimWorld.exe'
 if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Game executable missing: $exe" }
@@ -85,14 +83,14 @@ $result = Join-Path $profile 'lighting-performance.txt'
 Write-Output "Profile: $profile"
 Write-Output "Result: $result"
 $junction = Join-Path $game 'Mods/SearchlightLightingPerformanceHarness'
-$checkoutJunction = $null
+$packageJunction = $null
 $createdHarnessJunction = $false
 $process = $null
 $shippedAssembly = $null
 try {
-    if ($OpticsProfile) { $shippedAssembly = Install-DiagnosticAssembly $mod $game $harmonyAssembly $profile }
+    if ($OpticsProfile) { $shippedAssembly = Install-DiagnosticAssembly $checkout $mod $game $harmonyAssembly $profile }
     $expectedMvid = Get-AssemblyMvid $assembly -AllowProfiler:($OpticsProfile -or $ModPath)
-    $checkoutJunction = Add-SearchlightCheckoutToGame $game $mod 'SearchlightLightingPerformanceMod'
+    $packageJunction = Add-PackageToGame $game $mod 'SearchlightLightingPerformanceMod'
     if (Test-Path -LiteralPath $junction) { throw "Refusing to replace existing path: $junction" }
     New-Item -ItemType Junction -Path $junction -Target $harness | Out-Null
     $createdHarnessJunction = $true
@@ -138,7 +136,7 @@ finally {
             }
             [IO.Directory]::Delete($junction, $false)
         }
-        Remove-SearchlightCheckoutJunction $checkoutJunction
+        Remove-ModJunction $packageJunction
     }
     finally { Restore-ShippedAssembly $shippedAssembly }
 }

@@ -26,7 +26,7 @@ Light is sampled only at pawns the beam reaches. With Combat Extended, the cells
 
 `Patches/CombatExtended.xml` adds `StatPart_LitBySearchlight` to Combat Extended's `Suppressability` stat. Combat Extended reads that stat for each shot near a pawn and multiplies the suppression by it. The patch looks for the stat, so without Combat Extended nothing is added and nothing runs. The mod needs no reference to Combat Extended's DLL.
 
-The part multiplies the stat according to the contrast that `LightingIntegration.AddedGlow` returns: the game's `GroundGlowAt` with searchlights minus the same call without them. For the second call, a flag for the current thread makes the `GlowGrid` patch leave the value alone. The game therefore works out both values, and there is no copy of its formula to keep in step. A cell without searchlight light returns early.
+The part multiplies the stat according to the contrast that `LightingIntegration.AddedGlow` returns: the game's `GroundGlowAt` with searchlights minus the same call without them. For the second call, a flag for the current thread makes the `GlowGrid` patch leave the value alone. Code that sets this flag must put back the value it found, in a `finally` block or a finalizer, because the uses can nest. The game therefore works out both values, and there is no copy of its formula to keep in step. A cell without searchlight light returns early.
 
 The part can run wherever the stat is read, for example for the info card, for gear or for a pawn off the map. It keeps no state, so there is nothing to save or clean up. If the `GlowGrid` patches fail, there is no contrast and the stat stays as it is.
 
@@ -54,7 +54,7 @@ The tower's lamp is drawn north of its cell (`DrawnHeadOffset`), because the pic
 1. Below pawns: the lit ground, and the light in the air where it is low.
 2. Above the tower: the light in the air where it is higher than people and walls (`AboveFrom` and `AboveTo` in `Shaders/DS_Beam.frag.glsl`). Without this pass, the beam looks cut where it crosses a wall on screen.
 
-The map mesh holds the tower's mast. `Building_SearchlightTower.DrawHead` draws the part above the cell again over pawns, then the head and, while the lamp is on, the bright lens. The head turns to the beam's direction on screen, which differs from `AimHeading`. The tower's pictures are square because the build menu gives an icon the proportions of `drawSize`. The icons and blueprint pictures of both lights show the base and head together, so remake them when either part's art changes. The blueprint has a picture for each direction, which also shows the control box, and the placement preview uses it too. A minified turret has its own picture without the box (`Building_Searchlight.Graphic`), because the game would draw only the base.
+The map mesh holds the tower's mast. `Building_SearchlightTower.DrawHead` draws the part above the cell again over pawns, then the head and, while the lamp is on, the bright lens. `SearchlightTowerBaseLights` marks the base in the dark while the tower has power, also on standby. It is only a picture and adds no light to the map. Its two bright spots lie on the amber plates of `SearchlightTower`, so remake it when those move. The head turns to the beam's direction on screen, which differs from `AimHeading`. The tower's pictures are square because the build menu gives an icon the proportions of `drawSize`. The icons and blueprint pictures of both lights show the base and head together, so remake them when either part's art changes. The blueprint has a picture for each direction, which also shows the control box, and the placement preview uses it too. A minified turret has its own picture without the box (`Building_Searchlight.Graphic`), because the game would draw only the base.
 
 The buildings rotate, but their pictures must not. `drawRotated` off keeps them upright, and `allowFlip` off keeps the game from mirroring them when they face west.
 
@@ -86,7 +86,7 @@ Line of sight is separate. The turret's detection, alerts and manual targets use
 
 ## Rotation and moving
 
-`aimHeading`, `fixedHeading` and `patrolHeading` are compass directions while a light is on a map. Off the map they are relative to the way the building faces, so `SpawnSetup` adds the building's rotation. `DeSpawn` sets them to 0, which points a new or reinstalled light the way it faces. For a gravship it subtracts the old rotation instead, so the aim turns with the ship. This needs no extra saved state. The game does not save its own mark for things on a gravship, so do not test `BeingTransportedOnGravship` when spawning.
+`aimHeading`, `fixedHeading` and `patrolHeading` are compass directions while a light is on a map. Off the map they are relative to the way the building faces, so `SpawnSetup` adds the building's rotation. `DeSpawn` sets them to 0, which points a new or reinstalled light the way it faces. For a gravship it subtracts the old rotation instead, so the aim turns with the ship. `TurnAim` does both, so a new heading must be added there. This needs no extra saved state. The game does not save its own mark for things on a gravship, so do not test `BeingTransportedOnGravship` when spawning.
 
 The game also ticks a minified building, so `Tick` returns early when the light is not on a map.
 

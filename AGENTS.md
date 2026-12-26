@@ -4,7 +4,7 @@ These instructions apply throughout the RimWorld mod unless a nearer `AGENTS.md`
 
 - [README.md](README.md) for player-facing behavior, building and packaging
 - [Source/README.md](Source/README.md) before changing code
-- the `README.md` in a test folder, where there is one, before running or changing that test
+- [Tests/README.md](Tests/README.md) and the `README.md` in a test folder, where there is one, before running or changing that test
 - [docs/README.md](docs/README.md) for current status, plans and verification records
 
 Update these guides in the same change when what they describe changes.
@@ -14,7 +14,7 @@ Update these guides in the same change when what they describe changes.
 - Create Unity meshes and textures only in the main-thread draw call.
 - Targeting, alerts and sweep code must not depend on rendering.
 - When changing state kept per map, check despawn, power loss and map removal.
-- Saving and loading within the current version must keep working. The mod is unreleased, so saves from earlier versions need no support and no migration code.
+- Saves made with version 0.1.0 or later must keep loading in every later version, with each light's settings intact. When renaming or removing a saved field, an enum value or a Def, add code that reads the old one, and check it with a save made by the released version. Saves from before 0.1.0 need no support.
 - Shipped builds must not contain the optics profiler. Put its call sites inside `#if OPTICS_PROFILER`.
 - Keep player-facing strings synchronized in `Languages/English` and `Languages/Korean`.
 
@@ -33,15 +33,15 @@ Update these guides in the same change when what they describe changes.
 
 ## Build and package
 
-Run `.\build.ps1` and then `.\package.ps1` in PowerShell from the mod root. The mod supports RimWorld 1.7 only. [README.md](README.md#build) covers other game locations and Harmony. Rebuild the DLL after changing code in `Source`.
+Run `.\build.ps1` in PowerShell from the repository root after changing code in `Source`. It builds the DLL and packages the mod. After changing only Defs, languages, textures or shaders, run `.\package.ps1`. The mod supports RimWorld 1.7 only. [README.md](README.md#build) covers other game locations, Harmony and releases.
 
-Do not put the packaged copy from `dist` in the game's `Mods` folder beside this checkout. The runners reject a second mod with the same package ID. Game, Harmony and optional-mod assemblies are references only and are not distributed.
+The game loads and the runners test only `dist/DirectedSearchlights`, which `.\install.ps1` links into the game's `Mods` folder. Keep the repository itself outside `Mods`. The runners reject an outdated package and a second mod with the same package ID. The version is `modVersion` in `About/About.xml`, and the DLL takes it from there. Game, Harmony and optional-mod assemblies are references only and are not distributed.
 
 ## Choose verification by change
 
-Set `$game` to the same RimWorld installation used for the build. Build the DLL first.
+Set `$game` to the same RimWorld installation used for the build. Build or package first.
 
-| Change | Check from the mod root |
+| Change | Check from the repository root |
 | --- | --- |
 | Beam math or grid traversal | `dotnet run --project Tests/Geometry/GeometryTests.csproj -c Release` |
 | Tracking, standby, power or save/load | `Tests/Scenarios/Run-Scenarios.ps1 -RimWorldPath $game` |
@@ -64,20 +64,3 @@ Use the existing harness runners and their isolated save-data profiles. Keep the
 Start branches from `develop` and open pull requests against `develop`. `master` only receives merges from it.
 
 Keep changes scoped and preserve unrelated worktree edits. Do not run builds or harnesses at the same time when they write to the same outputs or staging junction.
-
-This section is the user's standing, explicit request to use subagents in this repository; no further request is needed. Delegate to the named role when a task needs a search across several files, a game API comparison, or a separate compatibility fixture. Handle single-file edits and quick lookups directly.
-
-Delegate bounded, independent questions, such as comparing a game API across versions or running a separate compatibility fixture. The main session splits the work, decides what evidence is needed, combines the results and runs the final checks. It also keeps decisions that cross sources or change simulation semantics.
-
-The repository defines the same roles for each tool, with the model and reasoning effort set in each file: [`.codex/agents`](.codex/agents) for Codex and [`.claude/agents`](.claude/agents) for Claude Code.
-
-| Role | Use for |
-| --- | --- |
-| `lookup` | Finding files, symbols and usages, extraction, inventories and simple log classification |
-| `analyst` | A clear question over a narrow set of evidence, or a very small, fully specified edit |
-| `implementer` | Ordinary implementation, refactoring, tests and debugging in a bounded area. The default for code changes |
-| `implementer-deep` | A well-scoped task where `implementer` fell short or several causes or designs must be compared |
-| `integrator` | Broad changes across subsystems, API or abstraction choices with wide effects, or repeated missed context |
-| `specialist` | Stubborn cross-cutting bugs, complex migrations and subtle stateful behavior beyond `integrator` |
-
-Start with the cheapest role that can do the task reliably. When a result falls short, use `implementer-deep` if it needed more checking and `integrator` if it missed context. When a tool or model is unavailable, keep the same division of work with what is available. Change a role in both folders together.

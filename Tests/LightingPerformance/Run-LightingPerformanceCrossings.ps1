@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$RimWorldPath = $env:RIMWORLD_DIR,
+    [string]$RimWorldPath,
     [string]$HarmonyPath,
     [string]$ModPath,
     [ValidatePattern('^[A-Za-z0-9_-]{1,64}$')][string]$Seed = 'SearchlightPawnCrossings',
@@ -12,14 +12,11 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-if (!$RimWorldPath) { $RimWorldPath = Join-Path $PSScriptRoot '../../../..' }
 # The harness source always comes from this worktree; ModPath selects the package and DLL under test.
-if (!$ModPath) { $ModPath = Join-Path $PSScriptRoot '../..' }
-$game = (Resolve-Path -LiteralPath $RimWorldPath).Path
-$mod = (Resolve-Path -LiteralPath $ModPath).Path
-$version = Get-Content -LiteralPath (Join-Path $game 'Version.txt') -TotalCount 1
-if ($version -notmatch '^1\.7\.') { throw "Expected RimWorld 1.7, found $version" }
 . (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')
+$game = Find-RimWorld $RimWorldPath
+$mod = if ($ModPath) { (Resolve-Path -LiteralPath $ModPath).Path } else { Get-VerifiedPackage }
+$version = Get-Content -LiteralPath (Join-Path $game 'Version.txt') -TotalCount 1
 $assembly = Get-SearchlightAssemblyPath $mod
 $expectedMvid = Get-AssemblyMvid $assembly -AllowProfiler:($PSBoundParameters.ContainsKey('ModPath'))
 $workloads = @('CrossingStationary', 'CrossingRotating', 'CrossingTracking')

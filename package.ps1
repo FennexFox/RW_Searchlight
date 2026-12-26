@@ -1,4 +1,5 @@
-# Copies the files players need to dist/DirectedSearchlights. Run build.ps1 first.
+# Copies the files players need to dist/DirectedSearchlights, which is the folder the game loads.
+# build.ps1 runs this too. Run it alone after changing only Defs, languages, textures or shaders.
 [CmdletBinding()]
 param()
 $ErrorActionPreference = 'Stop'
@@ -29,8 +30,15 @@ try {
     }
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LICENSE') -Destination $staging
     & (Join-Path $PSScriptRoot 'Tests/VerifyPackage.ps1') -PackagePath $staging
-    if (Test-Path -LiteralPath $package) { Remove-Item -LiteralPath $package -Recurse -Force }
-    Move-Item -LiteralPath $staging -Destination $package
+    $old = "$package.old"
+    if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Recurse -Force }
+    if (Test-Path -LiteralPath $package) {
+        # Renaming fails as a whole when a file is in use, so a running game never leaves half a package.
+        try { [IO.Directory]::Move($package, $old) }
+        catch { throw "Could not replace $package. Close the game and try again. $_" }
+    }
+    [IO.Directory]::Move($staging, $package)
+    if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Recurse -Force }
 }
 finally {
     if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }

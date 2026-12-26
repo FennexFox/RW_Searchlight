@@ -1,9 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
   <name>Directed Searchlights</name>
-  <author>Directed Searchlights contributors</author>
+  <author>AnotherFireFox</author>
   <packageId>DirectedSearchlights.Searchlight</packageId>
-  <description>Adds powered, directional searchlights for illuminating the colony.</description>
+  <modVersion>0.1.0</modVersion>
+  <description>Adds two powered searchlights that sweep the dark, track hostiles and light them up.
+
+BUILDINGS (Security category, after Advanced Lights)
+- Searchlight turret: works under a roof. Walls and closed doors stop its beam.
+- Searchlight tower: must stand outdoors. It shines over walls, leaving a dark strip behind them, and can detect unroofed enemies behind cover.
+
+FEATURES
+- Three modes: hold one direction, sweep a sector you set, or search all around. Lights track enemies up to 60 cells away.
+- The beam is a cone of light. Walls, cover and pawns cast shadows in it.
+- Pawns in the beam count as lit for the game.
+- Several lights can spread over different targets or gather on one.
+- Lights can stay on, run only at night, or wake when they detect an enemy.
+- Detected enemies are marked on screen. A sound is optional.
+- Until Gun Turrets is researched, a colonist has to operate a light that searches for enemies. After that, lights work by themselves.
+
+COMPATIBILITY
+- Requires Harmony. RimWorld 1.7 only.
+- Combat Extended (optional): gunfire suppresses lit enemies more easily. You can adjust this or turn it off.
+- Atmosphere Overhaul (optional): night-only lights follow local sunrise and sunset.
+
+In-game text: English and Korean.
+
+한국어: 어둠 속을 훑으며 적을 찾아 비추는 탐조등 포탑과 탐조등 타워를 추가합니다. 한국어를 지원하며 Harmony가 필요합니다.
+
+Source code and bug reports: https://github.com/FennexFox/RW_Searchlight
+Support: https://ko-fi.com/fennexfox</description>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>

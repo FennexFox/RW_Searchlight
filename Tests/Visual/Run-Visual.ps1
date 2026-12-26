@@ -4,14 +4,14 @@ param(
     [switch]$EagerBaseline,
     [switch]$Rotating,
     [int]$TimeoutSeconds = 180,
-    [string]$RimWorldPath = (Join-Path $PSScriptRoot '..\..\..\..')
+    [string]$RimWorldPath
 )
 $ErrorActionPreference = 'Stop'
 if ($EagerBaseline -and !$RenderedPerformance) { throw '-EagerBaseline requires -RenderedPerformance.' }
 if ($Rotating -and !$RenderedPerformance) { throw '-Rotating requires -RenderedPerformance.' }
-$game = (Resolve-Path -LiteralPath $RimWorldPath).Path
-$mod = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 . (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')
+$game = Find-RimWorld $RimWorldPath
+$mod = Get-VerifiedPackage
 . (Join-Path $PSScriptRoot '../DiagnosticBuild.ps1')
 $exe = Join-Path $game 'RimWorld.exe'
 if (!(Test-Path -LiteralPath $exe -PathType Leaf) -or
@@ -53,13 +53,13 @@ if ($LASTEXITCODE -ne 0) { throw 'Visual harness build failed' }
 $junction = Join-Path $game 'Mods/SearchlightVisualHarness'
 if (Test-Path -LiteralPath $junction) { throw "Refusing to replace existing path: $junction" }
 $createdHarnessJunction = $false
-$checkoutJunction = $null
+$packageJunction = $null
 $process = $null
 $shippedAssembly = $null
 try {
-    if ($RenderedPerformance) { $shippedAssembly = Install-DiagnosticAssembly $mod $game '' $profile }
+    if ($RenderedPerformance) { $shippedAssembly = Install-DiagnosticAssembly (Join-Path $PSScriptRoot '../..') $mod $game '' $profile }
     $expectedMvid = Get-AssemblyMvid (Join-Path $mod 'Assemblies/DirectedSearchlights.dll') -AllowProfiler:$RenderedPerformance
-    $checkoutJunction = Add-SearchlightCheckoutToGame $game $mod 'SearchlightVisualMod'
+    $packageJunction = Add-PackageToGame $game $mod 'SearchlightVisualMod'
     New-Item -ItemType Junction -Path $junction -Target $harness | Out-Null
     $createdHarnessJunction = $true
     Write-Output "Profile: $profile"
@@ -109,7 +109,7 @@ finally {
             }
             [IO.Directory]::Delete($junction, $false)
         }
-        Remove-SearchlightCheckoutJunction $checkoutJunction
+        Remove-ModJunction $packageJunction
     }
     finally { Restore-ShippedAssembly $shippedAssembly }
 }

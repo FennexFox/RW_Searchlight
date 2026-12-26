@@ -29,8 +29,13 @@ namespace SearchlightScenarioHarness
 
         private static void BeginPlacement()
         {
-            // The mortar needs firm ground, which a random map may not have here.
-            foreach (IntVec3 cell in CellRect.CenteredOn(origin, 4)) Find.CurrentMap.terrainGrid.SetTerrain(cell, TerrainDefOf.Soil);
+            // The mortar needs firm ground without rock, which a random map may not have here. It reaches farther west than
+            // the ground that Setup clears.
+            foreach (IntVec3 cell in CellRect.CenteredOn(origin, 4))
+            {
+                cell.GetEdifice(Find.CurrentMap)?.Destroy(DestroyMode.Vanish);
+                Find.CurrentMap.terrainGrid.SetTerrain(cell, TerrainDefOf.Soil);
+            }
             worker = SpawnProbe(origin + new IntVec3(-2, 0, -12));
             foreach (string name in new[] { "DS_SearchlightTurret", "DS_SearchlightTower" })
                 foreach (Rot4 rot in Rot4.AllRotations) CheckPlacement(ThingDef.Named(name), rot);
