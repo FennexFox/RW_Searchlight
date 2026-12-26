@@ -4,7 +4,7 @@ These instructions apply throughout the RimWorld mod unless a nearer `AGENTS.md`
 
 - [README.md](README.md) for player-facing behavior, building and packaging
 - [Source/README.md](Source/README.md) before changing code
-- the `README.md` in a test folder, where there is one, before running or changing that test
+- [Tests/README.md](Tests/README.md) and the `README.md` in a test folder, where there is one, before running or changing that test
 - [docs/README.md](docs/README.md) for current status, plans and verification records
 
 Update these guides in the same change when what they describe changes.
@@ -64,20 +64,3 @@ Use the existing harness runners and their isolated save-data profiles. Keep the
 Start branches from `develop` and open pull requests against `develop`. `master` only receives merges from it.
 
 Keep changes scoped and preserve unrelated worktree edits. Do not run builds or harnesses at the same time when they write to the same outputs or staging junction.
-
-This section is the user's standing, explicit request to use subagents in this repository; no further request is needed. Delegate to the named role when a task needs a search across several files, a game API comparison, or a separate compatibility fixture. Handle single-file edits and quick lookups directly.
-
-Delegate bounded, independent questions, such as comparing a game API across versions or running a separate compatibility fixture. The main session splits the work, decides what evidence is needed, combines the results and runs the final checks. It also keeps decisions that cross sources or change simulation semantics.
-
-The repository defines the same roles for each tool, with the model and reasoning effort set in each file: [`.codex/agents`](.codex/agents) for Codex and [`.claude/agents`](.claude/agents) for Claude Code.
-
-| Role | Use for |
-| --- | --- |
-| `lookup` | Finding files, symbols and usages, extraction, inventories and simple log classification |
-| `analyst` | A clear question over a narrow set of evidence, or a very small, fully specified edit |
-| `implementer` | Ordinary implementation, refactoring, tests and debugging in a bounded area. The default for code changes |
-| `implementer-deep` | A well-scoped task where `implementer` fell short or several causes or designs must be compared |
-| `integrator` | Broad changes across subsystems, API or abstraction choices with wide effects, or repeated missed context |
-| `specialist` | Stubborn cross-cutting bugs, complex migrations and subtle stateful behavior beyond `integrator` |
-
-Start with the cheapest role that can do the task reliably. When a result falls short, use `implementer-deep` if it needed more checking and `integrator` if it missed context. When a tool or model is unavailable, keep the same division of work with what is available. Change a role in both folders together.
