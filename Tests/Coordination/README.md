@@ -3,10 +3,9 @@
 Build the package for the installed game before running the fixture. `build.ps1`
 and the runner accept RimWorld 1.7.
 For an alternate installation, use the same game directory for both commands.
-The runner links this checkout into that game's Mods folder when it is not
-already installed. It verifies that each phase loaded the assembly MVID from
-this checkout. Build the matching package first so the checked assembly is
-current.
+The runner links the package into that game's Mods folder when `install.ps1` has not
+done so. It stops when the package is out of date, and verifies that each phase loaded
+the package's DLL.
 
 ```powershell
 $game = 'C:\Games\RimWorld'

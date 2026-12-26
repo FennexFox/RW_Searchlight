@@ -1,6 +1,6 @@
 param(
     [int]$TimeoutSeconds = 420,
-    [string]$RimWorldPath = $env:RIMWORLD_DIR,
+    [string]$RimWorldPath,
     [switch]$AtmosphereOverhaul,
     [switch]$Placement,
     [switch]$Operator
@@ -8,12 +8,10 @@ param(
 $ErrorActionPreference = 'Stop'
 if (([int][bool]$AtmosphereOverhaul + [int][bool]$Placement + [int][bool]$Operator) -gt 1) { throw 'Run -AtmosphereOverhaul, -Placement and -Operator separately.' }
 $scenarioDir = (Resolve-Path -LiteralPath $PSScriptRoot).Path
-$modDir = (Resolve-Path -LiteralPath (Join-Path $scenarioDir '..\..')).Path
-. (Join-Path $scenarioDir '../RunnerModStaging.ps1')
-if (!$RimWorldPath) { $RimWorldPath = Join-Path $modDir '..\..' }
-$gameDir = (Resolve-Path -LiteralPath $RimWorldPath).Path
+. (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')
+$gameDir = Find-RimWorld $RimWorldPath
+$modDir = Get-VerifiedPackage
 $version = Get-Content -LiteralPath (Join-Path $gameDir 'Version.txt') -TotalCount 1
-if ($version -notmatch '^1\.7\.') { throw "Expected RimWorld 1.7, found $version" }
 $gameVersion = '1.7'
 $exe = Join-Path $gameDir 'RimWorld.exe'
 if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "RimWorld executable missing: $exe" }
@@ -52,9 +50,9 @@ $xml = "<?xml version=`"1.0`" encoding=`"utf-8`"?>`r`n<ModsConfigData>`r`n  <ver
 $modsDir = (Resolve-Path -LiteralPath (Join-Path $gameDir 'Mods')).Path
 $junctions = @{}
 $targets = @{ (Join-Path $modsDir 'SearchlightScenarioHarness') = $harnessDir }
-$checkoutJunction = $null
+$packageJunction = $null
 try {
-    $checkoutJunction = Add-SearchlightCheckoutToGame $gameDir $modDir 'SearchlightScenarioMod'
+    $packageJunction = Add-PackageToGame $gameDir $modDir 'SearchlightScenarioMod'
     foreach ($junction in $targets.Keys) {
         if (Test-Path -LiteralPath $junction) { throw "Refusing to replace existing path: $junction" }
         New-Item -ItemType Junction -Path $junction -Target $targets[$junction] | Out-Null
@@ -126,5 +124,5 @@ finally {
         }
         [IO.Directory]::Delete($junction, $false)
     }
-    Remove-SearchlightCheckoutJunction $checkoutJunction
+    Remove-ModJunction $packageJunction
 }

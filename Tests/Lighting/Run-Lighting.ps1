@@ -7,19 +7,17 @@ param(
     [switch]$PawnShadows,
     [switch]$Heights,
     [ValidateRange(1, 3600)][int]$TimeoutSeconds = 240,
-    [string]$RimWorldPath = $env:RIMWORLD_DIR
+    [string]$RimWorldPath
 )
 $ErrorActionPreference = 'Stop'
 if (@($Gameplay, $Lifecycle, $PatchFailure, $PawnShadows, $Heights | Where-Object { $_ }).Count -gt 1) {
     throw 'Gameplay, lifecycle, patch failure, pawn shadow and height fixtures run separately.'
 }
-if (!$RimWorldPath) { $RimWorldPath = Join-Path $PSScriptRoot '../../../..' }
-$game = (Resolve-Path -LiteralPath $RimWorldPath).Path
-$mod = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')
+$game = Find-RimWorld $RimWorldPath
+$mod = Get-VerifiedPackage
 
 $version = Get-Content -LiteralPath (Join-Path $game 'Version.txt') -TotalCount 1
-if ($version -notmatch '^1\.7\.') { throw "Expected RimWorld 1.7, found $version" }
 $gameVersion = '1.7'
 $exe = Join-Path $game 'RimWorld.exe'
 if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Game executable missing: $exe" }
@@ -97,10 +95,10 @@ function Invoke-LightingGame([string]$Phase) {
 }
 
 $link = Join-Path $game "Mods/SearchlightLightingHarness-$fixtureId"
-$checkoutJunction = $null
+$packageJunction = $null
 $harnessJunction = $null
 try {
-    $checkoutJunction = Add-SearchlightCheckoutToGame $game $mod "SearchlightLightingMod-$fixtureId"
+    $packageJunction = Add-PackageToGame $game $mod "SearchlightLightingMod-$fixtureId"
     New-Item -ItemType Junction -Path $link -Target $harness | Out-Null
     $harnessJunction = @{ Path = $link; Target = $harness }
     $autostart = Join-Path $saves 'autostart.rws'
@@ -111,6 +109,6 @@ try {
     Invoke-LightingGame 'reload'
 }
 finally {
-    try { Remove-SearchlightCheckoutJunction $harnessJunction }
-    finally { Remove-SearchlightCheckoutJunction $checkoutJunction }
+    try { Remove-ModJunction $harnessJunction }
+    finally { Remove-ModJunction $packageJunction }
 }

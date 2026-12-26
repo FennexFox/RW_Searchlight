@@ -1,15 +1,13 @@
 [CmdletBinding()]
 param(
-    [string]$RimWorldPath = $env:RIMWORLD_DIR,
+    [string]$RimWorldPath,
     [ValidateRange(1, 3600)][int]$TimeoutSeconds = 420
 )
 $ErrorActionPreference = 'Stop'
-$mod = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 . (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')
-if (!$RimWorldPath) { $RimWorldPath = Join-Path $PSScriptRoot '../../../..' }
-$game = (Resolve-Path -LiteralPath $RimWorldPath).Path
+$game = Find-RimWorld $RimWorldPath
+$mod = Get-VerifiedPackage
 $version = Get-Content -LiteralPath (Join-Path $game 'Version.txt') -TotalCount 1
-if ($version -notmatch '^1\.7\.') { throw "Expected RimWorld 1.7, found $version" }
 $gameVersion = '1.7'
 $exe = Join-Path $game 'RimWorld.exe'
 if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Game executable missing: $exe" }
@@ -84,10 +82,10 @@ function Invoke-CoordinationGame([string]$Phase) {
 
 $junction = Join-Path $game 'Mods/SearchlightCoordinationHarness'
 if (Test-Path -LiteralPath $junction) { throw "Refusing to replace existing path: $junction" }
-$checkoutJunction = $null
+$packageJunction = $null
 $harnessJunctionCreated = $false
 try {
-    $checkoutJunction = Add-SearchlightCheckoutToGame $game $mod 'SearchlightCoordinationMod'
+    $packageJunction = Add-PackageToGame $game $mod 'SearchlightCoordinationMod'
     New-Item -ItemType Junction -Path $junction -Target $harness | Out-Null
     $harnessJunctionCreated = $true
     $autostart = Join-Path $saves 'autostart.rws'
@@ -106,6 +104,6 @@ finally {
         }
     }
     finally {
-        Remove-SearchlightCheckoutJunction $checkoutJunction
+        Remove-ModJunction $packageJunction
     }
 }

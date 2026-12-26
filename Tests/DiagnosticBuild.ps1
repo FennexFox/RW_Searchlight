@@ -1,11 +1,12 @@
-# The shipped DLL has no optics profiler. Profiled runs need one, and the game loads the checkout,
+# The shipped DLL has no optics profiler. Profiled runs need one, and the game loads the package,
 # so these functions put a diagnostic build in its place and restore the original afterwards.
+# Checkout has the source, ModFolder the DLL that the game loads.
 # Dot-source RunnerModStaging.ps1 first.
 
 function Install-DiagnosticAssembly {
-    param([string]$Checkout, [string]$GameDir, [string]$HarmonyAssembly, [string]$WorkDir)
+    param([string]$Checkout, [string]$ModFolder, [string]$GameDir, [string]$HarmonyAssembly, [string]$WorkDir)
 
-    $installed = Get-SearchlightAssemblyPath $Checkout
+    $installed = Get-SearchlightAssemblyPath $ModFolder
     if (Test-HasOpticsProfiler $installed) {
         Write-Warning "$installed already contains the optics profiler and is used as it is."
         return $null
