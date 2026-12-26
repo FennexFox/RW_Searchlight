@@ -1,6 +1,6 @@
 # Test guide
 
-[AGENTS.md](../AGENTS.md#choose-verification-by-change) lists the check for each kind of change. The guides in the test folders describe the switches. `Tests/Geometry` is the only suite that runs without the game.
+[AGENTS.md](../AGENTS.md#choose-verification-by-change) lists the check for each kind of change. The guides in the test folders describe the switches. `Tests/Geometry` is the only suite that runs without the game. The others test the package in `dist/DirectedSearchlights` and stop when it is out of date, so run `build.ps1` or `package.ps1` first.
 
 ## Writing a check in the game
 

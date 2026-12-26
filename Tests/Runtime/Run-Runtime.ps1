@@ -3,12 +3,12 @@ param(
     [int]$TimeoutSeconds = 420,
     [switch]$NoReload,
     [switch]$UseVanillaWeather,
-    [string]$RimWorldDir = (Join-Path $PSScriptRoot '..\..\..\..')
+    [string]$RimWorldDir
 )
 $ErrorActionPreference = 'Stop'
-$game = (Resolve-Path -LiteralPath $RimWorldDir).Path
-$mod = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 . (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')
+$game = Find-RimWorld $RimWorldDir
+$mod = Get-VerifiedPackage
 $exe = Join-Path $game 'RimWorld.exe'
 if (!(Test-Path -LiteralPath $exe -PathType Leaf) -or
     !(Test-Path -LiteralPath (Join-Path $game 'Assembly-CSharp.dll') -PathType Leaf)) {
@@ -20,7 +20,6 @@ $harnessSource = Join-Path $PSScriptRoot 'HarnessMod'
 $variant = if ($UseVanillaWeather) { "$Case-vanillaweather" } else { $Case }
 $testPackage = "searchlight.runtimeharness.$($variant.Replace('-', '.'))"
 $link = Join-Path $game "Mods/SearchlightRuntimeHarness-$variant"
-if (-not $PSScriptRoot.StartsWith($mod + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'Harness escaped Searchlight workspace' }
 $profile = Join-Path $env:TEMP ('SearchlightRuntime-' + $variant + '-' + [guid]::NewGuid().ToString('N'))
 $config = Join-Path $profile 'Config'
 New-Item -ItemType Directory -Path $config -Force | Out-Null
@@ -50,10 +49,10 @@ $items = ($mods | ForEach-Object { '    <li>' + $_ + '</li>' }) -join "`r`n"
 $xml = "<?xml version=`"1.0`" encoding=`"utf-8`"?>`r`n<ModsConfigData>`r`n  <version>$gameVersion</version>`r`n  <activeMods>`r`n$items`r`n  </activeMods>`r`n</ModsConfigData>`r`n"
 [IO.File]::WriteAllText((Join-Path $config 'ModsConfig.xml'), $xml, [Text.UTF8Encoding]::new($false))
 $createdLink = $false
-$checkoutJunction = $null
+$packageJunction = $null
 $proc = $null
 try {
-    $checkoutJunction = Add-SearchlightCheckoutToGame $game $mod "SearchlightRuntimeMod-$variant"
+    $packageJunction = Add-PackageToGame $game $mod "SearchlightRuntimeMod-$variant"
     if (Test-Path -LiteralPath $link) { throw "Refusing to replace existing path: $link" }
     New-Item -ItemType Junction -Path $link -Target $resolvedHarness | Out-Null
     $createdLink = $true
@@ -91,5 +90,5 @@ finally {
         if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0 -or $item.Target -ne $resolvedHarness) { throw "Unexpected harness link target; left intact: $link" }
         [IO.Directory]::Delete($link, $false)
     }
-    Remove-SearchlightCheckoutJunction $checkoutJunction
+    Remove-ModJunction $packageJunction
 }

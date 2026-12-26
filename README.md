@@ -9,7 +9,7 @@ The mod includes English and Korean in-game text.
 
 ## Installation and controls
 
-This folder is the mod root. The mod requires
+To play from this repository, [build and link the mod](#build). It requires
 [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077).
 Enable Harmony and **Directed Searchlights** in RimWorld's Mods menu, with
 Harmony first, and restart the game. The mod includes a built assembly. After
@@ -287,53 +287,59 @@ less brightly.
 
 ## Build
 
-On Windows, install the .NET 10 SDK. The supported build targets RimWorld 1.7.
-
-Run from PowerShell in this mod folder:
+On Windows, install the .NET 10 SDK, RimWorld 1.7 and Harmony. Keep this repository
+outside the game's `Mods` folder, and run these from PowerShell in it:
 
 ```powershell
 .\build.ps1
-# When the game is installed somewhere other than the default location:
-.\build.ps1 -RimWorldPath 'D:\SteamLibrary\steamapps\common\RimWorld'
+.\install.ps1
 ```
 
-Harmony is a build reference. The build finds it in the game's `Mods/Harmony`
-folder or in the Steam Workshop folder. Pass `-HarmonyPath` with the path of
-its `0Harmony.dll` when it is elsewhere.
+`build.ps1` writes `Assemblies/DirectedSearchlights.dll` and then runs `package.ps1`.
+That script copies only the files players need to `dist/DirectedSearchlights` and checks
+the copy with `Tests/VerifyPackage.ps1`. `install.ps1` links that folder into the game as
+`Mods/Searchlight`. The link is needed once. So the game, the checks and the Workshop all
+use the same files.
 
-The script checks that the selected game installation is RimWorld 1.7 and
-writes `Assemblies/DirectedSearchlights.dll`. Make building
-Def changes in `Defs`. Game and Harmony assemblies are not distributed with
-the mod.
+- After changing code, run `build.ps1`. After changing only Defs, languages, textures or
+  shaders, `package.ps1` is enough. Close the game first.
+- `.\install.ps1 -Remove` removes the link and leaves the files alone.
+- The scripts look for RimWorld in your Steam libraries. For another copy, pass
+  `-RimWorldPath` or set `RIMWORLD_DIR`.
+- The build finds Harmony in the game's `Mods/Harmony` folder or in the Steam Workshop
+  folder. Otherwise pass `-HarmonyPath` with the path of its `0Harmony.dll`.
 
-### Release package
+Game and Harmony assemblies are not distributed with the mod.
 
-```powershell
-.\package.ps1
-```
+### Release
 
-After a build, this copies `About`, `Assemblies`, `Defs`, `Languages`,
-`Patches`, `Shaders`, `Textures` and `LICENSE` to `dist/DirectedSearchlights` and
-checks the result with `Tests/VerifyPackage.ps1`. The game uploads a mod's whole folder to the
-Workshop, so upload the packaged copy. Keep it out of a `Mods` folder that also
-contains this checkout, because both have the same package ID.
+1. Set the new version in `modVersion` in `About/About.xml` and run `build.ps1`. The DLL
+   takes its version from there. Run the checks and commit the DLL.
+2. Merge `develop` into `master`, and push a tag with the same version, such as `v0.1.0`,
+   on `master`. GitHub then packages that commit and attaches the zip to a new release.
+   Versions that start with 0 are marked as pre-releases. GitHub has no game files, so it
+   uses the committed DLL.
+3. Check out the tag, run `package.ps1` and upload the mod to the Workshop from the
+   game's mod list.
 
-The first upload writes `About/PublishedFileId.txt` in the uploaded folder. If
-you uploaded from a copy elsewhere, copy that file to `About` in this checkout.
-If you uploaded from `dist/DirectedSearchlights`, the next `package.ps1` run
-copies it. Commit the file so that later releases update the same Workshop item.
+The game sends the description in `About.xml` only with the first upload. Later changes
+to the text have to be made on the Workshop page.
+
+The first upload writes `About/PublishedFileId.txt` in `dist/DirectedSearchlights`. The
+next `package.ps1` run copies it to `About` here. Commit it, so that later releases update
+the same Workshop item.
 
 ## Contributing
 
 Work starts from the `develop` branch, and pull requests go to `develop`. `master`
-only receives merges from it. Clone the repository into the game's `Mods` folder, so
-that the scripts find the game and you can play with your changes:
+only receives merges from it. Clone the repository anywhere except the game's `Mods`
+folder:
 
 ```powershell
-git clone -b develop https://github.com/FennexFox/RW_Searchlight.git Searchlight
+git clone -b develop https://github.com/FennexFox/RW_Searchlight.git
 ```
 
-A clone elsewhere works too when you pass the game's folder to the scripts.
+Then [build and link the mod](#build) to play with your changes.
 
 - Read [AGENTS.md](AGENTS.md) first. Its rules and its table of checks for each kind
   of change apply to people as well as to coding agents. The

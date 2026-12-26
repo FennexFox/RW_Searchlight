@@ -3,6 +3,7 @@
   <name>Directed Searchlights</name>
   <author>AnotherFireFox</author>
   <packageId>DirectedSearchlights.Searchlight</packageId>
+  <modVersion>0.1.0</modVersion>
   <description>Adds two powered searchlights that sweep the dark, track hostiles and light them up.
 
 BUILDINGS (Security category, after Advanced Lights)

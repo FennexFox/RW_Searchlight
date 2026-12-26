@@ -4,7 +4,8 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>DirectedSearchlights</AssemblyName>
     <RootNamespace>DirectedSearchlights</RootNamespace>
-    <Version>0.1.0</Version>
+    <!-- The version is set in About.xml. -->
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../About/About.xml')), '(?&lt;=&lt;modVersion&gt;)[^&lt;]+'))</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <OutputPath>../Assemblies/</OutputPath>
     <DebugType>none</DebugType>
