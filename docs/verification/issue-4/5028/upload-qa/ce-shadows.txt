@@ -1,8 +1,8 @@
-RimWorld 1.7.5028 rev893 lighting profile: C:\Users\techn\AppData\Local\Temp\SearchlightLighting-ce-pawn-shadows-7242adaa6098421fa623646fc81eff5d
+RimWorld 1.7.5028 rev893 lighting profile: %TEMP%\SearchlightLighting-ce-pawn-shadows-7242adaa6098421fa623646fc81eff5d
 Mods: brrainz.harmony, ludeon.rimworld, CETeam.CombatExtended, DirectedSearchlights.Searchlight, searchlight.lightingharness
   蹂듭썝???꾨줈?앺듃瑜??뺤씤?섎뒗 以?..
   C:\Temp\RW_Searchlight_issue4_upload5028\Tests\Lighting\LightingHarness.csproj??瑜? 45諛由ъ큹 ?숈븞 蹂듭썝?덉뒿?덈떎.
-  LightingHarness -> C:\Users\techn\AppData\Local\Temp\SearchlightLighting-ce-pawn-shadows-7242adaa6098421fa623646fc81eff5d\HarnessMod\Assemblies\SearchlightLightingHarness.dll
+  LightingHarness -> %TEMP%\SearchlightLighting-ce-pawn-shadows-7242adaa6098421fa623646fc81eff5d\HarnessMod\Assemblies\SearchlightLightingHarness.dll
 
 鍮뚮뱶?덉뒿?덈떎.
     寃쎄퀬 0媛?

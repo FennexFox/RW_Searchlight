@@ -1,16 +1,16 @@
   복원할 프로젝트를 확인하는 중...
   C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Mods\RW_Searchlight\Tests\Scenarios\ScenarioHarness.csproj을(를) 50밀리초 동안 복원했습니다.
-  ScenarioHarness -> C:\Users\techn\AppData\Local\Temp\SearchlightScenarios-aac0e4e3d52b4ef0b461cd13b4bb9b5f\HarnessMod\Assemblies\SearchlightScenarioHarness.dll
+  ScenarioHarness -> %TEMP%\SearchlightScenarios-aac0e4e3d52b4ef0b461cd13b4bb9b5f\HarnessMod\Assemblies\SearchlightScenarioHarness.dll
 
 빌드했습니다.
     경고 0개
     오류 0개
 
 경과 시간: 00:00:01.08
-Profile: C:\Users\techn\AppData\Local\Temp\SearchlightScenarios-aac0e4e3d52b4ef0b461cd13b4bb9b5f
-fresh log: C:\Users\techn\AppData\Local\Temp\SearchlightScenarios-aac0e4e3d52b4ef0b461cd13b4bb9b5f\fresh-console.log
+Profile: %TEMP%\SearchlightScenarios-aac0e4e3d52b4ef0b461cd13b4bb9b5f
+fresh log: %TEMP%\SearchlightScenarios-aac0e4e3d52b4ef0b461cd13b4bb9b5f\fresh-console.log
 fresh exit code: 0
-current log: C:\Users\techn\AppData\Local\Temp\SearchlightScenarios-aac0e4e3d52b4ef0b461cd13b4bb9b5f\current-console.log
+current log: %TEMP%\SearchlightScenarios-aac0e4e3d52b4ef0b461cd13b4bb9b5f\current-console.log
 current exit code: 0
 2026-12-03T22:44:34.1332267Z created; game=1.7.5028; assembly=0.1.0.0; assemblyMvid=30f80380-47d4-4efd-8a3a-4c2fe5f06e2e
 2026-12-03T22:44:38.2136593Z new-game; map=(250, 1, 250)

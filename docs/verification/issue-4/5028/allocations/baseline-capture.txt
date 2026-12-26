@@ -10,9 +10,9 @@ started=2026-12-04T17:42:42.9022911+09:00; gate=exit=0 finished=2026-12-04T17:42
 "SHA256","9B9F047F6597B072585A9C2D3198C4E6FEC7E547AE829958BEA6DA9FE05DCBB6","C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Waylith.dll"
 "SHA256","60FC0DF782C791E7A5C983919B56CAC8287E3D6268439CF2CA3D4F1AEA29E0E5","C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Waylith.UnityCompat.dll"
 2026-12-04T17:43:14.7600904+09:00; gameRunnerExit=0
-profile=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-d9485240511a4082816a547c19cf912c
+profile=%TEMP%\SearchlightLightingPerformance-d9485240511a4082816a547c19cf912c
 "Algorithm","Hash","Path"
-"SHA256","2243B66AC984BF337004D78EE4BD5FA364B3F0BF216DD430CC57F4545EE986DB","C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-d9485240511a4082816a547c19cf912c\allocations.nettrace"
+"SHA256","2243B66AC984BF337004D78EE4BD5FA364B3F0BF216DD430CC57F4545EE986DB","%TEMP%\SearchlightLightingPerformance-d9485240511a4082816a547c19cf912c\allocations.nettrace"
 parserExit=0
 attached; pid=10252; bufferMiB=256
 stopping after two recorded samples
@@ -35,7 +35,7 @@ PreciseField	searchlight simulation	1	109328
 
 2026-12-04T08:42:57.4795302Z allocation-counter-control; status=passed; metric=threadAllocatedBytes; allocatedBytes=526304; expectedMinimumBytes=524288
 2026-12-04T08:42:57.4891219Z harness-created; assemblyMvid=30f80380-47d4-4efd-8a3a-4c2fe5f06e2e; warmupTicks=600; sampleTicks=2400; repeats=1; counts=10; workloads=CrossingRotating; pawnCount=50; opticsProfileRequested=False
-2026-12-04T08:43:05.3730300Z baseline-save; file=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-d9485240511a4082816a547c19cf912c\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPawnCrossings; startingTile=110898,0
+2026-12-04T08:43:05.3730300Z baseline-save; file=%TEMP%\SearchlightLightingPerformance-d9485240511a4082816a547c19cf912c\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPawnCrossings; startingTile=110898,0
 2026-12-04T08:43:05.3759267Z optics-profiler; requested=false; beamDiagnostics=enabled; flushCounter=available
 2026-12-04T08:43:05.4416775Z case; workload=CrossingRotating; lamps=10; mode=LegacyEndpoint; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=none; blockerPlacements=; receiverModel=none; mapId=0; mapSize=(250, 1, 250); origin=(95, 0, 156); tile=110898,0
 2026-12-04T08:43:05.4438411Z mode-set; mode=LegacyEndpoint

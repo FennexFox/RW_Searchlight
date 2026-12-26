@@ -61,6 +61,8 @@ Use the existing harness runners and their isolated save-data profiles. Keep the
 
 ## Working together
 
+Start branches from `develop` and open pull requests against `develop`. `master` only receives merges from it.
+
 Keep changes scoped and preserve unrelated worktree edits. Do not run builds or harnesses at the same time when they write to the same outputs or staging junction.
 
 This section is the user's standing, explicit request to use subagents in this repository; no further request is needed. Delegate to the named role when a task needs a search across several files, a game API comparison, or a separate compatibility fixture. Handle single-file edits and quick lookups directly.

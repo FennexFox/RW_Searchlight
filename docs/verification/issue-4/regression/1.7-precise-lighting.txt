@@ -1,8 +1,8 @@
-RimWorld 1.7.5028 rev893 lighting profile: C:\Users\techn\AppData\Local\Temp\SearchlightLighting-vanilla-precise-8c0eaf30382d4942a0ad3d6c952a64dc
+RimWorld 1.7.5028 rev893 lighting profile: %TEMP%\SearchlightLighting-vanilla-precise-8c0eaf30382d4942a0ad3d6c952a64dc
 Mods: brrainz.harmony, ludeon.rimworld, DirectedSearchlights.Searchlight, searchlight.lightingharness
   복원할 프로젝트를 확인하는 중...
   C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Mods\RW_Searchlight\Tests\Lighting\LightingHarness.csproj을(를) 53밀리초 동안 복원했습니다.
-  LightingHarness -> C:\Users\techn\AppData\Local\Temp\SearchlightLighting-vanilla-precise-8c0eaf30382d4942a0ad3d6c952a64dc\HarnessMod\Assemblies\SearchlightLightingHarness.dll
+  LightingHarness -> %TEMP%\SearchlightLighting-vanilla-precise-8c0eaf30382d4942a0ad3d6c952a64dc\HarnessMod\Assemblies\SearchlightLightingHarness.dll
 
 빌드했습니다.
     경고 0개

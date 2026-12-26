@@ -1,8 +1,8 @@
-RimWorld 1.7.5041 rev1065 lighting profile: C:\Users\techn\AppData\Local\Temp\SearchlightLighting-ce-pawn-shadows-6bd93ff291f24008a4dc5b4c4994e112
+RimWorld 1.7.5041 rev1065 lighting profile: %TEMP%\SearchlightLighting-ce-pawn-shadows-6bd93ff291f24008a4dc5b4c4994e112
 Mods: brrainz.harmony, ludeon.rimworld, CETeam.CombatExtended, DirectedSearchlights.Searchlight, searchlight.lightingharness
   복원할 프로젝트를 확인하는 중...
   C:\Program Files (x86)\Steam\steamapps\RimWorld_1.6\Mods\Searchlight\Tests\Lighting\LightingHarness.csproj을(를) 0.8밀리초 동안 복원했습니다.
-  LightingHarness -> C:\Users\techn\AppData\Local\Temp\SearchlightLighting-ce-pawn-shadows-6bd93ff291f24008a4dc5b4c4994e112\HarnessMod\Assemblies\SearchlightLightingHarness.dll
+  LightingHarness -> %TEMP%\SearchlightLighting-ce-pawn-shadows-6bd93ff291f24008a4dc5b4c4994e112\HarnessMod\Assemblies\SearchlightLightingHarness.dll
 
 빌드했습니다.
     경고 0개

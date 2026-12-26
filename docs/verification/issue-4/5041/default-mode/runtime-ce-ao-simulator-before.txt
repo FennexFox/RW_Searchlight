@@ -4,10 +4,10 @@
     오류 0개
 
 경과 시간: 00:00:00.36
-Profile: C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-both-b28ebbd55cdd4d0aa00c39c71c6bfe34
+Profile: %TEMP%\SearchlightRuntime-both-b28ebbd55cdd4d0aa00c39c71c6bfe34
 Mods: brrainz.harmony, ludeon.rimworld, CETeam.CombatExtended, acutus.AtmosphereOverhaul.release, DirectedSearchlights.Searchlight, searchlight.runtimeharness.both
 Exit code: 1
-2026-12-24T06:52:09.6711060Z harness-created; assemblyMvid=2a4ac36a-186d-427c-9542-ee7979f21963; game=Verse.Game; args="C:\Program Files (x86)\Steam\steamapps\common\RimWorld\RimWorld.dll" -quicktest -savedatafolder=C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-both-b28ebbd55cdd4d0aa00c39c71c6bfe34 -ds-result=C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-both-b28ebbd55cdd4d0aa00c39c71c6bfe34\runtime-results.txt -ds-natural-time -ds-require-ce
+2026-12-24T06:52:09.6711060Z harness-created; assemblyMvid=2a4ac36a-186d-427c-9542-ee7979f21963; game=Verse.Game; args="C:\Program Files (x86)\Steam\steamapps\common\RimWorld\RimWorld.dll" -quicktest -savedatafolder=%TEMP%\SearchlightRuntime-both-b28ebbd55cdd4d0aa00c39c71c6bfe34 -ds-result=%TEMP%\SearchlightRuntime-both-b28ebbd55cdd4d0aa00c39c71c6bfe34\runtime-results.txt -ds-natural-time -ds-require-ce
 2026-12-24T06:52:22.7183408Z new-game; map=Map-0-PlayerHome; elapsedMs=13047
 2026-12-24T06:53:19.1636331Z setup-begin; elapsedMs=69492
 2026-12-24T06:53:19.1695349Z open-fixture; origin=(146, 0, 144); elapsedMs=69498
@@ -25,12 +25,12 @@ Exit code: 1
    at Verse.GlowGrid.GetAccumulatedGlowAt(Int32 index, Boolean ignoreCavePlants) in Assembly-CSharp.dll:token 0x6001249+0x17
    at Verse.GlowGrid.GetAccumulatedGlowAt(IntVec3 c, Boolean ignoreCavePlants) in Assembly-CSharp.dll:token 0x6001248+0x0
    at Verse.GlowGrid.GroundGlowAt(IntVec3 c, Boolean ignoreCavePlants, Boolean ignoreSky) in Assembly-CSharp.dll:token 0x600124c+0x37
-   at SearchlightRuntimeHarness.RuntimeCheck.Baseline() in C:\Users\techn\AppData\Local\Temp\claude\s\277239593225\scratchpad\head\Tests\Runtime\RuntimeHarness.cs:line 221
-   at SearchlightRuntimeHarness.RuntimeCheck.GameComponentTick() in C:\Users\techn\AppData\Local\Temp\claude\s\277239593225\scratchpad\head\Tests\Runtime\RuntimeHarness.cs:line 126
+   at SearchlightRuntimeHarness.RuntimeCheck.Baseline() in %TEMP%\claude\s\277239593225\scratchpad\head\Tests\Runtime\RuntimeHarness.cs:line 221
+   at SearchlightRuntimeHarness.RuntimeCheck.GameComponentTick() in %TEMP%\claude\s\277239593225\scratchpad\head\Tests\Runtime\RuntimeHarness.cs:line 126
 2026-12-24T06:53:21.4275628Z FAIL; totalElapsedMs=71756
-Log: C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-both-b28ebbd55cdd4d0aa00c39c71c6bfe34\console.log
-Exception: C:\Users\techn\AppData\Local\Temp\claude\s\277239593225\scratchpad\head\Tests\Runtime\Run-Runtime.ps1:91
+Log: %TEMP%\SearchlightRuntime-both-b28ebbd55cdd4d0aa00c39c71c6bfe34\console.log
+Exception: %TEMP%\claude\s\277239593225\scratchpad\head\Tests\Runtime\Run-Runtime.ps1:91
 Line |
   91 |  … de -ne 0) { throw "Game exited $($proc.ExitCode); profile $profile" } …
      |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~에서
-     | Game exited 1; profile C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-both-b28ebbd55cdd4d0aa00c39c71c6bfe34
+     | Game exited 1; profile %TEMP%\SearchlightRuntime-both-b28ebbd55cdd4d0aa00c39c71c6bfe34

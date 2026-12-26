@@ -4,7 +4,7 @@
     오류 0개
 
 경과 시간: 00:00:01.03
-Profile: C:\Users\techn\AppData\Local\Temp\SearchlightVisual-precise-88765816f87a4afba3ec7ec12f5ed2f7
+Profile: %TEMP%\SearchlightVisual-precise-88765816f87a4afba3ec7ec12f5ed2f7
 assemblyMvid=30f80380-47d4-4efd-8a3a-4c2fe5f06e2e
 Obstacle cache: item spawn/removal reused the footprint; wall spawn/removal refreshed it.
 setup; game=1.7.5028; map=(250, 1, 250); origin=(90, 0, 125); diameter=4

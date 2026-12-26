@@ -6,7 +6,7 @@ CE package: official development snapshot 17.0, `CETeam.CombatExtended`
 CE DLL SHA-256: 847663A78543D3D2D6B61E4744CB506FA5E48A7A45023B6DC5BE41F0FA630AC5
 Log-reported CE build: `17.0 (1cb407136ed3-dev)`
 Searchlight DLL MVID: 30f80380-47d4-4efd-8a3a-4c2fe5f06e2e
-Temporary profile: `C:\Users\techn\AppData\Local\Temp\SearchlightOptics-ddd2f0f7ddf84d66a081e335779e2fc5`
+Temporary profile: `%TEMP%\SearchlightOptics-ddd2f0f7ddf84d66a081e335779e2fc5`
 
 The game exited 0 and the optics harness ended with `PASS; ticks=47741`. Console output confirmed `Combat Extended 17.0` loaded and initialized. The only error-level line found was an unrelated missing Epic Online Services overlay JSON message; CE continued initializing and the harness passed. The runner's console-error file contained Steam breakpad/Fossilize startup diagnostics.
 

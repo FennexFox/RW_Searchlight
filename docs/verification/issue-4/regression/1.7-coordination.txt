@@ -1,7 +1,7 @@
-RimWorld 1.7.5028 rev893 coordination profile: C:\Users\techn\AppData\Local\Temp\SearchlightCoordination-2d68d7835ce44dc287fcfc9cf6023a56
+RimWorld 1.7.5028 rev893 coordination profile: %TEMP%\SearchlightCoordination-2d68d7835ce44dc287fcfc9cf6023a56
   복원할 프로젝트를 확인하는 중...
   C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Mods\RW_Searchlight\Tests\Coordination\CoordinationHarness.csproj을(를) 54밀리초 동안 복원했습니다.
-  CoordinationHarness -> C:\Users\techn\AppData\Local\Temp\SearchlightCoordination-2d68d7835ce44dc287fcfc9cf6023a56\HarnessMod\Assemblies\SearchlightCoordinationHarness.dll
+  CoordinationHarness -> %TEMP%\SearchlightCoordination-2d68d7835ce44dc287fcfc9cf6023a56\HarnessMod\Assemblies\SearchlightCoordinationHarness.dll
 
 빌드했습니다.
     경고 0개

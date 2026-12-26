@@ -1,8 +1,8 @@
 # de9a507 / RimWorld 1.7.5026 / independent crossing repeats
-## Run 1 of 5; profile=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-0db5a54035ca43e7b3e6ac612c2d7a41
+## Run 1 of 5; profile=%TEMP%\SearchlightLightingPerformance-0db5a54035ca43e7b3e6ac612c2d7a41
 2026-12-03T05:54:50.4199081Z allocation-counter-control; status=passed; metric=threadAllocatedBytes; allocatedBytes=526304; expectedMinimumBytes=524288
 2026-12-03T05:54:50.4286921Z harness-created; assemblyMvid=4472a310-f3f4-4449-b84c-86b47b53f9bd; warmupTicks=600; sampleTicks=2400; repeats=1; counts=10; workloads=CrossingStationary,CrossingRotating,CrossingTracking; pawnCount=50; opticsProfileRequested=False
-2026-12-03T05:54:57.3073498Z baseline-save; file=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-0db5a54035ca43e7b3e6ac612c2d7a41\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPawnCrossings; startingTile=110898,0
+2026-12-03T05:54:57.3073498Z baseline-save; file=%TEMP%\SearchlightLightingPerformance-0db5a54035ca43e7b3e6ac612c2d7a41\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPawnCrossings; startingTile=110898,0
 2026-12-03T05:54:57.3182784Z optics-profiler; requested=false; beamDiagnostics=enabled; flushCounter=available
 2026-12-03T05:54:57.3589147Z case; workload=CrossingStationary; lamps=10; mode=LegacyEndpoint; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=; blockerPlacements=; mapId=0; mapSize=(250, 1, 250); origin=(96, 0, 154); tile=110898,0
 2026-12-03T05:54:57.3600926Z mode-set; mode=LegacyEndpoint
@@ -25,10 +25,10 @@
 2026-12-03T05:55:18.8085382Z map-unload-memory; cycles=3; managedRetainedDelta=4993856; workingSet=2264854528
 2026-12-03T05:55:18.8090236Z PASS; elapsedTicks=18191; mapId=0
 
-## Run 2 of 5; profile=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-43971c2e44e447c2b8b2411a3e9bdf49
+## Run 2 of 5; profile=%TEMP%\SearchlightLightingPerformance-43971c2e44e447c2b8b2411a3e9bdf49
 2026-12-03T05:55:31.4886973Z allocation-counter-control; status=passed; metric=threadAllocatedBytes; allocatedBytes=526304; expectedMinimumBytes=524288
 2026-12-03T05:55:31.4972912Z harness-created; assemblyMvid=4472a310-f3f4-4449-b84c-86b47b53f9bd; warmupTicks=600; sampleTicks=2400; repeats=1; counts=10; workloads=CrossingStationary,CrossingRotating,CrossingTracking; pawnCount=50; opticsProfileRequested=False
-2026-12-03T05:55:38.3298503Z baseline-save; file=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-43971c2e44e447c2b8b2411a3e9bdf49\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPawnCrossings; startingTile=110898,0
+2026-12-03T05:55:38.3298503Z baseline-save; file=%TEMP%\SearchlightLightingPerformance-43971c2e44e447c2b8b2411a3e9bdf49\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPawnCrossings; startingTile=110898,0
 2026-12-03T05:55:38.3412061Z optics-profiler; requested=false; beamDiagnostics=enabled; flushCounter=available
 2026-12-03T05:55:38.3819148Z case; workload=CrossingStationary; lamps=10; mode=LegacyEndpoint; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=; blockerPlacements=; mapId=0; mapSize=(250, 1, 250); origin=(96, 0, 154); tile=110898,0
 2026-12-03T05:55:38.3831322Z mode-set; mode=LegacyEndpoint
@@ -51,10 +51,10 @@
 2026-12-03T05:55:59.8318543Z map-unload-memory; cycles=3; managedRetainedDelta=-158315072; workingSet=2289594368
 2026-12-03T05:55:59.8322837Z PASS; elapsedTicks=18191; mapId=0
 
-## Run 3 of 5; profile=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-3798484c153e40a3964fb569b58ff44e
+## Run 3 of 5; profile=%TEMP%\SearchlightLightingPerformance-3798484c153e40a3964fb569b58ff44e
 2026-12-03T05:56:12.2378209Z allocation-counter-control; status=passed; metric=threadAllocatedBytes; allocatedBytes=526304; expectedMinimumBytes=524288
 2026-12-03T05:56:12.2478645Z harness-created; assemblyMvid=4472a310-f3f4-4449-b84c-86b47b53f9bd; warmupTicks=600; sampleTicks=2400; repeats=1; counts=10; workloads=CrossingStationary,CrossingRotating,CrossingTracking; pawnCount=50; opticsProfileRequested=False
-2026-12-03T05:56:20.2584391Z baseline-save; file=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-3798484c153e40a3964fb569b58ff44e\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPawnCrossings; startingTile=110898,0
+2026-12-03T05:56:20.2584391Z baseline-save; file=%TEMP%\SearchlightLightingPerformance-3798484c153e40a3964fb569b58ff44e\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPawnCrossings; startingTile=110898,0
 2026-12-03T05:56:20.2602234Z optics-profiler; requested=false; beamDiagnostics=enabled; flushCounter=available
 2026-12-03T05:56:20.3111350Z case; workload=CrossingStationary; lamps=10; mode=LegacyEndpoint; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=; blockerPlacements=; mapId=0; mapSize=(250, 1, 250); origin=(96, 0, 154); tile=110898,0
 2026-12-03T05:56:20.3123916Z mode-set; mode=LegacyEndpoint
@@ -77,10 +77,10 @@
 2026-12-03T05:56:41.8668987Z map-unload-memory; cycles=3; managedRetainedDelta=4903648; workingSet=2295504896
 2026-12-03T05:56:41.8673671Z PASS; elapsedTicks=18191; mapId=0
 
-## Run 4 of 5; profile=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-c047fef6659c4fc78f20ef2ba531f2fa
+## Run 4 of 5; profile=%TEMP%\SearchlightLightingPerformance-c047fef6659c4fc78f20ef2ba531f2fa
 2026-12-03T05:56:54.7045454Z allocation-counter-control; status=passed; metric=threadAllocatedBytes; allocatedBytes=526304; expectedMinimumBytes=524288
 2026-12-03T05:56:54.7128082Z harness-created; assemblyMvid=4472a310-f3f4-4449-b84c-86b47b53f9bd; warmupTicks=600; sampleTicks=2400; repeats=1; counts=10; workloads=CrossingStationary,CrossingRotating,CrossingTracking; pawnCount=50; opticsProfileRequested=False
-2026-12-03T05:57:01.6757491Z baseline-save; file=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-c047fef6659c4fc78f20ef2ba531f2fa\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPawnCrossings; startingTile=110898,0
+2026-12-03T05:57:01.6757491Z baseline-save; file=%TEMP%\SearchlightLightingPerformance-c047fef6659c4fc78f20ef2ba531f2fa\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPawnCrossings; startingTile=110898,0
 2026-12-03T05:57:01.6874672Z optics-profiler; requested=false; beamDiagnostics=enabled; flushCounter=available
 2026-12-03T05:57:01.7315228Z case; workload=CrossingStationary; lamps=10; mode=LegacyEndpoint; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=; blockerPlacements=; mapId=0; mapSize=(250, 1, 250); origin=(96, 0, 154); tile=110898,0
 2026-12-03T05:57:01.7327073Z mode-set; mode=LegacyEndpoint
@@ -103,10 +103,10 @@
 2026-12-03T05:57:23.1600788Z map-unload-memory; cycles=3; managedRetainedDelta=4882400; workingSet=2303008768
 2026-12-03T05:57:23.1605288Z PASS; elapsedTicks=18191; mapId=0
 
-## Run 5 of 5; profile=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-08cadbbace384b9b9ed334823a11d90c
+## Run 5 of 5; profile=%TEMP%\SearchlightLightingPerformance-08cadbbace384b9b9ed334823a11d90c
 2026-12-03T05:57:35.3331508Z allocation-counter-control; status=passed; metric=threadAllocatedBytes; allocatedBytes=526304; expectedMinimumBytes=524288
 2026-12-03T05:57:35.3415296Z harness-created; assemblyMvid=4472a310-f3f4-4449-b84c-86b47b53f9bd; warmupTicks=600; sampleTicks=2400; repeats=1; counts=10; workloads=CrossingStationary,CrossingRotating,CrossingTracking; pawnCount=50; opticsProfileRequested=False
-2026-12-03T05:57:42.2787031Z baseline-save; file=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-08cadbbace384b9b9ed334823a11d90c\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPawnCrossings; startingTile=110898,0
+2026-12-03T05:57:42.2787031Z baseline-save; file=%TEMP%\SearchlightLightingPerformance-08cadbbace384b9b9ed334823a11d90c\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPawnCrossings; startingTile=110898,0
 2026-12-03T05:57:42.2891798Z optics-profiler; requested=false; beamDiagnostics=enabled; flushCounter=available
 2026-12-03T05:57:42.3301251Z case; workload=CrossingStationary; lamps=10; mode=LegacyEndpoint; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=; blockerPlacements=; mapId=0; mapSize=(250, 1, 250); origin=(96, 0, 154); tile=110898,0
 2026-12-03T05:57:42.3312347Z mode-set; mode=LegacyEndpoint

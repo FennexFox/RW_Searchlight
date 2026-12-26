@@ -4,7 +4,7 @@
     오류 0개
 
 경과 시간: 00:00:00.30
-Profile: C:\Users\techn\AppData\Local\Temp\SearchlightOptics-88374fed79f14f63a98e1039c5b20735
+Profile: %TEMP%\SearchlightOptics-88374fed79f14f63a98e1039c5b20735
 Exit code: 0
 2026-12-24T06:50:06.2014911Z created; assemblyMvid=9e84a374-81c0-4e8b-a9f8-2a3d5e396dae
 2026-12-24T06:50:14.3972570Z setup; lamp=(105, 0, 125); shooter=(102, 0, 125); hour=1; skyGlow=0

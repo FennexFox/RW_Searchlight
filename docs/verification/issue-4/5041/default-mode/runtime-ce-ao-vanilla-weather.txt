@@ -4,10 +4,10 @@
     오류 0개
 
 경과 시간: 00:00:00.62
-Profile: C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-both-vanillaweather-57a5601a19b24f3e80873d63a902b85c
+Profile: %TEMP%\SearchlightRuntime-both-vanillaweather-57a5601a19b24f3e80873d63a902b85c
 Mods: brrainz.harmony, ludeon.rimworld, CETeam.CombatExtended, acutus.AtmosphereOverhaul.release, DirectedSearchlights.Searchlight, searchlight.runtimeharness.both.vanillaweather
 Exit code: 0
-2026-12-24T06:51:20.7653844Z harness-created; assemblyMvid=9e84a374-81c0-4e8b-a9f8-2a3d5e396dae; game=Verse.Game; args="C:\Program Files (x86)\Steam\steamapps\common\RimWorld\RimWorld.dll" -quicktest -savedatafolder=C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-both-vanillaweather-57a5601a19b24f3e80873d63a902b85c -ds-result=C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-both-vanillaweather-57a5601a19b24f3e80873d63a902b85c\runtime-results.txt -ds-require-ce
+2026-12-24T06:51:20.7653844Z harness-created; assemblyMvid=9e84a374-81c0-4e8b-a9f8-2a3d5e396dae; game=Verse.Game; args="C:\Program Files (x86)\Steam\steamapps\common\RimWorld\RimWorld.dll" -quicktest -savedatafolder=%TEMP%\SearchlightRuntime-both-vanillaweather-57a5601a19b24f3e80873d63a902b85c -ds-result=%TEMP%\SearchlightRuntime-both-vanillaweather-57a5601a19b24f3e80873d63a902b85c\runtime-results.txt -ds-require-ce
 2026-12-24T06:51:33.2773744Z new-game; map=Map-0-PlayerHome; elapsedMs=12512
 2026-12-24T06:51:34.5295427Z setup-begin; elapsedMs=13764
 2026-12-24T06:51:34.5396628Z open-fixture; origin=(151, 0, 138); elapsedMs=13774
@@ -56,4 +56,4 @@ Exit code: 0
 2026-12-24T06:51:46.9437574Z CHECK PASS save-load restored light spots
 2026-12-24T06:51:46.9452292Z CHECK PASS legacy non-finite fixed and patrol headings restored to building rotation
 2026-12-24T06:51:46.9467854Z PASS; totalElapsedMs=26181
-Log: C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-both-vanillaweather-57a5601a19b24f3e80873d63a902b85c\console.log
+Log: %TEMP%\SearchlightRuntime-both-vanillaweather-57a5601a19b24f3e80873d63a902b85c\console.log

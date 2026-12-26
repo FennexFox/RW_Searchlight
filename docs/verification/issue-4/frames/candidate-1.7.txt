@@ -1,7 +1,7 @@
 run=Tests/Visual/Run-Visual.ps1 -RenderedPerformance -RimWorldPath C:/Temp/RW_Searchlight_issue4_baselines/RimWorld-1.7.5026-isolated
 game=RimWorld 1.7.5026; runtime=candidate
 result=PASS
-profile=C:\Users\techn\AppData\Local\Temp\SearchlightVisual-rendered-13052af7687842a9a1caf834f17fbc99
+profile=%TEMP%\SearchlightVisual-rendered-13052af7687842a9a1caf834f17fbc99
 assemblyMvid=873cea24-b11b-4926-b7a1-965a5b60bd85
 Obstacle cache: item spawn/removal reused the footprint; wall spawn/removal refreshed it.
 setup; game=1.7.5026; map=(250, 1, 250); origin=(90, 0, 125); diameter=4

@@ -10,8 +10,9 @@ $root = (Resolve-Path -LiteralPath $PackagePath).Path
 $checkout = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $folders = 'About', 'Assemblies', 'Defs', 'Languages', 'Patches', 'Shaders', 'Textures'
 
-$unexpected = @(Get-ChildItem -LiteralPath $root -Force | Where-Object { !$_.PSIsContainer -or $_.Name -notin $folders })
+$unexpected = @(Get-ChildItem -LiteralPath $root -Force | Where-Object { if ($_.PSIsContainer) { $_.Name -notin $folders } else { $_.Name -ne 'LICENSE' } })
 if ($unexpected) { throw "Unexpected items in the package: $($unexpected.Name -join ', ')" }
+if (!(Test-Path -LiteralPath (Join-Path $root 'LICENSE') -PathType Leaf)) { throw 'The package has no LICENSE. Run package.ps1.' }
 $allowedFiles = '^(About/(About\.xml|Preview\.png|PublishedFileId\.txt)|Assemblies/DirectedSearchlights\.dll|(Defs|Languages|Patches)/.+\.xml|Shaders/[^/]+\.glsl|Textures/.+\.png)$'
 function Get-FileList([string]$Base) {
     foreach ($folder in $folders) {

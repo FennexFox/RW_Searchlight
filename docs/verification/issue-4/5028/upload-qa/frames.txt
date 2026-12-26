@@ -4,7 +4,7 @@
     ?ㅻ쪟 0媛?
 
 寃쎄낵 ?쒓컙: 00:00:01.11
-Profile: C:\Users\techn\AppData\Local\Temp\SearchlightVisual-rendered-0e25d1da9cf944ddb0f758bffe9c5a50
+Profile: %TEMP%\SearchlightVisual-rendered-0e25d1da9cf944ddb0f758bffe9c5a50
 assemblyMvid=2a4ac36a-186d-427c-9542-ee7979f21963
 Obstacle cache: item spawn/removal reused the footprint; wall spawn/removal refreshed it.
 setup; game=1.7.5028; map=(250, 1, 250); origin=(90, 0, 125); diameter=4
