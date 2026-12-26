@@ -28,9 +28,29 @@ A light locked onto a sleeping hostile, and onto a dormant mechanoid. The mechan
 | `Run-Coordination.ps1` | Passed, fresh and after reloading. It covers all three policies, turret and tower, standby, falling asleep and waking, a target chosen by hand, a dormant mechanoid and fleeing hostiles |
 | `Run-Scenarios.ps1`, also with `-Operator` | Passed |
 
-A sleeping or fleeing target at the moment of saving was not tested, nor was Combat Extended with this change. The full performance run was not repeated.
+A sleeping or fleeing target at the moment of saving was not tested, nor were sleeping, dormant and fleeing hostiles with Combat Extended.
 
-## Cost
+## After merging #52
+
+The branch was rebuilt with the walking speed change from `develop`. That is the final DLL: MVID `5c57f158-954e-4a4d-88a4-e4119b0a87b3`, SHA-256 `4c8c8d287fbd82f8f3b2c54458d7760bc7bd29baf9513a89d9f00bd024994c86`. With it, these passed: `build.ps1`, `package.ps1`, `Run-Coordination.ps1`, `Run-Scenarios.ps1` also with `-Operator`, `Run-Optics.ps1 -Check Walk` with and without Combat Extended, and `Run-Optics.ps1 -Check Suppression`.
+
+## Performance
+
+`Run-LightingPerformance.ps1 -Full` with the final DLL exited 0 with 90 samples and three map unloads. All five workloads with ten lamps met the limits of 0.10 ms median and 0.20 ms p95. Values are what the lamps add per tick, in ms. The limits do not apply to 50 lamps.
+
+| Workload | 10 lamps, median / p95 | 50 lamps, median / p95 |
+| --- | ---: | ---: |
+| Static | +0.0132 / +0.0174 | +0.0350 / -0.0196 |
+| Rotating | +0.0540 / +0.0441 | +0.2478 / +0.3010 |
+| MovingTarget | +0.0886 / +0.1005 | +0.3860 / +0.4545 |
+| ToggledDoor | +0.0073 / -0.0337 | +0.0268 / +0.0081 |
+| TowerWalls | +0.0634 / +0.0582 | +0.2896 / +0.4164 |
+
+MovingTarget is higher than the +0.0577 / +0.0550 in the [issue #12 result](../issue-12/README.md). The full run was not made with the build just before this change, so the cause is not known.
+
+### Short comparison with the build before
+
+Made before the merge, with DLL `b8658ae9`.
 
 `Run-LightingPerformance.ps1 -Counts 10 -Workloads MovingTarget -Repeats 4 -WarmupTicks 300 -SampleTicks 1800`, five runs for each DLL, alternating. Values are what the lamps add per tick, in ms.
 
@@ -39,6 +59,6 @@ A sleeping or fleeing target at the moment of saving was not tested, nor was Com
 | Before | 0.148 (0.125 to 0.173) | 0.196 (0.168 to 0.245) |
 | After | 0.198 (0.149 to 0.247) | 0.260 (0.200 to 0.321) |
 
-- Both builds are over the median limit of 0.10 ms in every one of these runs. They are shorter than the full run that the limits are meant for, and the first two repeats were still two to three times as slow as the last two.
+- Both builds are over the median limit of 0.10 ms in every one of these runs. They are shorter than the full run above, and the first two repeats were still two to three times as slow as the last two.
 - The map differs between runs. The cells of light computed ranged from about 17,000 to 43,000 for each sample. The two slowest runs of the new build had about 40,000 or more, and only one run of the old build had more than 27,000.
 - The check that runs every tick for each light (`RetainedTarget`) took a median of 111 and 157 ns before and 114 and 120 ns after. For ten lights that is about 0.001 ms, so it does not explain the difference above. The work done at each scan was not timed on its own.

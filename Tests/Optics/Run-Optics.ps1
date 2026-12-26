@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Optics', 'Suppression', 'Gunfire', 'Settings')][string]$Check = 'Optics',
+    [ValidateSet('Optics', 'Suppression', 'Gunfire', 'Walk', 'Settings')][string]$Check = 'Optics',
     # Only for the picture of the settings window.
     [ValidateSet('English', 'Korean')][string]$Language = 'English',
     [switch]$WithoutCombatExtended,
@@ -7,7 +7,7 @@ param(
     [string]$RimWorldDir = (Join-Path $PSScriptRoot '..\..\..\..')
 )
 $ErrorActionPreference = 'Stop'
-if ($WithoutCombatExtended -and $Check -ne 'Settings') { throw 'Only the settings check runs without Combat Extended.' }
+if ($WithoutCombatExtended -and $Check -notin 'Settings', 'Walk') { throw 'Only the settings and walk checks run without Combat Extended.' }
 $game = (Resolve-Path -LiteralPath $RimWorldDir).Path
 $mod = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 . (Join-Path $PSScriptRoot '../RunnerModStaging.ps1')

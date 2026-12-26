@@ -28,6 +28,7 @@ Update these guides in the same change when what they describe changes.
 - Until Gun Turrets is researched, Sweep and Automatic turn, detect, track and alert only while a pawn operates the light. **Activate on detection** also needs the operator, in every mode. A fixed light that is always on or night only works unattended. When its operator leaves, a light in Sweep or Automatic that is always on or night only stays lit on its last aim. One set to **Activate on detection** goes dark. Both release their target. After the research nothing needs an operator.
 - A beam lights only the pawns it reaches. With Combat Extended it also lights the reached cells around them. Overlapping searchlights use the maximum. When testing ground light, exclude sky light and let the glow grid refresh first.
 - With Combat Extended, light from searchlights makes gunfire suppress a hostile more easily, by the glow they add on the pawn's own cell. Light alone never suppresses anyone. Without Combat Extended nothing changes.
+- Light from searchlights never changes how fast a hostile walks. The sky and other lamps do, and searchlights still help everyone else.
 - Harmony is required. If patching the game's lighting fails, the mod logs an error, draws the beams without lighting anything, and says so in the settings window.
 
 ## Build and package
@@ -52,6 +53,7 @@ Set `$game` to the same RimWorld installation used for the build. Build the DLL 
 | Lighting performance | `Tests/LightingPerformance/Run-LightingPerformance.ps1 -RimWorldPath $game -Full`. Its limits are in [its guide](Tests/LightingPerformance/README.md) |
 | CE lighting or night vision | `Tests/Optics/Run-Optics.ps1 -RimWorldDir $game` with a compatible CE installation |
 | Suppression with CE | `Tests/Optics/Run-Optics.ps1 -RimWorldDir $game -Check Suppression`, and `-Check Gunfire` when the strength of the effect changes |
+| Walking speed in the light | `Tests/Optics/Run-Optics.ps1 -RimWorldDir $game -Check Walk`, also with `-WithoutCombatExtended` |
 | Game startup or optional-mod integration | `Tests/Runtime/Run-Runtime.ps1 -RimWorldDir $game` with `-Case vanilla`, `ce`, `ao` or `both` |
 | Packaged assembly, Defs, languages or textures | `package.ps1`, which also verifies the packaged copy |
 

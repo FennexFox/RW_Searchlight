@@ -18,8 +18,10 @@ namespace DirectedSearchlights
         private static readonly ConditionalWeakTable<GlowGrid, MapState> States =
             new ConditionalWeakTable<GlowGrid, MapState>();
 
-        // While set, this thread reads the game's light as if there were no searchlights.
         [ThreadStatic] private static bool withoutSearchlights;
+
+        /// <summary>While set, this thread reads the game's light as if there were no searchlights. Always restore it.</summary>
+        internal static bool WithoutSearchlights { get => withoutSearchlights; set => withoutSearchlights = value; }
 
         /// <summary>False when the glow grid could not be patched. The startup log has the reason.</summary>
         internal static bool Available { get; }
@@ -59,15 +61,20 @@ namespace DirectedSearchlights
         /// </summary>
         internal static Dictionary<int, byte> CellMaximums(Map map) => GetState(map).Intensities;
 
+        /// <summary>Whether a searchlight lights a cell, however bright it is without.</summary>
+        internal static bool IsLit(Map map, IntVec3 cell)
+        {
+            if (!Available || !States.TryGetValue(map.glowGrid, out var state)) return false;
+            lock (state) return state.Intensities.ContainsKey(map.cellIndices.CellToIndex(cell));
+        }
+
         /// <summary>
         /// How much brighter the searchlights make a cell for the game: its ground glow with them minus the glow without.
         /// The game works out both, so sky, other lamps, caps and vacuum count as they do everywhere else.
         /// </summary>
         internal static float AddedGlow(Map map, IntVec3 cell)
         {
-            if (!Available || !States.TryGetValue(map.glowGrid, out var state)) return 0f;
-            lock (state)
-                if (!state.Intensities.ContainsKey(map.cellIndices.CellToIndex(cell))) return 0f;
+            if (!IsLit(map, cell)) return 0f;
             float with = map.glowGrid.GroundGlowAt(cell);
             withoutSearchlights = true;
             try { return with - map.glowGrid.GroundGlowAt(cell); }

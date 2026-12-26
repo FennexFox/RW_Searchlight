@@ -1,6 +1,6 @@
 # CE optics
 
-`Run-Optics.ps1` runs one check at a time: the night optics probe by default, or `-Check Suppression`, `-Check Gunfire` or `-Check Settings`.
+`Run-Optics.ps1` runs one check at a time: the night optics probe by default, or `-Check Suppression`, `-Check Gunfire`, `-Check Walk` or `-Check Settings`.
 
 ## Suppression
 
@@ -12,6 +12,10 @@
 - `live` lets the shooters fire in each condition, so the light also changes how they aim.
 
 The pirate has no armor or traits, keeps a mood of 50%, takes no damage and stays in place. Magazines never run out. The numbers compare settings and do not predict a real fight. The check passes when the measurement completes and sets no limits.
+
+## Walking speed
+
+`-Check Walk` times a hostile over 24 cells across and along the beam of each building, in the dark, tracked by the light, and by day. The time in the light may differ from the time in the dark by at most 2 ticks, because the start can shift the arrival. It also checks the speed the game shows, that a torch and daylight still speed up a hostile, and that the light still helps a colonist. Run it with `-WithoutCombatExtended` too.
 
 ## Settings window
 
