@@ -62,6 +62,8 @@ The control box is a separate picture (`SearchlightTurretControls`, `Searchlight
 
 `BeamShade` stores, for each lane, the depths where something shades the beam. `BeamRenderer` copies that into a buffer, because the engine makes a new texture for every change to one, and the shader softens every edge in one place. A pawn's shadow is drawn from where the pawn is drawn, while light is sampled by cell.
 
+A lamp releases its mesh, materials and buffer when it despawns, when its map is removed and when the game disposes the map. The last one is all that happens when the player loads a save or leaves for the main menu: the game then calls `SearchlightMap.Dispose` and not `MapRemoved`.
+
 The lit ground lies below pawns and does not light them. `PawnLight` lights each pawn's picture by the part of its height in the cone, from the head down, or evenly when it lies down. It takes two draws per pawn:
 
 1. `DS_PawnMark` draws a square just below the layers pawns are drawn in. Where something hides the square, it sets stencil bit 32.

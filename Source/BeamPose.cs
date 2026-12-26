@@ -72,6 +72,11 @@ namespace DirectedSearchlights
             ScanMinorComponent = ScanXMajor ? ForwardZ : ForwardX;
         }
 
+        /// <summary>Whether another pose of the same lamp describes the same beam.</summary>
+        internal bool SameAs(in BeamPose other)
+            => OriginX == other.OriginX && OriginZ == other.OriginZ &&
+                Heading == other.Heading && Range == other.Range && Diameter == other.Diameter;
+
         // Where the upper edge of the cone meets the ground.
         private float FarEdge(float axisSlope, float halfSlope)
         {

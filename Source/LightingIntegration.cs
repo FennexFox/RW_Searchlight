@@ -76,9 +76,10 @@ namespace DirectedSearchlights
         {
             if (!IsLit(map, cell)) return 0f;
             float with = map.glowGrid.GroundGlowAt(cell);
+            bool previous = withoutSearchlights;
             withoutSearchlights = true;
             try { return with - map.glowGrid.GroundGlowAt(cell); }
-            finally { withoutSearchlights = false; }
+            finally { withoutSearchlights = previous; }
         }
 
         // The simulation owns the change buffer. Queries see a complete published pose.

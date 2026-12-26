@@ -55,8 +55,7 @@ namespace DirectedSearchlights
         private BeamPose sampledPose;
         private Map sampledMap;
         private bool hasSampleSnapshot;
-        private bool hasPotentialBlockingLane;
-        // How far along the beam the first cell that can block it lies.
+        // How far along the beam the first cell that can block it lies. Infinite without one.
         private float nearestBlocker;
         private readonly BeamShadowField shadows;
         private bool shadowsDirty;
@@ -252,7 +251,7 @@ namespace DirectedSearchlights
         private bool Reaches(float relativeX, float relativeZ, float lane, float depth)
         {
             // A ray that ends in front of every blocker needs no tracing. One cell covers the extent of a blocker.
-            if (hasPotentialBlockingLane && depth + BeamPose.LensForward + 1f >= nearestBlocker)
+            if (depth + BeamPose.LensForward + 1f >= nearestBlocker)
             {
                 if (!pose.GetSampleRay(relativeX, relativeZ, lane, out float rayX, out float rayZ,
                     out float rayLength, out float offsetX, out float offsetZ)) return false;
@@ -393,7 +392,6 @@ namespace DirectedSearchlights
             pose = default;
             relevantBlockers.Clear();
             nextOpaqueCells.Clear();
-            hasPotentialBlockingLane = false;
             nearestBlocker = float.PositiveInfinity;
             needsVisualClipping = false;
             if (map == null || !origin.InBounds(map) || range <= 0f)
@@ -424,7 +422,6 @@ namespace DirectedSearchlights
             // across the axis beyond the focus, outside the ordinary sector.
             bool needsClipping = pose.Spread < 0f || minX < 0 || minZ < 0 || maxX >= map.Size.x || maxZ >= map.Size.z;
             if (ScanBlockers()) needsClipping = true;
-            hasPotentialBlockingLane = relevantBlockers.Count > 0;
             needsVisualClipping = needsClipping;
             PublishOptics(forceSampleRefresh);
         }
@@ -512,9 +509,7 @@ namespace DirectedSearchlights
         private static bool SameSamplePose(BeamPose left, BeamPose right)
         {
             if (left.IsValid != right.IsValid) return false;
-            if (!left.IsValid) return true;
-            return left.OriginX == right.OriginX && left.OriginZ == right.OriginZ &&
-                left.Heading == right.Heading && left.Range == right.Range && left.Diameter == right.Diameter;
+            return !left.IsValid || left.SameAs(right);
         }
 
         private static float Normalize(float angle)

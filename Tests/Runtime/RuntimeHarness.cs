@@ -26,6 +26,8 @@ namespace SearchlightRuntimeHarness
         private static Pawn shooter;
         private static readonly List<Thing> lamps = new List<Thing>();
         private static readonly List<Thing> generators = new List<Thing>();
+        // Of the lamps that were drawn before the save is loaded.
+        private static List<object> drawnRenderers = new List<object>();
         private static Thing wall;
         private static int phaseTick;
         private static bool failed;
@@ -62,6 +64,8 @@ namespace SearchlightRuntimeHarness
             Write("loaded-game; map=" + Find.CurrentMap + "; elapsedMs=" + Clock.ElapsedMilliseconds);
             if (reloadRequested)
             {
+                Check(drawnRenderers.Count > 0 && drawnRenderers.All(renderer => SpanBuffer(renderer) == null),
+                    "loading a save released the buffers of all " + drawnRenderers.Count + " drawn beams");
                 var map = Find.CurrentMap;
                 var found = map.listerThings.AllThings.Where(t => t.def.defName == "DS_SearchlightTurret" || t.def.defName == "DS_SearchlightTower").ToList();
                 Write("reload-lamps=" + found.Count + "; snapshots=" + string.Join(" | ", found.Take(2).Select(Snapshot).ToArray()));
@@ -112,6 +116,8 @@ namespace SearchlightRuntimeHarness
                     typeof(Building_Searchlight).GetField("patrolHeading", flags).SetValue(lamps[0], float.PositiveInfinity);
                     GameDataSaveLoader.SaveGame("searchlight-runtime");
                     Write("save-finished; bytes=" + new FileInfo(GenFilePaths.FilePathForSavedGame("searchlight-runtime")).Length);
+                    drawnRenderers = lamps.Select(lamp => typeof(Building_Searchlight).GetField("beamRenderer", flags).GetValue(lamp))
+                        .Where(renderer => SpanBuffer(renderer) != null).ToList();
                     GameDataSaveLoader.LoadGame("searchlight-runtime");
                 }
                 catch (Exception ex) { Fail("save-load: " + ex); }
@@ -353,6 +359,9 @@ namespace SearchlightRuntimeHarness
             Write("ce-" + label + "; shooter=" + shooter.Position + "; target=" + target.Position + "; tick=" + Find.TickManager.TicksGame + "; combatGlow=" + glow + "; lightingShift=" + shift + "; skyGlow=" + Find.CurrentMap.skyManager.CurSkyGlow);
             return true;
         }
+
+        private static object SpanBuffer(object renderer) => renderer.GetType()
+            .GetField("spanBuffer", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(renderer);
 
         private static float GroundGlow(IntVec3 cell) => Find.CurrentMap.glowGrid.GroundGlowAt(cell, ignoreSky: true);
 
