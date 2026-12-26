@@ -11,7 +11,7 @@
   <DS_ModeFixed>Fixed</DS_ModeFixed>
   <DS_ModeSweep>Sweep</DS_ModeSweep>
   <DS_ModeAutomatic>Automatic</DS_ModeAutomatic>
-  <DS_NeedsOperator>No operator: not searching for enemies</DS_NeedsOperator>
+  <DS_NeedsOperator>No operator: not turning or searching for enemies</DS_NeedsOperator>
   <DS_ResearchUnlock>Automatic searchlight tracking without an operator</DS_ResearchUnlock>
   <DS_SelectTarget>Select target</DS_SelectTarget>
   <DS_ClearTarget>Clear target</DS_ClearTarget>
