@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RimWorldDir Condition="'$(RimWorldDir)' == ''">$(MSBuildProjectDirectory)/../../../..</RimWorldDir>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>SearchlightShowcase</AssemblyName>
+    <OutputPath>HarnessMod/Assemblies/</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <LangVersion>latest</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Showcase.cs" />
+    <Compile Include="ShowcaseScenes.cs" />
+    <Reference Include="../../Assemblies/DirectedSearchlights.dll" Private="false" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(HarmonyAssemblyPath)' == ''">
+    <HarmonyAssemblyPath>$(RimWorldDir)/Mods/Harmony/1.7/Assemblies/0Harmony.dll</HarmonyAssemblyPath>
+    <HarmonyAssemblyPath Condition="!Exists('$(HarmonyAssemblyPath)')">$(RimWorldDir)/Mods/Harmony/Current/Assemblies/0Harmony.dll</HarmonyAssemblyPath>
+    <HarmonyAssemblyPath Condition="!Exists('$(HarmonyAssemblyPath)')">$(RimWorldDir)/../../workshop/content/294100/2009463077/1.7/Assemblies/0Harmony.dll</HarmonyAssemblyPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(HarmonyAssemblyPath)" Private="false" />
+    <Reference Include="$(RimWorldDir)/Assembly-CSharp.dll;$(RimWorldDir)/UnityStubs.dll;$(RimWorldDir)/Waylith.UnityCompat.dll;$(RimWorldDir)/Waylith.dll" Private="false" />
+  </ItemGroup>
+</Project>
