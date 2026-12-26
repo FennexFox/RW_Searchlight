@@ -1,8 +1,8 @@
-Profile: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-6eb6412d19d14ab395b63662b15beca1
-Result: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-6eb6412d19d14ab395b63662b15beca1\lighting-performance.txt
+Profile: %TEMP%\SearchlightLightingPerformance-6eb6412d19d14ab395b63662b15beca1
+Result: %TEMP%\SearchlightLightingPerformance-6eb6412d19d14ab395b63662b15beca1\lighting-performance.txt
   복원할 프로젝트를 확인하는 중...
   C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Mods\RW_Searchlight\Tests\LightingPerformance\LightingPerformanceHarness.csproj을(를) 66밀리초 동안 복원했습니다.
-  LightingPerformanceHarness -> C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-6eb6412d19d14ab395b63662b15beca1\HarnessMod\Assemblies\SearchlightLightingPerformanceHarness.dll
+  LightingPerformanceHarness -> %TEMP%\SearchlightLightingPerformance-6eb6412d19d14ab395b63662b15beca1\HarnessMod\Assemblies\SearchlightLightingPerformanceHarness.dll
 
 빌드했습니다.
     경고 0개
@@ -12,7 +12,7 @@ Result: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-6eb6412
 RimWorld: 1.7.5028 rev893; seed=SearchlightPerf; mods: brrainz.harmony, ludeon.rimworld, DirectedSearchlights.Searchlight, searchlight.lightingperformanceharness; counts=10; workloads=MovingTarget; pawnCount=50; opticsProfile=False; warmup=600; sample=3600; repeats=3
 2026-12-04T13:56:33.2620906Z allocation-counter-control; status=passed; metric=threadAllocatedBytes; allocatedBytes=526304; expectedMinimumBytes=524288
 2026-12-04T13:56:33.2700250Z harness-created; assemblyMvid=a2538b2e-2be0-4082-a7ae-2374e1c5f518; warmupTicks=600; sampleTicks=3600; repeats=3; counts=10; workloads=MovingTarget; pawnCount=50; opticsProfileRequested=False
-2026-12-04T13:56:40.5642454Z baseline-save; file=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-6eb6412d19d14ab395b63662b15beca1\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPerf; startingTile=40237,0
+2026-12-04T13:56:40.5642454Z baseline-save; file=%TEMP%\SearchlightLightingPerformance-6eb6412d19d14ab395b63662b15beca1\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPerf; startingTile=40237,0
 2026-12-04T13:56:40.5664861Z optics-profiler; requested=false; beamDiagnostics=enabled; flushCounter=available
 2026-12-04T13:56:40.5686536Z moving-target-isolation; ambientPawnsPaused=51
 2026-12-04T13:56:40.5749043Z moving-target-arena; origin=(136, 0, 151); cells=(171, 0, 151),(172, 0, 151),(173, 0, 151),(174, 0, 151),(175, 0, 151),(176, 0, 151)

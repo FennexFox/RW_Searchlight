@@ -313,8 +313,8 @@ the mod.
 ```
 
 After a build, this copies `About`, `Assemblies`, `Defs`, `Languages`,
-`Patches`, `Shaders` and `Textures` to `dist/DirectedSearchlights` and checks the result with
-`Tests/VerifyPackage.ps1`. The game uploads a mod's whole folder to the
+`Patches`, `Shaders`, `Textures` and `LICENSE` to `dist/DirectedSearchlights` and
+checks the result with `Tests/VerifyPackage.ps1`. The game uploads a mod's whole folder to the
 Workshop, so upload the packaged copy. Keep it out of a `Mods` folder that also
 contains this checkout, because both have the same package ID.
 
@@ -322,6 +322,34 @@ The first upload writes `About/PublishedFileId.txt` in the uploaded folder. If
 you uploaded from a copy elsewhere, copy that file to `About` in this checkout.
 If you uploaded from `dist/DirectedSearchlights`, the next `package.ps1` run
 copies it. Commit the file so that later releases update the same Workshop item.
+
+## Contributing
+
+Work starts from the `develop` branch, and pull requests go to `develop`. `master`
+only receives merges from it. Clone the repository into the game's `Mods` folder, so
+that the scripts find the game and you can play with your changes:
+
+```powershell
+git clone -b develop https://github.com/FennexFox/RW_Searchlight.git Searchlight
+```
+
+A clone elsewhere works too when you pass the game's folder to the scripts.
+
+- Read [AGENTS.md](AGENTS.md) first. Its rules and its table of checks for each kind
+  of change apply to people as well as to coding agents. The
+  [source guide](Source/README.md) explains the code.
+- After changing code in `Source`, run `build.ps1` and commit the rebuilt
+  `Assemblies/DirectedSearchlights.dll` with it.
+- Keep the English and Korean texts in `Languages` in step.
+- In the pull request, say which checks you ran and with which game and mod versions.
+
+Known problems and plans are in the
+[issues](https://github.com/FennexFox/RW_Searchlight/issues).
+
+## License and support
+
+The mod is available under the [MIT License](LICENSE). You can support its
+development on [Ko-fi](https://ko-fi.com/fennexfox).
 
 ## Credits and references
 
@@ -339,7 +367,7 @@ and
 
 ## Verification
 
-The [issue #12 record](docs/verification/issue-12/README.md) has the current
+The [pull request #55 record](docs/verification/pr-55/README.md) has the current
 performance results. The [Combat Extended 17.8 record](docs/verification/ce-17.8/README.md)
 has the latest checks with CE, and the
 [issue #13 record](docs/verification/issue-13/README.md) covers the tower's

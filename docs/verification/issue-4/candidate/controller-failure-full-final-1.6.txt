@@ -1,8 +1,8 @@
-Profile: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-353dd3ad68f147ac8caeaff418fb75d5
-Result: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-353dd3ad68f147ac8caeaff418fb75d5\lighting-performance.txt
+Profile: %TEMP%\SearchlightLightingPerformance-353dd3ad68f147ac8caeaff418fb75d5
+Result: %TEMP%\SearchlightLightingPerformance-353dd3ad68f147ac8caeaff418fb75d5\lighting-performance.txt
   蹂듭썝???꾨줈?앺듃瑜??뺤씤?섎뒗 以?..
   C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Mods\RW_Searchlight\Tests\LightingPerformance\LightingPerformanceHarness.csproj??瑜? 150諛由ъ큹 ?숈븞 蹂듭썝?덉뒿?덈떎.
-  LightingPerformanceHarness -> C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-353dd3ad68f147ac8caeaff418fb75d5\HarnessMod\Assemblies\SearchlightLightingPerformanceHarness.dll
+  LightingPerformanceHarness -> %TEMP%\SearchlightLightingPerformance-353dd3ad68f147ac8caeaff418fb75d5\HarnessMod\Assemblies\SearchlightLightingPerformanceHarness.dll
 
 鍮뚮뱶?덉뒿?덈떎.
     寃쎄퀬 0媛?
@@ -12,7 +12,7 @@ Result: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-353dd3a
 RimWorld: 1.6.4871 rev590; seed=SearchlightPerf; mods: brrainz.harmony, ludeon.rimworld, DirectedSearchlights.Searchlight, searchlight.lightingperformanceharness; counts=0,10,50; workloads=Static,Rotating,MovingTarget,ToggledDoor; pawnCount=50; opticsProfile=False; warmup=600; sample=3600; repeats=3
 2026-12-03T12:25:40.6963691Z allocation-counter-control; status=failed; metric=managedHeapEstimate; allocatedBytes=0; expectedMinimumBytes=524288
 2026-12-03T12:25:40.6988788Z harness-created; assemblyMvid=4796a250-2fdb-40e8-9bbf-56f0d66cc1dd; warmupTicks=600; sampleTicks=3600; repeats=3; counts=0,10,50; workloads=Static,Rotating,MovingTarget,ToggledDoor; pawnCount=50; opticsProfileRequested=False
-2026-12-03T12:25:55.8123228Z baseline-save; file=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-353dd3ad68f147ac8caeaff418fb75d5\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPerf; startingTile=92897,0
+2026-12-03T12:25:55.8123228Z baseline-save; file=%TEMP%\SearchlightLightingPerformance-353dd3ad68f147ac8caeaff418fb75d5\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPerf; startingTile=92897,0
 2026-12-03T12:25:55.8143229Z optics-profiler; requested=false; beamDiagnostics=enabled; flushCounter=available
 2026-12-03T12:25:55.8178327Z case; workload=Static; lamps=0; mode=LegacyEndpoint; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=none; blockerPlacements=; receiverModel=none; mapId=0; mapSize=(250, 1, 250); origin=(132, 0, 144); tile=92897,0
 2026-12-03T12:25:55.8188313Z mode-set; mode=LegacyEndpoint
@@ -132,4 +132,4 @@ Line |
  165 |          throw "Performance harness did not report PASS with the packa …
      |          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
      | Performance harness did not report PASS with the packaged checkout assembly. Profile:
-     | C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-353dd3ad68f147ac8caeaff418fb75d5
+     | %TEMP%\SearchlightLightingPerformance-353dd3ad68f147ac8caeaff418fb75d5

@@ -1,6 +1,6 @@
 2026-12-03T12:18:01.1583548Z allocation-counter-control; status=passed; metric=threadAllocatedBytes; allocatedBytes=526304; expectedMinimumBytes=524288
 2026-12-03T12:18:01.1671035Z harness-created; assemblyMvid=30f80380-47d4-4efd-8a3a-4c2fe5f06e2e; warmupTicks=600; sampleTicks=3600; repeats=3; counts=0,10,50; workloads=Static,Rotating,MovingTarget,ToggledDoor; pawnCount=50; opticsProfileRequested=False
-2026-12-03T12:18:08.7025658Z baseline-save; file=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-7e6465a8d5cf4462959ce74247291cd1\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPerf; startingTile=40237,0
+2026-12-03T12:18:08.7025658Z baseline-save; file=%TEMP%\SearchlightLightingPerformance-7e6465a8d5cf4462959ce74247291cd1\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPerf; startingTile=40237,0
 2026-12-03T12:18:08.7051183Z optics-profiler; requested=false; beamDiagnostics=enabled; flushCounter=available
 2026-12-03T12:18:08.7090183Z case; workload=Static; lamps=0; mode=LegacyEndpoint; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=none; blockerPlacements=; receiverModel=none; mapId=0; mapSize=(250, 1, 250); origin=(134, 0, 99); tile=40237,0
 2026-12-03T12:18:08.7100299Z mode-set; mode=LegacyEndpoint

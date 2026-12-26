@@ -4,7 +4,7 @@
     ?ㅻ쪟 0媛?
 
 寃쎄낵 ?쒓컙: 00:00:00.94
-Profile: C:\Users\techn\AppData\Local\Temp\SearchlightOptics-1c9610af5ecf464fbf8b7e2a06501fe4
+Profile: %TEMP%\SearchlightOptics-1c9610af5ecf464fbf8b7e2a06501fe4
 Exit code: 0
 2026-12-04T22:02:10.3887439Z created; assemblyMvid=2a4ac36a-186d-427c-9542-ee7979f21963
 2026-12-04T22:02:16.1868481Z setup; lamp=(105, 0, 125); shooter=(102, 0, 125); hour=1; skyGlow=0

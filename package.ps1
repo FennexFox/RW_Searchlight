@@ -27,6 +27,7 @@ try {
     foreach ($folder in 'About', 'Assemblies', 'Defs', 'Languages', 'Patches', 'Shaders', 'Textures') {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot $folder) -Destination $staging -Recurse
     }
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LICENSE') -Destination $staging
     & (Join-Path $PSScriptRoot 'Tests/VerifyPackage.ps1') -PackagePath $staging
     if (Test-Path -LiteralPath $package) { Remove-Item -LiteralPath $package -Recurse -Force }
     Move-Item -LiteralPath $staging -Destination $package

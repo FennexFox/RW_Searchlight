@@ -4,7 +4,7 @@
     ?ㅻ쪟 0媛?
 
 寃쎄낵 ?쒓컙: 00:00:05.86
-Profile: C:\Users\techn\AppData\Local\Temp\SearchlightVisual-precise-9d82bd5734ed4647bba8e3703f29645b
+Profile: %TEMP%\SearchlightVisual-precise-9d82bd5734ed4647bba8e3703f29645b
 assemblyMvid=2a4ac36a-186d-427c-9542-ee7979f21963
 Obstacle cache: item spawn/removal reused the footprint; wall spawn/removal refreshed it.
 setup; game=1.7.5028; map=(250, 1, 250); origin=(90, 0, 125); diameter=4
@@ -25,4 +25,4 @@ Line |
   97 |          throw "Visual harness failed with exit code $($process.ExitCo …
      |          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
      | Visual harness failed with exit code 0. Profile:
-     | C:\Users\techn\AppData\Local\Temp\SearchlightVisual-precise-9d82bd5734ed4647bba8e3703f29645b
+     | %TEMP%\SearchlightVisual-precise-9d82bd5734ed4647bba8e3703f29645b

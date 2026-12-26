@@ -4,10 +4,10 @@
     오류 0개
 
 경과 시간: 00:00:00.86
-Profile: C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-both-a8a6fcc03d9d481aa2b6c388c656126f
+Profile: %TEMP%\SearchlightRuntime-both-a8a6fcc03d9d481aa2b6c388c656126f
 Mods: brrainz.harmony, ludeon.rimworld, CETeam.CombatExtended, acutus.AtmosphereOverhaul.release, DirectedSearchlights.Searchlight, searchlight.runtimeharness.both
 Exit code: 1
-2026-12-24T06:53:54.3393072Z harness-created; assemblyMvid=9e84a374-81c0-4e8b-a9f8-2a3d5e396dae; game=Verse.Game; args="C:\Program Files (x86)\Steam\steamapps\common\RimWorld\RimWorld.dll" -quicktest -savedatafolder=C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-both-a8a6fcc03d9d481aa2b6c388c656126f -ds-result=C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-both-a8a6fcc03d9d481aa2b6c388c656126f\runtime-results.txt -ds-natural-time -ds-require-ce
+2026-12-24T06:53:54.3393072Z harness-created; assemblyMvid=9e84a374-81c0-4e8b-a9f8-2a3d5e396dae; game=Verse.Game; args="C:\Program Files (x86)\Steam\steamapps\common\RimWorld\RimWorld.dll" -quicktest -savedatafolder=%TEMP%\SearchlightRuntime-both-a8a6fcc03d9d481aa2b6c388c656126f -ds-result=%TEMP%\SearchlightRuntime-both-a8a6fcc03d9d481aa2b6c388c656126f\runtime-results.txt -ds-natural-time -ds-require-ce
 2026-12-24T06:54:09.7934064Z new-game; map=Map-0-PlayerHome; elapsedMs=15454
 2026-12-24T06:55:53.2601029Z setup-begin; elapsedMs=118920
 2026-12-24T06:55:53.2712160Z open-fixture; origin=(145, 0, 145); elapsedMs=118932
@@ -28,9 +28,9 @@ Exit code: 1
    at SearchlightRuntimeHarness.RuntimeCheck.Baseline() in C:\Program Files (x86)\Steam\steamapps\RimWorld_1.6\Mods\Searchlight\Tests\Runtime\RuntimeHarness.cs:line 223
    at SearchlightRuntimeHarness.RuntimeCheck.GameComponentTick() in C:\Program Files (x86)\Steam\steamapps\RimWorld_1.6\Mods\Searchlight\Tests\Runtime\RuntimeHarness.cs:line 126
 2026-12-24T06:55:55.4455837Z FAIL; totalElapsedMs=121106
-Log: C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-both-a8a6fcc03d9d481aa2b6c388c656126f\console.log
+Log: %TEMP%\SearchlightRuntime-both-a8a6fcc03d9d481aa2b6c388c656126f\console.log
 Exception: C:\Program Files (x86)\Steam\steamapps\RimWorld_1.6\Mods\Searchlight\Tests\Runtime\Run-Runtime.ps1:91
 Line |
   91 |  … de -ne 0) { throw "Game exited $($proc.ExitCode); profile $profile" } …
      |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~에서
-     | Game exited 1; profile C:\Users\techn\AppData\Local\Temp\SearchlightRuntime-both-a8a6fcc03d9d481aa2b6c388c656126f
+     | Game exited 1; profile %TEMP%\SearchlightRuntime-both-a8a6fcc03d9d481aa2b6c388c656126f

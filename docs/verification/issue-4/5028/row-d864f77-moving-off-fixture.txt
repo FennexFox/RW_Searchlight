@@ -1,6 +1,6 @@
 2026-12-04T08:43:45.5048468Z allocation-counter-control; status=passed; metric=threadAllocatedBytes; allocatedBytes=526304; expectedMinimumBytes=524288
 2026-12-04T08:43:45.5126182Z harness-created; assemblyMvid=d7c0f6ee-af85-487a-90d1-679a60356206; warmupTicks=600; sampleTicks=3600; repeats=3; counts=10; workloads=MovingTarget; pawnCount=50; opticsProfileRequested=False
-2026-12-04T08:43:52.8393317Z baseline-save; file=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-74da8816584f4d31a33bea523c6d6087\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPerf; startingTile=40237,0
+2026-12-04T08:43:52.8393317Z baseline-save; file=%TEMP%\SearchlightLightingPerformance-74da8816584f4d31a33bea523c6d6087\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPerf; startingTile=40237,0
 2026-12-04T08:43:52.8414987Z optics-profiler; requested=false; beamDiagnostics=enabled; flushCounter=available
 2026-12-04T08:43:52.8436586Z moving-target-isolation; ambientPawnsPaused=56
 2026-12-04T08:43:52.8497364Z moving-target-arena; origin=(134, 0, 98); cells=(169, 0, 98),(170, 0, 98),(171, 0, 98),(172, 0, 98),(173, 0, 98),(174, 0, 98)

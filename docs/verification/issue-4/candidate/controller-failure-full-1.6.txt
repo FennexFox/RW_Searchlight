@@ -1,8 +1,8 @@
-Profile: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-0fbcb5f337074bd3b4c761e7bbdaf859
-Result: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-0fbcb5f337074bd3b4c761e7bbdaf859\lighting-performance.txt
+Profile: %TEMP%\SearchlightLightingPerformance-0fbcb5f337074bd3b4c761e7bbdaf859
+Result: %TEMP%\SearchlightLightingPerformance-0fbcb5f337074bd3b4c761e7bbdaf859\lighting-performance.txt
   蹂듭썝???꾨줈?앺듃瑜??뺤씤?섎뒗 以?..
   C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Mods\RW_Searchlight\Tests\LightingPerformance\LightingPerformanceHarness.csproj??瑜? 165諛由ъ큹 ?숈븞 蹂듭썝?덉뒿?덈떎.
-  LightingPerformanceHarness -> C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-0fbcb5f337074bd3b4c761e7bbdaf859\HarnessMod\Assemblies\SearchlightLightingPerformanceHarness.dll
+  LightingPerformanceHarness -> %TEMP%\SearchlightLightingPerformance-0fbcb5f337074bd3b4c761e7bbdaf859\HarnessMod\Assemblies\SearchlightLightingPerformanceHarness.dll
 
 鍮뚮뱶?덉뒿?덈떎.
     寃쎄퀬 0媛?
@@ -12,7 +12,7 @@ Result: C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-0fbcb5f
 RimWorld: 1.6.4871 rev590; seed=SearchlightPerf; mods: brrainz.harmony, ludeon.rimworld, DirectedSearchlights.Searchlight, searchlight.lightingperformanceharness; counts=0,10,50; workloads=Static,Rotating,MovingTarget,ToggledDoor; pawnCount=50; opticsProfile=False; warmup=600; sample=3600; repeats=3
 2026-12-03T06:17:59.0661058Z allocation-counter-control; status=failed; metric=managedHeapEstimate; allocatedBytes=0; expectedMinimumBytes=524288
 2026-12-03T06:17:59.0691097Z harness-created; assemblyMvid=4796a250-2fdb-40e8-9bbf-56f0d66cc1dd; warmupTicks=600; sampleTicks=3600; repeats=3; counts=0,10,50; workloads=Static,Rotating,MovingTarget,ToggledDoor; pawnCount=50; opticsProfileRequested=False
-2026-12-03T06:18:14.3811267Z baseline-save; file=C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-0fbcb5f337074bd3b4c761e7bbdaf859\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPerf; startingTile=92897,0
+2026-12-03T06:18:14.3811267Z baseline-save; file=%TEMP%\SearchlightLightingPerformance-0fbcb5f337074bd3b4c761e7bbdaf859\Saves\lighting-performance-baseline.rws; worldSeed=SearchlightPerf; startingTile=92897,0
 2026-12-03T06:18:14.3912799Z optics-profiler; requested=false; beamDiagnostics=enabled; flushCounter=available
 2026-12-03T06:18:14.3942883Z case; workload=Static; lamps=0; mode=LegacyEndpoint; pawnCount=0; receivers=0; receiverCells=; receiverArrangement=none; blockers=0; blockerKinds=none; blockerPlacements=; receiverModel=none; mapId=0; mapSize=(250, 1, 250); origin=(132, 0, 144); tile=92897,0
 2026-12-03T06:18:14.3957916Z mode-set; mode=LegacyEndpoint
@@ -240,4 +240,4 @@ Line |
  163 |          throw "Ten-lamp release gate failed or measurements are incom …
      |          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
      | Ten-lamp release gate failed or measurements are incomplete. See
-     | C:\Users\techn\AppData\Local\Temp\SearchlightLightingPerformance-0fbcb5f337074bd3b4c761e7bbdaf859\lighting-performance.txt
+     | %TEMP%\SearchlightLightingPerformance-0fbcb5f337074bd3b4c761e7bbdaf859\lighting-performance.txt
