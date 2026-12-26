@@ -17,7 +17,7 @@ Full explanation: `Source/README.md`. This lists what breaks when only one side 
 ## State
 
 - `LightingIntegration` holds the only published light values, read by `GlowGrid` patches under a lock. New readers outside the simulation need the same lock.
-- `LightingIntegration.withoutSearchlights` makes the glow patch skip this mod's light on the current thread. Only `AddedGlow` sets it, for one `GroundGlowAt` call, and it must be reset in `finally`. A new patch that adds searchlight light must respect it too, or the suppression bonus is wrong.
+- `LightingIntegration.withoutSearchlights` makes the glow patch skip this mod's light on the current thread. `AddedGlow` (suppression) and `LitMoveSpeed` (walking speed of hostiles) set it. Restore the previous value in `finally` or a finalizer, never plain `false`, because the uses can nest. A new patch that adds searchlight light must respect it too, or both effects are wrong.
 - Failed patches: beams draw, nothing is lit, one logged error. Keep that path working.
 - Overlapping beams: sampled light takes the maximum, the picture adds.
 - `BeamShadowField` collects casters lazily after the aim moves. `ShadowCasters` must notice posture changes without movement.

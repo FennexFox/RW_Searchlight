@@ -8,8 +8,9 @@ reaches.
 - The light is a cone from the lamp's height down to the aim point. A shader draws
   it on the ground and on pawns, with soft shadow edges.
 - The tower is drawn tall, and its visible beam starts at the raised lamp.
-- The [issue #12 result](verification/issue-12/README.md) holds the latest full
-  performance run and the comparison with the build before it.
+- The [pull request #55 result](verification/pr-55/README.md) holds the latest full
+  performance run. The [issue #12 result](verification/issue-12/README.md) compares
+  the drawing cost with the build before it.
 - Until Gun Turrets is researched, a pawn operates a light that tracks. The
   [issue #36 result](verification/issue-36/README.md) has the checks.
 - With Combat Extended, lit hostiles are easier to suppress. The
@@ -37,6 +38,7 @@ verification records.
 | Record | Contents |
 | --- | --- |
 | [Combat Extended 17.8 result](verification/ce-17.8/README.md) | CE checks on its first stable release for 1.7, rounds needed compared with 17.0, and a CE bug in suppression |
+| [Pull request #55 result](verification/pr-55/README.md) | Beam buffers released when a save is loaded, and the current full performance run |
 | [Issue #47 result](verification/issue-47/README.md) | Sleeping, dormant and fleeing hostiles: what lights pick, release and keep, and the cost |
 | [Issue #39 result](verification/issue-39/README.md) | Walking speed of lit hostiles before and after the fix, with and without Combat Extended |
 | [Control box result](verification/control-box/README.md) | The control box on the operator's side: directions, night, walls, previews and blueprints |
@@ -47,7 +49,7 @@ verification records.
 | [Issue #27 result](verification/issue-27/README.md) | Concentrate gathers lights: choice of target, moves, stability beside Spread, and cost |
 | [Issue #26 result](verification/issue-26/README.md) | The mark over detected hostiles: captures by day, by night, on snow and zoomed out |
 | [Issue #13 result](verification/issue-13/README.md) | Tall tower art, the beam from the raised lamp, and the lamp height comparison |
-| [Issue #12 result](verification/issue-12/README.md) | Cone of light, soft shadows, light on pawns, postures and roofs past walls: checks, drawing cost and the current full performance run |
+| [Issue #12 result](verification/issue-12/README.md) | Cone of light, soft shadows, light on pawns, postures and roofs past walls: checks, drawing cost and a full performance run |
 | [Issue #11 result](verification/issue-11/README.md) | Shadow length from height and tower light over walls: light in game, CE accuracy, pawn heights and rendered frames |
 | [Issue #10 result](verification/issue-10/README.md) | Removal of the endpoint mode: loading of older saves, CE checks and comparison with the previous build |
 | [Issue #9 result](verification/issue-9/result/README.md) | Last full run measured against endpoint lighting, CE checks, and a direct comparison of light, targets and saves with the previous build |
