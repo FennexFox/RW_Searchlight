@@ -106,11 +106,11 @@ namespace DirectedSearchlights
             var ray = new LaneRay(pose, lane);
             // Convergent poses and unversioned callers stay on the exact scan.
             bool indexed = pose.IsValid && cells.Count > DirectScanThreshold && snapshotRevision != long.MinValue &&
-                lane >= -1.01f && lane <= 1.01f && pose.Spread >= 0f &&
-                EnsureLaneBinIndex(pose, cells, snapshotRevision);
+                lane >= -1.01f && lane <= 1.01f && pose.Spread >= 0f;
             int coverCellsExamined, exactTests = 0;
             if (indexed)
             {
+                EnsureLaneBinIndex(pose, cells, snapshotRevision);
                 int bin = LaneBin(lane);
                 int first = laneBinOffsets[bin];
                 int end = laneBinOffsets[bin + 1];
@@ -141,7 +141,7 @@ namespace DirectedSearchlights
 
         private void CollectHit(in LaneRay ray, CoverCell cell)
         {
-            if (!ray.GetExit(cell, true, out float exit)) return;
+            if (!ray.GetExit(cell, out float exit)) return;
 #if OPTICS_PROFILER
             OpticsProfiler.Add(OpticsProfileCounter.ShadowHits);
 #endif
@@ -155,12 +155,12 @@ namespace DirectedSearchlights
             hits.Add(new Hit(cell, exit));
         }
 
-        private bool EnsureLaneBinIndex(BeamPose pose, IReadOnlyList<CoverCell> cells, long snapshotRevision)
+        private void EnsureLaneBinIndex(BeamPose pose, IReadOnlyList<CoverCell> cells, long snapshotRevision)
         {
             // Refresh revisions distinguish the mutable/recycled cover lists; the pose
             // is part of the key because lane intervals depend on its projection.
             if (hasLaneBinIndex && ReferenceEquals(indexedCells, cells) &&
-                indexedSnapshotRevision == snapshotRevision && SamePose(indexedPose, pose)) return true;
+                indexedSnapshotRevision == snapshotRevision && indexedPose.SameAs(pose)) return;
 
             EnsureLaneBinBuffers();
             EnsureCellCapacity(cells.Count);
@@ -210,7 +210,6 @@ namespace DirectedSearchlights
             indexedSnapshotRevision = snapshotRevision;
             indexedPose = pose;
             hasLaneBinIndex = true;
-            return true;
         }
 
         private void EnsureCellCapacity(int count)
@@ -273,10 +272,6 @@ namespace DirectedSearchlights
             => Math.Max(0, Math.Min(LaneBinCount - 1,
                 (int)Math.Floor((lane + 1f) * 0.5f * LaneBinCount)));
 
-        private static bool SamePose(BeamPose left, BeamPose right)
-            => left.OriginX == right.OriginX && left.OriginZ == right.OriginZ &&
-               left.Heading == right.Heading && left.Range == right.Range && left.Diameter == right.Diameter;
-
         internal readonly struct CoverCell
         {
             internal readonly int X;
@@ -330,26 +325,24 @@ namespace DirectedSearchlights
                 pose.GetLaneRay(lane, out startX, out startZ, out rateX, out rateZ);
             }
 
-            internal bool GetExit(CoverCell cell, bool excludeTangencies, out float exit)
+            // A ray that only touches the edge of a cell does not count.
+            internal bool GetExit(CoverCell cell, out float exit)
             {
                 float entry = 0f;
                 exit = float.PositiveInfinity;
-                if (!IntersectAxis(startX, rateX, cell.X, excludeTangencies, ref entry, ref exit) ||
-                    !IntersectAxis(startZ, rateZ, cell.Z, excludeTangencies, ref entry, ref exit))
+                if (!IntersectAxis(startX, rateX, cell.X, ref entry, ref exit) ||
+                    !IntersectAxis(startZ, rateZ, cell.Z, ref entry, ref exit))
                     return false;
 
-                return excludeTangencies ? exit > entry + GeometryTolerance : exit >= entry - GeometryTolerance;
+                return exit > entry + GeometryTolerance;
             }
 
-            private static bool IntersectAxis(float start, float rate, int cell, bool excludeTangencies,
-                ref float entry, ref float exit)
+            private static bool IntersectAxis(float start, float rate, int cell, ref float entry, ref float exit)
             {
                 float min = cell - 0.5f - start;
                 float max = cell + 0.5f - start;
                 if (Math.Abs(rate) <= GeometryTolerance)
-                    return excludeTangencies
-                        ? min < -GeometryTolerance && max > GeometryTolerance
-                        : min <= GeometryTolerance && max >= -GeometryTolerance;
+                    return min < -GeometryTolerance && max > GeometryTolerance;
 
                 float a = min / rate;
                 float b = max / rate;

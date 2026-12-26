@@ -42,15 +42,14 @@ namespace DirectedSearchlights
         /// <summary>The material that needs the same description of the beam as the beam's own.</summary>
         internal Material Material => material;
 
-        internal bool EnsureResources()
+        internal void EnsureResources()
         {
-            if (material != null) return true;
+            if (material != null) return;
             Shader light = DefDatabase<ShaderDef>.GetNamedSilentFail("DS_PawnLight")?.Shader;
             Shader marker = DefDatabase<ShaderDef>.GetNamedSilentFail("DS_PawnMark")?.Shader;
-            if (light == null || marker == null) return false;
+            if (light == null || marker == null) return;
             if (mark == null) mark = new Material(marker);
             material = new Material(light);
-            return true;
         }
 
         public void Dispose()
