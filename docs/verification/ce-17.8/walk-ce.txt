@@ -1,0 +1,8 @@
+2026-12-26T02:28:09.3655392Z created; assemblyMvid=6b61ccff-4613-4155-980c-932aa74ea1e6
+2026-12-26T02:28:12.9946432Z DS_SearchlightTurret; hostile across the beam; dark=441; lit=441; day=363
+2026-12-26T02:28:13.8163334Z DS_SearchlightTurret; hostile along the beam; dark=441; lit=441; day=363
+2026-12-26T02:28:14.5163820Z DS_SearchlightTower; hostile across the beam; dark=441; lit=441; day=363
+2026-12-26T02:28:15.1366288Z DS_SearchlightTower; hostile along the beam; dark=441; lit=441; day=363
+2026-12-26T02:28:15.4385856Z hostile standing; dark and lit=3.68; torch counts
+2026-12-26T02:28:15.8005427Z colonist; dark=185; lit=152; speed dark=3.68, lit=4.60
+2026-12-26T02:28:15.8020823Z PASS; ticks=12526729

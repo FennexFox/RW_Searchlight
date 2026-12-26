@@ -11,7 +11,7 @@
 - `same` fires recorded rounds of real shooters again, with the same paths and ricochets, so only the light and the multiplier differ.
 - `live` lets the shooters fire in each condition, so the light also changes how they aim.
 
-The pirate has no armor or traits, keeps a mood of 50%, takes no damage and stays in place. Magazines never run out. The numbers compare settings and do not predict a real fight. The check passes when the measurement completes and sets no limits.
+The pirate has no armor or traits, keeps a mood of 50%, takes no damage and stays in place. Magazines never run out. Other pawns and turrets are removed before each trial, because they can join the fight or keep Combat Extended from finding the target. The numbers compare settings and do not predict a real fight. The check passes when the measurement completes and sets no limits.
 
 ## Walking speed
 

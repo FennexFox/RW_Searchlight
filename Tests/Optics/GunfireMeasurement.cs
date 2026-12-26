@@ -84,6 +84,11 @@ namespace SearchlightOpticsHarness
         private IEnumerable<int> Trial(string kind, int count, int trial, float condition, List<Round> replayed, List<Round> recorded)
         {
             foreach (Thing thing in Map.listerThings.AllThings.Where(thing => thing.def.projectile != null).ToArray()) thing.Destroy(DestroyMode.Vanish);
+            // Combat Extended can miss the target when it looks up the pawns near a round. That depends on where the other pawns
+            // of the map are, so none stay. Ancient turrets of the random map would join the fight.
+            foreach (Pawn pawn in Map.mapPawns.AllPawnsSpawned.ToArray())
+                if (pawn != Target && !shooters.Contains(pawn)) pawn.Destroy(DestroyMode.Vanish);
+            foreach (Building_Turret turret in Map.listerThings.AllThings.OfType<Building_Turret>().ToArray()) turret.Destroy(DestroyMode.Vanish);
             foreach (Pawn shooter in shooters) { Stop(shooter); if (!Held.Contains(shooter)) Held.Add(shooter); }
             replayedSeeds.Clear();
             SetSun(0f, 0f, Window + 600);
@@ -250,11 +255,12 @@ namespace SearchlightOpticsHarness
 
         private static void RecordLaunch(Thing __instance, object[] __args)
         {
+            if (!(__args[0] is Pawn shooter) || !gunners.Contains(shooter)) return;
             launched++;
             recording?.Add(new Round
             {
                 Tick = Find.TickManager.TicksGame - startTick, Def = __instance.def, Cell = __instance.Position, Launch = (object[])__args.Clone(),
-                Shooter = gunners.IndexOf((Pawn)__args[0]), Fields = copied.Select(field => field.GetValue(__instance)).ToArray()
+                Shooter = gunners.IndexOf(shooter), Fields = copied.Select(field => field.GetValue(__instance)).ToArray()
             });
         }
 
